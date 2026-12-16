@@ -1,0 +1,3636 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קפטן</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Cdefs%3E%3CclipPath id=%27c%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2712%27/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%27url(%23c)%27%3E%3Crect width=%2748%27 height=%2748%27 fill=%27%232f7de1%27/%3E%3Cpath d=%27M0 0H48L0 48Z%27 fill=%27%23f05a0e%27/%3E%3C/g%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%2713%27 fill=%27%23fff%27/%3E%3Cpath d=%27M24 15.5l6.5 4.7-2.5 7.6h-8l-2.5-7.6z%27 fill=%27%23121815%27/%3E%3C/svg%3E">
+<meta name="claude:search" content="Captain (קפטן): a phone-friendly Hebrew football team splitter. Players appear as cards with a rating and a small radar chart; you tap a card to mark who is coming and add or edit players in a slide-up sheet with smooth 1 to 10 sliders for speed, defense, passing, shooting, dribbling, stamina, strength and vision. A bottom bar splits everyone into balanced teams, growing the format from 4 to 8 a side, and each team gets a formation on a green pitch, player roles, a random goalkeeper rotation with a next-keeper button for every goal, a bench, a head-to-head comparison and WhatsApp sharing. Also known as team picker, lineup builder or team balancer.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1411">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="קפטן">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  /* layout idea: flat app bar, roster as compact rows with a mini skill bar chart, floating action bar, slide-up editor, swipeable team cards where the pitch is the only loud element */
+  :root {
+    --paper: #f3f5f2;
+    --field: #ffffff;
+    --ink: #121815;
+    --muted: #66726b;
+    --hair: #e1e6e2;
+    --grass: #1b8d4f;
+    --grass-2: #178046;
+    --pline: rgba(255, 255, 255, 0.8);
+    --accent: #0f9a52;
+    --accent-ink: #ffffff;
+    --hi: #ffd43b;
+    --hi-ink: #1d1600;
+    --flag: #e5484d;
+    --dock: #0c1a12;
+    --dock-ink: #ffffff;
+    --shadow: 0 1px 2px rgba(18, 24, 21, 0.05);
+    --font-display: "IBM Plex Sans Hebrew", Arial, sans-serif;
+    --font-body: "IBM Plex Sans Hebrew", Arial, sans-serif;
+    --font-num: "Oswald", "Arial Narrow", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #0e1411; --field: #161d19; --ink: #eaf0ec; --muted: #93a099; --hair: #252e29;
+      --grass: #17703f; --grass-2: #136638; --accent: #3cc979; --accent-ink: #04140a; --flag: #ff6b6f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #0e1411; --field: #161d19; --ink: #eaf0ec; --muted: #93a099; --hair: #252e29;
+    --grass: #17703f; --grass-2: #136638; --accent: #3cc979; --accent-ink: #04140a; --flag: #ff6b6f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+  body.locked { overflow: hidden; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 14px 16px 130px; }
+
+  /* masthead */
+  .mast { position: relative; overflow: hidden; border-radius: 22px; color: #fff; padding: 22px 24px 18px;
+    background: repeating-linear-gradient(90deg, #13894a 0 64px, #0f7a41 64px 128px); box-shadow: var(--shadow); }
+  .mast::before { content: ""; position: absolute; left: -80px; top: 50%; width: 260px; height: 260px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; transform: translateY(-50%); }
+  .mast::after { content: ""; position: absolute; left: 50px; top: 0; bottom: 0; border-left: 3px solid rgba(255,255,255,0.3); }
+  .mast > * { position: relative; z-index: 1; }
+  .kicker { display: inline-block; background: var(--hi); color: var(--hi-ink); font-weight: 700; font-size: 0.8rem; padding: 3px 11px; border-radius: 999px; }
+  .mast h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(3.8rem, 15vw, 8.5rem); line-height: 0.82; margin: 10px 0 0; text-shadow: 0 3px 0 rgba(0,0,0,0.18); }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .strip > div { display: flex; gap: 7px; align-items: baseline; padding: 5px 11px; border-radius: 10px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); }
+  .strip span { font-size: 0.74rem; opacity: 0.88; }
+  .strip b { font-family: var(--font-num); font-weight: 600; font-size: 1rem; }
+
+  /* sections */
+  section { margin-top: 34px; scroll-margin-top: 12px; }
+  .sh { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .sh .no { font-family: var(--font-num); font-weight: 600; font-size: 0.9rem; background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 1px 8px; }
+  .sh h2 { font-family: var(--font-display); font-weight: 700; font-size: 2.8rem; line-height: 0.85; margin: 0; }
+  .sh .aside { margin-inline-start: auto; font-size: 0.82rem; color: var(--muted); }
+  .card { background: var(--field); border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--hair); }
+
+  /* buttons */
+  button { font: inherit; font-weight: 500; cursor: pointer; border-radius: 12px; border: 1px solid var(--hair); background: var(--field); color: var(--ink); padding: 8px 16px; min-height: 42px; transition: transform 0.1s, filter 0.15s, border-color 0.15s, background 0.15s; touch-action: manipulation; }
+  button:hover { border-color: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  button.ghost:hover { color: var(--ink); }
+  button.ghost.danger:hover, button.danger { color: var(--flag); }
+  button:focus-visible, input:focus-visible, a:focus-visible, .pcard:focus-visible, .sheets:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  a.wa { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px; border-radius: 12px; background: #25d366; color: #06301a; font-weight: 700; text-decoration: none; }
+  a.wa:hover { filter: brightness(1.05); }
+  a.wa svg { width: 18px; height: 18px; }
+
+  /* roster toolbar */
+  .rbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .rbar .hint { font-size: 0.82rem; color: var(--muted); margin-inline-end: auto; }
+  .chipbtn { border-radius: 999px; min-height: 36px; padding: 5px 14px; font-size: 0.85rem; }
+
+  /* player cards */
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
+  @media (max-width: 420px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+  .pcard { position: relative; background: var(--field); border-radius: 18px; border: 2px solid var(--hair); box-shadow: var(--shadow); padding: 12px 12px 10px; cursor: pointer; user-select: none;
+    display: flex; flex-direction: column; gap: 6px; transition: transform 0.15s, border-color 0.15s, opacity 0.2s, filter 0.2s; min-width: 0; color: var(--ink); font: inherit; text-align: start; }
+  .pcard:hover { transform: translateY(-2px); }
+  .pcard:active { transform: scale(0.98); }
+  .pcard.on { border-color: var(--accent); }
+  .pcard.off { opacity: 0.5; filter: grayscale(0.9); }
+  .pcard .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .pcard .ovr { font-family: var(--font-num); font-weight: 600; font-size: 1.35rem; line-height: 1; padding: 6px 8px; border-radius: 10px; min-width: 50px; text-align: center; }
+  .pcard .check { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 0.9rem; font-weight: 700; border: 2px solid var(--hair); color: transparent; transition: all 0.15s; }
+  .pcard.on .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .pcard .nm { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pcard svg.radar { width: 100%; height: auto; max-width: 140px; align-self: center; }
+  .pcard .foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .pcard .status { font-size: 0.75rem; color: var(--muted); }
+  .pcard.on .status { color: var(--accent); font-weight: 700; }
+  .pcard .edit { min-height: 32px; padding: 3px 10px; font-size: 0.8rem; border-radius: 9px; }
+  .addcard { border: 2px dashed var(--hair); background: transparent; box-shadow: none; display: grid; place-items: center; text-align: center; color: var(--muted); min-height: 220px; font-weight: 700; }
+  .addcard .plus { font-family: var(--font-num); font-size: 2.6rem; line-height: 1; color: var(--accent); display: block; }
+  .addcard:hover { border-color: var(--accent); color: var(--ink); }
+  .radar .ring { fill: none; stroke: var(--hair); stroke-width: 1; }
+  .radar .axis { stroke: var(--hair); stroke-width: 1; }
+  .radar .lbl { font-size: 9px; fill: var(--muted); font-family: var(--font-body); }
+
+  /* controls */
+  .controlcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .controls { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+  .ctl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ctl > span { font-size: 0.72rem; color: var(--muted); }
+  .pcard .sstat, .pcard .ovw { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+  .pcard .sstat small, .pcard .ovw small { font-size: 0.64rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .pcard .sstat b { font-family: var(--font-num); font-weight: 600; font-size: 1.35rem; line-height: 1; padding: 6px 8px; border-radius: 10px; min-width: 50px; text-align: center; box-shadow: 0 0 0 2px var(--accent); }
+  @media (max-width: 600px) { .pcard .sstat b { font-size: 1.05rem; padding: 5px 8px; min-width: 46px; border-radius: 8px; } }
+  .sortbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .sortbar label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .sortbar select { flex: 1; min-height: 38px; border-radius: 10px; border: 1px solid var(--hair); background: var(--paper); color: inherit; padding: 0 10px; font: inherit; font-weight: 600; }
+  .sortbar .chipbtn { min-height: 38px; white-space: nowrap; }
+  .seg { display: inline-flex; background: var(--paper); border-radius: 12px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { border: none; min-width: 44px; padding: 5px 10px; min-height: 36px; background: transparent; border-radius: 9px; font-weight: 700; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .plan { margin: 0; font-size: 0.9rem; }
+  .plan b { font-family: var(--font-num); font-weight: 600; }
+
+  .verdict { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 18px 0 12px; padding: 14px 18px; border-radius: 16px; background: var(--vbg); color: var(--vink); }
+  .verdict .big { font-family: var(--font-num); font-weight: 600; font-size: 2.6rem; line-height: 1; }
+  .verdict .lbl { font-size: 0.78rem; opacity: 0.88; }
+  .verdict .tag { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; margin-inline-start: auto; }
+  .resactions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .msg { border: 2px dashed var(--hair); border-radius: 16px; padding: 16px; margin: 16px 0 0; color: var(--muted); }
+
+  /* team switcher (phones) */
+  .tabs { display: none; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .tabs .pills { display: flex; gap: 6px; overflow-x: auto; flex: 1; }
+  .tabs .pill { border-radius: 999px; min-height: 36px; padding: 4px 14px; font-weight: 700; white-space: nowrap; border: 2px solid var(--bib); background: var(--field); color: var(--ink); }
+  .tabs .pill[aria-current="true"] { background: var(--bib); color: var(--bib-ink); }
+  .tabs .nav { min-width: 40px; min-height: 36px; padding: 0; border-radius: 999px; font-size: 1.1rem; }
+
+  /* team cards */
+  .sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  @media (max-width: 899px) {
+    .tabs { display: flex; }
+    .sheets { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -16px; padding: 2px 16px 10px; scroll-padding-inline: 16px; scrollbar-width: none; }
+    .sheets::-webkit-scrollbar { display: none; }
+    .sheet { flex: 0 0 min(88%, 420px); scroll-snap-align: center; }
+  }
+  .sheet { background: var(--field); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--hair); display: flex; flex-direction: column; min-width: 0; animation: rise 0.45s ease-out both; }
+  @keyframes rise { from { transform: translateY(14px); } }
+  .shead { background: var(--bib); color: var(--bib-ink); padding: 14px 16px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.1) 0 10px, transparent 10px 20px); }
+  .shead h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 3rem; line-height: 0.8; }
+  .shead .sub { font-size: 0.78rem; margin-top: 6px; opacity: 0.92; font-weight: 500; }
+  .shead .num { text-align: center; background: rgba(0,0,0,0.16); border-radius: 12px; padding: 6px 12px; }
+  .shead .num b { display: block; font-family: var(--font-num); font-weight: 600; font-size: 1.9rem; line-height: 1; }
+  .shead .num small { font-size: 0.68rem; opacity: 0.9; }
+
+  .pitch { position: relative; margin: 12px; aspect-ratio: 5 / 6; border-radius: 14px; overflow: hidden;
+    background: repeating-linear-gradient(180deg, var(--grass) 0 12.5%, var(--grass-2) 12.5% 25%); }
+  .pitch .ln { position: absolute; border: 2px solid var(--pline); }
+  .pitch .outer { inset: 4%; border-radius: 3px; }
+  .pitch .half { left: 4%; right: 4%; top: 50%; border-width: 2px 0 0 0; }
+  .pitch .circle { left: 50%; top: 50%; width: 26%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
+  .pitch .spot { left: 50%; top: 50%; width: 6px; height: 6px; background: var(--pline); border: none; border-radius: 50%; transform: translate(-50%, -50%); }
+  .pitch .box-t { left: 27%; right: 27%; top: 4%; height: 13%; border-top: none; border-radius: 0 0 50% 50% / 0 0 70% 70%; }
+  .pitch .box-b { left: 27%; right: 27%; bottom: 4%; height: 13%; border-bottom: none; border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
+  .tok { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; width: 88px; animation: kick 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .tok i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; background: var(--bib); color: var(--bib-ink); border: 3px solid #fff;
+    display: grid; place-items: center; font-family: var(--font-num); font-weight: 600; font-size: 0.72rem; box-shadow: 0 3px 8px rgba(0,0,0,0.35); direction: ltr; }
+  .tok.keeper i { background: var(--hi); color: var(--hi-ink); box-shadow: 0 0 0 4px rgba(255, 212, 59, 0.4), 0 3px 8px rgba(0,0,0,0.35); }
+  .tok span { color: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.1; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,0.85); overflow-wrap: anywhere; }
+  @keyframes kick { from { left: 50%; top: 50%; } }
+
+  .tactic { margin: 0 12px 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--bib) 14%, var(--field)); border: 1px solid color-mix(in srgb, var(--bib) 50%, transparent); display: flex; flex-direction: column; gap: 8px; }
+  .tactic .thead { display: flex; align-items: center; gap: 10px; }
+  .tactic .ticon { font-size: 26px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--bib) 30%, transparent); }
+  .tactic .ttl { flex: 1; display: flex; flex-direction: column; line-height: 1.1; }
+  .tactic .ttl small { font-size: 11px; opacity: .7; letter-spacing: .04em; }
+  .tactic .ttl b { font-size: 19px; }
+  .tactic .tform { font-family: Oswald, sans-serif; font-weight: 600; font-size: 15px; padding: 4px 10px; border-radius: 999px; background: var(--bib); color: var(--bib-ink); direction: ltr; }
+  .tactic .tplan { margin: 0; font-size: 14px; line-height: 1.45; }
+  .tactic .ttips { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.4; }
+  .tactic .ttips li { padding: 6px 9px; border-radius: 10px; background: color-mix(in srgb, var(--ink, #000) 5%, transparent); }
+  .tactic .twhy { margin: 0; font-size: 13px; line-height: 1.45; opacity: .9; }
+  .gkbox { margin: 0 12px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--hi) 16%, var(--field)); border: 1px solid color-mix(in srgb, var(--hi) 55%, transparent); display: flex; flex-direction: column; gap: 10px; }
+  .gkhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .gkhead b { font-family: var(--font-display); font-size: 1.7rem; line-height: 1; }
+  .gkhead span { font-size: 0.78rem; color: var(--muted); }
+  .gkorder { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .gkorder li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--field); border: 1px solid var(--hair); font-size: 0.85rem; }
+  .gkorder li em { font-style: normal; font-family: var(--font-num); font-weight: 600; font-size: 0.75rem; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); }
+  .gkorder li.done { opacity: 0.45; text-decoration: line-through; }
+  .gkorder li.cur { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); font-weight: 700; }
+  .gkorder li.cur em { background: var(--hi-ink); color: var(--hi); }
+  .gkbtns { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .gkbtns .goal { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); font-weight: 700; min-height: 48px; font-size: 1.02rem; }
+  .gkbtns .goal:hover { filter: brightness(1.05); border-color: var(--hi-ink); }
+
+  .lineup { list-style: none; margin: 12px 12px 0; padding: 0; }
+  .lineup li { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto 32px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .lineup .rwhy { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 2px; margin-top: -4px; font-size: 12.5px; line-height: 1.35; }
+  .lineup .rw-a { color: var(--muted); font-weight: 600; }
+  .lineup .rw-n { color: var(--flag); font-size: 11.5px; }
+  .lineup li:last-child { border-bottom: none; }
+  .rolepill { font-family: var(--font-num); font-weight: 600; font-size: 0.72rem; text-align: center; padding: 3px 0; border-radius: 7px; color: #fff; direction: ltr; }
+  .r-GK { background: #f5b700; color: #1d1600; }
+  .r-DEF { background: #2f7de1; }
+  .r-MID { background: #12a150; }
+  .r-WNG { background: #8b5cf6; }
+  .r-ST { background: #e5484d; }
+  .lineup .nm { font-weight: 700; overflow-wrap: anywhere; }
+  .ticks { display: inline-flex; gap: 2px; direction: ltr; }
+  .ticks b { width: 5px; height: 12px; border-radius: 2px; background: var(--hair); }
+  .lineup .fv { font-family: var(--font-num); font-weight: 600; font-size: 0.95rem; text-align: end; }
+  .bench { margin: 8px 12px 0; padding-top: 10px; border-top: 1px dashed var(--hair); font-size: 0.85rem; display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; }
+  .bench .lbl { font-size: 0.72rem; color: var(--muted); }
+  .bench .it { display: inline-flex; gap: 6px; align-items: center; }
+  .bench .rolepill { padding: 1px 6px; font-size: 0.66rem; }
+  .sfoot { height: 14px; }
+
+  /* head to head */
+  .h2hcard { padding: 16px 18px; }
+  .h2h .heads, .h2h .hrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+  .h2h .heads { padding-bottom: 10px; border-bottom: 1px solid var(--hair); }
+  .h2h .heads div { font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; line-height: 1; display: flex; align-items: center; gap: 8px; }
+  .h2h .heads div:last-child { justify-content: flex-end; }
+  .h2h .hrow { padding: 7px 0; border-bottom: 1px solid var(--hair); }
+  .h2h .hrow.total { border-bottom: none; border-top: 2px solid var(--ink); margin-top: 4px; }
+  .h2h .lab { text-align: center; font-size: 0.82rem; }
+  .h2h .total .lab { font-weight: 700; }
+  .h2h .side { display: flex; align-items: center; gap: 8px; }
+  .h2h .side.a { justify-content: flex-end; }
+  .h2h .side.a .val { order: -1; }
+  .h2h .bar { height: 12px; border-radius: 6px; background: var(--bib); opacity: 0.3; }
+  .h2h .bar.lead { opacity: 1; }
+  .h2h .val { font-family: var(--font-num); font-weight: 600; min-width: 28px; }
+  .sw { width: 16px; height: 16px; border-radius: 5px; background: var(--bib); display: inline-block; flex: none; }
+  .keys { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; font-weight: 700; }
+  .keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .mrow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--hair); align-items: center; }
+  .mrow.total { border-bottom: none; border-top: 2px solid var(--ink); font-weight: 700; }
+  .mbars { display: flex; flex-direction: column; gap: 4px; }
+  .mb { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
+  .mb .bar { height: 8px; border-radius: 4px; background: var(--bib); opacity: 0.3; }
+  .mb .bar.lead { opacity: 1; }
+  .mb span { font-family: var(--font-num); font-weight: 600; font-size: 0.8rem; }
+
+  /* dock */
+  .dock { position: fixed; z-index: 20; inset-inline: 0; bottom: 14px; margin: 0 auto; width: min(560px, calc(100% - 20px)); background: var(--dock); color: var(--dock-ink);
+    border-radius: 20px; padding: 8px; display: flex; align-items: center; gap: 8px; box-shadow: 0 14px 40px rgba(0,0,0,0.3); }
+  .dock[hidden] { display: none; }
+  .dock .go.kill { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .dock .go.kill:disabled { opacity: 0.45; }
+  body.delmode .nodel, body.delmode .pcard .edit, body.delmode .addcard { display: none; }
+  body.delmode .rbar .hint { color: var(--flag); font-weight: 700; }
+  body.delmode .pcard.off { opacity: 1; filter: none; }
+  body.delmode .pcard { border-color: var(--hair); }
+  body.delmode .pcard .check { color: transparent; background: transparent; border-color: var(--hair); }
+  body.delmode .pcard.pick { border-color: var(--flag); background: color-mix(in srgb, var(--flag) 14%, var(--field)); }
+  body.delmode .pcard.pick .check { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .dock .info { flex: 1; min-width: 0; padding-inline-start: 8px; line-height: 1.15; }
+  .dock .info b { display: block; font-family: var(--font-num); font-weight: 600; font-size: 1.15rem; }
+  .dock .info span { font-size: 0.75rem; opacity: 0.75; }
+  .dock button { min-height: 48px; border-radius: 14px; font-weight: 700; }
+  .dock .add { background: rgba(127,127,127,0.2); border-color: transparent; color: var(--dock-ink); }
+  .dock .go { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); padding: 8px 18px; font-size: 1.02rem; display: inline-flex; align-items: center; gap: 8px; }
+  .ball { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--hi-ink); position: relative; }
+  .ball::after { content: ""; position: absolute; inset: 3px; background: var(--hi-ink); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+  .go.spin .ball { animation: roll 0.5s linear infinite; }
+  @keyframes roll { to { transform: rotate(-360deg); } }
+
+  /* sheet */
+  .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(5, 15, 9, 0.55); display: flex; align-items: flex-end; justify-content: center; }
+  .overlay[hidden] { display: none; }
+  .panel { background: var(--field); width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 10px 18px 0; animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; overscroll-behavior: contain; }
+  @media (min-width: 700px) { .overlay { align-items: center; } .panel { border-radius: 24px; max-height: 90%; } }
+  @keyframes up { from { transform: translateY(40px); opacity: 0.4; } }
+  .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--hair); margin: 0 auto 10px; }
+  .phead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .phead h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 2.3rem; line-height: 0.9; overflow-wrap: anywhere; }
+  .close { min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.15rem; flex: none; }
+  .namefield { margin-top: 12px; }
+  .namefield label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type="text"] { font: inherit; font-size: 16px; font-weight: 700; padding: 10px 14px; border: 2px solid var(--hair); border-radius: 14px; background: var(--paper); color: var(--ink); min-height: 48px; width: 100%; }
+  input[type="text"]:focus { border-color: var(--accent); outline: none; }
+  .preview { display: flex; align-items: center; gap: 14px; margin: 14px 0 6px; padding: 10px 14px; border-radius: 16px; background: var(--paper); }
+  .preview svg { width: 130px; height: 130px; flex: none; }
+  .preview .pov { display: flex; flex-direction: column; gap: 2px; }
+  .preview .pov span { font-size: 0.75rem; color: var(--muted); }
+  .preview .pov b { font-family: var(--font-num); font-weight: 600; font-size: 2.6rem; line-height: 1; padding: 6px 12px; border-radius: 14px; width: max-content; }
+  .sliders { display: flex; flex-direction: column; }
+  .srow { display: grid; grid-template-columns: 82px 34px minmax(0, 1fr) 34px 40px; align-items: center; gap: 10px; min-height: 44px; font-size: 0.9rem; font-weight: 500; }
+  .srow .step { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--hair); background: var(--paper); color: inherit; font-size: 1.2rem; font-weight: 700; line-height: 1; padding: 0; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .srow .step:active { background: var(--accent); color: var(--accent-ink); }
+  .srow output { display: inline-grid; place-items: center; height: 28px; border-radius: 8px; font-family: var(--font-num); font-weight: 600; font-size: 0.9rem; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 0; height: 36px; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(270deg, #d93d3d, #f59f0b, #a6c93a, #1e9a4e); }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); margin-top: -9px; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+  input[type="range"]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(270deg, #d93d3d, #f59f0b, #a6c93a, #1e9a4e); }
+  input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); }
+  .err { color: var(--flag); min-height: 1.2em; margin: 6px 0 0; font-size: 0.85rem; }
+  .pfoot { position: sticky; bottom: 0; background: var(--field); padding: 10px 0 16px; display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--hair); }
+  .pfoot .primary { flex: 1; min-height: 52px; font-size: 1.05rem; border-radius: 14px; }
+  .pfoot .cancel { min-height: 52px; border-radius: 14px; }
+
+  .toast { position: fixed; z-index: 60; inset-inline: 0; bottom: 92px; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; transform: translateY(6px); font-weight: 500; }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* ---- app chrome (v2): flat, dense, one accent ---- */
+  body { font-size: 15px; }
+  .wrap { padding: 10px 16px 120px; }
+  .mast { background: transparent; box-shadow: none; border-radius: 0; color: var(--ink); padding: 8px 2px 4px; overflow: visible; }
+  .mast::before, .mast::after { display: none; }
+  .mast .mrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .mast h1 { font-size: 1.55rem; font-weight: 700; line-height: 1.2; margin: 0; text-shadow: none; letter-spacing: -0.01em; }
+  .mast .mrow { justify-content: flex-start; align-items: center; gap: 12px; }
+  .mast .logo { width: 44px; height: 44px; flex: none; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  .mast .brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .mast h1 { font-size: 1.7rem; font-weight: 800; line-height: 1.05; }
+  .mast .tag { font-size: 0.78rem; color: var(--muted); }
+  .mast .kicker { display: none; }
+  .kicker { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; }
+  .strip { margin-top: 8px; gap: 6px; }
+  .strip > div { background: var(--field); border: 1px solid var(--hair); border-radius: 8px; padding: 3px 9px; color: var(--muted); }
+  .strip > div:nth-child(n+3) { display: none; }
+  .strip span { opacity: 1; font-size: 0.72rem; }
+  .strip b { font-size: 0.9rem; color: var(--ink); }
+  section { margin-top: 26px; }
+  .sh { margin-bottom: 10px; }
+  .sh h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+  .card { border-radius: 14px; }
+  button { border-radius: 10px; }
+  button.primary { background: var(--accent); }
+  .rbar .hint { font-size: 0.78rem; }
+  .chipbtn { min-height: 32px; padding: 3px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+  .pgrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 720px) { .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1040px) { .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .pcard { flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px; border-width: 1px; border-radius: 14px; min-height: 62px; box-shadow: var(--shadow); }
+  .pcard:hover { transform: none; border-color: color-mix(in srgb, var(--accent) 60%, var(--hair)); }
+  .pcard.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--hair)); }
+  .pcard.off { opacity: 0.55; filter: none; }
+  .pcard .check { flex: none; width: 24px; height: 24px; font-size: 0.8rem; }
+  .pcard .pmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .pcard .nm { font-size: 1rem; }
+  .pcard .mini { display: flex; align-items: flex-end; gap: 3px; height: 18px; direction: ltr; width: max-content; }
+  .pcard .mini i { display: block; width: 6px; border-radius: 2px; }
+  .pcard .ovr { flex: none; font-size: 1.05rem; padding: 5px 8px; min-width: 46px; border-radius: 8px; }
+  .pcard .edit { flex: none; min-height: 34px; padding: 2px 12px; font-size: 0.82rem; border-radius: 8px; color: var(--muted); }
+  .addcard { min-height: 52px; flex-direction: row; justify-content: center; border: 1px dashed var(--hair); border-radius: 14px; font-weight: 600; }
+  .addcard > span { display: inline-flex; align-items: center; gap: 8px; }
+  .addcard .plus { font-size: 1.4rem; display: inline; }
+  .pcard.addcard:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+
+  .controlcard { padding: 12px 14px; border-radius: 14px; }
+  .seg { border-radius: 10px; background: var(--paper); border: 1px solid var(--hair); }
+  .seg button { border-radius: 8px; min-height: 34px; font-weight: 600; }
+  .plan { color: var(--muted); font-size: 0.86rem; }
+  .plan b { color: var(--ink); }
+
+  .verdict { margin: 14px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--field); color: var(--ink); border: 1px solid var(--hair); border-inline-start: 5px solid var(--vbg); }
+  .verdict .big { font-size: 1.9rem; }
+  .verdict .lbl { color: var(--muted); opacity: 1; }
+  .verdict .tag { font-family: var(--font-body); font-size: 0.82rem; font-weight: 700; line-height: 1; padding: 6px 12px; border-radius: 999px; background: var(--vbg); color: var(--vink); }
+  .resactions { margin-bottom: 12px; }
+  .msg { border-width: 1px; border-radius: 14px; }
+  .tabs .pill { border-width: 1px; font-weight: 600; }
+
+  .sheet { border-radius: 16px; border-top: 4px solid var(--bib); }
+  .shead { background: transparent; background-image: none; color: var(--ink); padding: 14px 16px 6px; }
+  .shead h3 { font-family: var(--font-body); font-weight: 700; font-size: 1.35rem; line-height: 1.2; letter-spacing: -0.01em; }
+  .shead .sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .shead .num { background: var(--paper); border: 1px solid var(--hair); border-radius: 10px; padding: 4px 12px; }
+  .shead .num b { font-size: 1.5rem; }
+  .shead .num small { color: var(--muted); opacity: 1; }
+  .pitch { border-radius: 12px; }
+  .tok i { border-width: 2px; }
+
+  .tactic { background: var(--paper); border: 1px solid var(--hair); border-radius: 12px; }
+  .tactic .ttl small { opacity: 1; color: var(--muted); letter-spacing: 0; }
+  .tactic .ttl b { font-size: 1.05rem; }
+  .tactic .tform { font-size: 0.82rem; padding: 3px 10px; }
+  .tactic .tplan { font-size: 0.88rem; }
+  .tactic .twhy { font-size: 0.82rem; color: var(--muted); opacity: 1; }
+  .tactic .twhy b { color: var(--ink); }
+  .tactic .ttips { gap: 6px; }
+  .tactic .ttips li { background: var(--field); border: 1px solid var(--hair); font-size: 0.82rem; display: flex; gap: 8px; align-items: baseline; }
+  .tg { flex: none; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .tg.key { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .tg.weak { background: color-mix(in srgb, var(--flag) 16%, transparent); color: var(--flag); }
+  .tg.opp { background: color-mix(in srgb, #2f7de1 16%, transparent); color: #2f7de1; }
+
+  .gkbox { background: var(--paper); border: 1px solid var(--hair); border-radius: 12px; }
+  .gkhead b { font-family: var(--font-body); font-size: 1rem; font-weight: 700; }
+  .gkorder li.cur { background: var(--hi); }
+  /* compare: head to head */
+  .cmpbtn { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 12px; font-weight: 700; border: 1px solid var(--hair); background: var(--paper); }
+  .cmpbtn span { font-size: 1.1rem; margin-inline-end: 4px; }
+  .cmppanel { --ca: #f05a0e; --cb: #2f7de1; }
+  .vsrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px) minmax(0, 1fr); align-items: center; gap: 6px; margin: 14px 0 2px; }
+  .vsrow svg { width: 100%; height: auto; }
+  .vcard { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 6px 10px; border-radius: 16px; border: 1px solid var(--hair); background: var(--paper); border-top: 4px solid var(--ca); }
+  .vcard.b { border-top-color: var(--cb); }
+  .vcard .av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem; color: #fff; background: var(--ca); }
+  .vcard.b .av { background: var(--cb); }
+  .vcard b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+  .vcard i { font-style: normal; font-family: var(--font-num); font-weight: 600; font-size: 1.7rem; line-height: 1; padding: 5px 12px; border-radius: 10px; }
+  .cmpsum { margin: 8px 0 4px; text-align: center; font-size: 0.86rem; color: var(--muted); }
+  .vspick { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+  .vspick > span { font-size: 0.78rem; font-weight: 700; color: var(--cb); flex: none; }
+  .chipsrow { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; flex: 1; }
+  .chipsrow::-webkit-scrollbar { display: none; }
+  .chipsrow button { flex: none; min-height: 36px; padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 0.85rem; border: 1px solid var(--hair); background: var(--paper); }
+  .chipsrow button[aria-pressed="true"] { background: var(--cb); border-color: var(--cb); color: #fff; }
+  .cmprows { display: flex; flex-direction: column; margin-top: 6px; }
+  .crow { padding: 9px 0 7px; border-bottom: 1px solid var(--hair); }
+  .crow:last-child { border-bottom: none; }
+  .crow .ch { display: flex; justify-content: center; align-items: baseline; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .crow .diff { font-size: 0.72rem; font-weight: 800; padding: 0 7px; border-radius: 999px; }
+  .crow .diff.a { color: var(--ca); background: color-mix(in srgb, var(--ca) 16%, transparent); }
+  .crow .diff.b { color: var(--cb); background: color-mix(in srgb, var(--cb) 16%, transparent); }
+  .crow .cb { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 34px; align-items: center; gap: 4px 3px; }
+  .crow output { font-family: var(--font-num); font-weight: 600; font-size: 1.05rem; text-align: center; color: var(--muted); }
+  .crow output.win { color: var(--ink); font-size: 1.25rem; }
+  .trk { position: relative; height: 26px; border-radius: 6px; background: var(--paper); overflow: hidden; }
+  .trk .fill { position: absolute; top: 0; bottom: 0; width: 0; border-radius: 6px; opacity: 0.45; transition: width 0.12s, opacity 0.15s; }
+  .trk.a .fill { right: 0; background: var(--ca); }
+  .trk.b .fill { left: 0; background: var(--cb); }
+  .trk .fill.win { opacity: 1; }
+  .trk input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .trk.b input[type="range"] { direction: ltr; }
+  /* tappable players + player card */
+  .tappable { cursor: pointer; }
+  .tappable:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; border-radius: 8px; }
+  .tok.tappable i { transition: transform 0.12s; }
+  .tok { transition: left 0.7s cubic-bezier(0.3, 0.8, 0.3, 1), top 0.7s cubic-bezier(0.3, 0.8, 0.3, 1); }
+  .pwrap { margin: 4px 0 6px; }
+  .pwrap .pseg { display: flex; width: 100%; margin-bottom: 8px; }
+  .pwrap .pseg button { flex: 1; }
+  .pcap { margin: 8px 2px 0; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+  .tok.tappable:hover i, .tok.tappable:active i { transform: scale(1.12); }
+  .lineup li.tappable:hover, .edges .er.tappable:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .bench .it.tappable { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--hair); }
+  .pihm { margin-top: 14px; }
+  .pihm .rl { font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .pitch.mini { margin: 0 auto; width: min(100%, 280px); }
+  .pitch .heat { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(2.5px); mix-blend-mode: normal; pointer-events: none; }
+  .hmnotes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
+  .hmnotes li { padding: 5px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--hair); }
+  .hmnotes li:first-child { font-weight: 700; }
+  .pitips { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; }
+  .pitips li { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--hair); }
+  .tg.gen { background: var(--paper); color: var(--muted); border: 1px solid var(--hair); }
+  #sheet { overflow: hidden; }
+  #sheet .panel { touch-action: pan-y; overflow-x: hidden; }
+  #swbody { will-change: transform, opacity; }
+  .pnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  .pnav[hidden] { display: none; }
+  .pnav button { min-width: 64px; height: 36px; border-radius: 10px; border: 1px solid var(--hair); background: var(--paper); color: inherit; font-size: 0.85rem; font-weight: 700; line-height: 1; padding: 0 12px; }
+  .pnav span { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-align: center; }
+  @keyframes slideFromL { from { transform: translateX(-34px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+  @keyframes slideFromR { from { transform: translateX(34px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+  .panel.sw-next { animation: slideFromL 0.22s ease-out; }
+  .panel.sw-prev { animation: slideFromR 0.22s ease-out; }
+  body.viewer .mast, body.viewer #roster-sec, body.viewer #split-sec, body.viewer #h2h-section, body.viewer .dock { display: none !important; }
+  .vtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 2px 10px; }
+  .vtop h1 { margin: 0; font-size: 1.6rem; font-weight: 700; }
+  .vtop span { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+  .vtabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .vtabs .pill { flex: 1; border-radius: 999px; min-height: 40px; padding: 4px 14px; font-weight: 700; border: 2px solid var(--bib); background: var(--field); color: var(--ink); }
+  .vtabs .pill[aria-current="true"] { background: var(--bib); color: var(--bib-ink); }
+  #viewer .sheet[hidden] { display: none; }
+  #viewer .sheet { max-width: 560px; margin: 0 auto 24px; }
+  .lineup.plain li { grid-template-columns: 46px minmax(0, 1fr); }
+  .lineup.plain .rw-t { font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+  .pipanel { --pc: var(--accent); }
+  .pihead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .pihead h3 { margin: 0; }
+  .pihead .sub { font-size: 0.8rem; color: var(--muted); }
+  .pihead .av { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.35rem; color: #fff; background: var(--pc); }
+  .pihero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 14px 0 6px; padding: 10px 14px; border-radius: 16px; background: var(--paper); }
+  .pihero .big { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .pihero .big i { font-style: normal; font-family: var(--font-num); font-weight: 600; font-size: 2.6rem; line-height: 1; padding: 6px 14px; border-radius: 14px; }
+  .pihero .big span { font-size: 0.75rem; color: var(--muted); }
+  .pihero svg { width: 100%; max-width: 170px; height: auto; justify-self: center; }
+  .pibars { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+  .pibar { display: grid; grid-template-columns: 74px minmax(0, 1fr) 34px; align-items: center; gap: 10px; min-height: 30px; font-size: 0.88rem; }
+  .pibar .t { height: 10px; border-radius: 5px; background: var(--paper); overflow: hidden; }
+  .pibar .t b { display: block; height: 100%; border-radius: 5px; }
+  .pibar output { font-family: var(--font-num); font-weight: 600; text-align: end; }
+  .pichips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+  .pirole { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--hair); background: var(--paper); }
+  .pirole .rl { font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .pirole .rp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pirole .rp div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border-radius: 10px; border: 1px solid var(--hair); background: var(--field); font-size: 0.74rem; }
+  .pirole .rp div.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pirole .rp b { font-family: var(--font-num); font-weight: 600; font-size: 1rem; }
+  .pirole .why { margin-top: 8px; font-size: 0.84rem; color: var(--muted); }
+  .pirole .why b { color: var(--ink); }
+  /* player edges */
+  .edges { margin: 14px 12px 0; display: flex; flex-direction: column; gap: 6px; }
+  .edges .eh { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.74rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+  .edges .eh .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bib); }
+  .edges .eh.opp { padding-top: 12px; border-top: 1px dashed var(--hair); }
+  .edges .er { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+  .edges .er:last-child { border-bottom: none; }
+  .edges .er b { font-weight: 700; font-size: 0.92rem; }
+  .edges .chips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+  .edges .ed { display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .edges .ed i { font-style: normal; font-weight: 800; }
+  .edges .ed.up { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .edges .ed.down { background: color-mix(in srgb, var(--flag) 15%, transparent); color: var(--flag); }
+  .edges .ed.flat { background: var(--paper); color: var(--muted); }
+  .edges .er.opp { flex-direction: column; align-items: stretch; gap: 3px; }
+  .edges .etop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .edges .etip { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .gkswap { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 10px; background: var(--field); border: 1px solid var(--hair); font-size: 0.88rem; }
+  .gkswap .lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+  .gkswap .l1, .gkswap .l2 { display: flex; align-items: center; gap: 6px; }
+  .gkswap .rolepill { min-width: 38px; padding: 2px 6px; }
+  .gkswap .why { font-size: 0.8rem; color: var(--muted); padding-inline-start: 44px; }
+  .gkswap .why.warn { color: var(--flag); font-size: 0.76rem; }
+  .lineup .nm .fk { font-style: normal; font-size: 0.68rem; font-weight: 700; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--hi) 30%, transparent); }
+  .gkbtns .goal { border-radius: 10px; }
+  .lineup li { padding: 9px 0; }
+  .rolepill { border-radius: 6px; }
+
+  .h2h .heads div { font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; }
+  .h2h .hrow.total, .mrow.total { border-top-width: 1px; }
+
+  .dock { background: var(--field); color: var(--ink); border: 1px solid var(--hair); border-radius: 18px; box-shadow: 0 8px 28px rgba(0,0,0,0.18); bottom: 12px; }
+  .dock .info b { font-size: 1.05rem; }
+  .dock .info span { color: var(--muted); opacity: 1; }
+  .dock button { border-radius: 12px; }
+  .dock .add { background: var(--paper); color: var(--ink); border: 1px solid var(--hair); }
+  .dock .go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .dock .go.kill { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .ball { border-color: var(--accent-ink); background: transparent; }
+  .ball::after { background: var(--accent-ink); }
+
+  .overlay { background: rgba(6, 12, 9, 0.6); }
+  .panel { border-radius: 20px 20px 0 0; }
+  .phead h3 { font-family: var(--font-body); font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+  .preview { border-radius: 14px; }
+  .toast { border-radius: 10px; font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tok, .sheet, .panel { animation: none; }
+    .go.spin .ball { animation: none; }
+    button, .pcard, .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="viewer" hidden></div>
+  <header class="mast">
+    <div class="mrow">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="lgclip"><rect width="48" height="48" rx="12"/></clipPath></defs><g clip-path="url(#lgclip)"><rect width="48" height="48" fill="#2f7de1"/><path d="M0 0H48L0 48Z" fill="#f05a0e"/></g><circle cx="24" cy="24" r="13" fill="#fff"/><g stroke="#121815" stroke-width="1.6" stroke-linecap="round"><path d="M24 15.5V11M30.5 20.2L35.3 17.4M28 27.8L33.5 33M20 27.8L14.5 33M17.5 20.2L12.7 17.4"/></g><path d="M24 15.5l6.5 4.7-2.5 7.6h-8l-2.5-7.6z" fill="#121815"/></svg>
+      <div class="brand"><h1>קפטן</h1><span class="tag">חלוקת כוחות לכדורגל</span></div>
+      <span class="kicker" id="kicker">כדורגל 5 על 5</span>
+    </div>
+    <div class="strip" id="strip"></div>
+  </header>
+
+  <section id="roster-sec" aria-labelledby="t-roster">
+    <div class="sh">
+      <h2 id="t-roster">מי מגיע?</h2>
+      <span class="aside" id="count"></span>
+    </div>
+    <div class="rbar">
+      <span class="hint" id="rhint">נגיעה בכרטיס מסמנת אם השחקן מגיע</span>
+      <button type="button" class="chipbtn nodel" id="all-on">כולם מגיעים</button>
+      <button type="button" class="chipbtn nodel" id="all-off">אף אחד</button>
+      <button type="button" class="chipbtn ghost danger" id="pick-del">🗑 מחק שחקנים</button>
+      <button type="button" class="chipbtn ghost danger nodel" id="clear-all">נקה סגל</button>
+    </div>
+    <div class="sortbar" id="sortbar">
+      <label for="sort-key">מיון</label>
+      <select id="sort-key" aria-label="מיון לפי"></select>
+      <button type="button" class="chipbtn" id="sort-dir" aria-label="כיוון מיון"></button>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </section>
+
+  <section id="split-sec" aria-labelledby="t-split">
+    <div class="sh">
+      <h2 id="t-split">הרכבים</h2>
+    </div>
+    <div class="card controlcard">
+      <div class="controls">
+        <div class="ctl"><span>פורמט</span><div class="seg" id="seg-format"></div></div>
+        <div class="ctl"><span>קבוצות</span><div class="seg" id="seg-teams"></div></div>
+        <div class="ctl" id="odd-ctl" hidden><span>שחקן עודף</span><div class="seg" id="seg-odd"></div></div>
+      </div>
+      <p class="plan" id="plan"></p>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <section aria-labelledby="t-h2h" id="h2h-section" hidden>
+    <div class="sh">
+      <h2 id="t-h2h">ראש בראש</h2>
+      <span class="aside">ממוצע הקבוצה בכל תכונה. פס מלא = מובילה.</span>
+    </div>
+    <div class="card h2hcard" id="h2h"></div>
+  </section>
+</div>
+
+<nav class="dock" aria-label="פעולות ראשיות">
+  <div class="info"><b id="dock-n">0</b><span id="dock-f">מגיעים</span></div>
+  <button type="button" class="add" id="add">+ שחקן</button>
+  <button type="button" class="go" id="split"><span class="ball" aria-hidden="true"></span><span id="split-txt">חלק קבוצות</span></button>
+</nav>
+
+<nav class="dock delbar" id="delbar" aria-label="מחיקת שחקנים" hidden>
+  <div class="info"><b id="del-n">0</b><span>נבחרו למחיקה</span></div>
+  <button type="button" class="add" id="del-cancel">ביטול</button>
+  <button type="button" class="go kill" id="del-go">🗑 מחק</button>
+</nav>
+
+<div class="overlay" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="form-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="phead">
+      <h3 id="form-title">שחקן חדש</h3>
+      <button type="button" class="close" id="close" aria-label="סגור בלי לשמור">✕</button>
+    </div>
+    <div class="pnav" id="pnav" hidden>
+      <button type="button" id="pn-prev" aria-label="השחקן הקודם">הקודם</button>
+      <span id="pn-pos"></span>
+      <button type="button" id="pn-next" aria-label="השחקן הבא">הבא</button>
+    </div>
+    <div id="swbody">
+    <div class="namefield">
+      <label for="pname">שם</label>
+      <input type="text" id="pname" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="למשל: דני">
+    </div>
+    <div class="preview">
+      <svg class="radar" id="fradar" viewBox="-70 -70 140 140" aria-hidden="true"></svg>
+      <div class="pov"><span>דירוג כללי</span><b id="overall">5.0</b><span>ממוצע 8 התכונות</span></div>
+    </div>
+    <div class="sliders" id="sliders"></div>
+    <button type="button" class="cmpbtn" id="cmp-from-edit" hidden><span aria-hidden="true">⇄</span> השווה לשחקן אחר</button>
+    <p class="err" id="err" role="alert"></p>
+    </div>
+    <div class="pfoot">
+      <button type="button" class="primary" id="save">הוסף לסגל</button>
+      <button type="button" class="cancel" id="cancel">ביטול</button>
+      <button type="button" class="ghost danger" id="delete" hidden>🗑 מחק</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="pinfo" hidden>
+  <div class="panel pipanel" role="dialog" aria-modal="true" aria-labelledby="pi-name">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="phead">
+      <div class="pihead"><span class="av" id="pi-av"></span><div><h3 id="pi-name"></h3><span class="sub" id="pi-sub"></span></div></div>
+      <button type="button" class="close" id="pi-close" aria-label="סגור">✕</button>
+    </div>
+    <div id="pi-body"></div>
+    <div class="pfoot">
+      <button type="button" class="primary" id="pi-edit">ערוך שחקן</button>
+      <button type="button" class="cancel" id="pi-cmp">השווה</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="cmp" hidden>
+  <div class="panel cmppanel" role="dialog" aria-modal="true" aria-labelledby="cmp-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="phead">
+      <h3 id="cmp-title">השוואה צד לצד</h3>
+      <button type="button" class="close" id="cmp-close" aria-label="סגור בלי לשמור">✕</button>
+    </div>
+    <div class="vsrow">
+      <div class="vcard a"><span class="av" id="cmp-ava"></span><b id="cmp-na"></b><i id="cmp-ova">0</i></div>
+      <svg class="radar" id="cmp-radar" viewBox="-70 -70 140 140" aria-hidden="true"></svg>
+      <div class="vcard b"><span class="av" id="cmp-avb"></span><b id="cmp-nb"></b><i id="cmp-ovb">0</i></div>
+    </div>
+    <p class="cmpsum" id="cmp-sum"></p>
+    <div class="vspick"><span>מול מי?</span><div class="chipsrow" id="cmp-pick"></div></div>
+    <div class="cmprows" id="cmp-rows"></div>
+    <p class="err" id="cmp-err" role="alert"></p>
+    <div class="pfoot">
+      <button type="button" class="primary" id="cmp-save">שמור שינויים</button>
+      <button type="button" class="cancel" id="cmp-cancel">ביטול</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  var ATTRS = ["מהירות", "הגנה", "מסירות", "בעיטה", "כדרור", "סיבולת", "כוח פיזי", "ראיית משחק"];
+  var ATTR_SHORT = ["מהירות", "הגנה", "מסירה", "בעיטה", "כדרור", "סיבולת", "כוח", "ראייה"];
+  var ROLES = {
+    GK:  { code: "GK",  label: "שוער" },
+    DEF: { code: "DEF", label: "בלם" },
+    MID: { code: "MID", label: "קשר" },
+    WNG: { code: "WNG", label: "כנף" },
+    ST:  { code: "ST",  label: "חלוץ" }
+  };
+  var OUT_ROLES = ["DEF", "MID", "WNG", "ST"];
+  // formations by players on pitch (first slot is always the keeper). x,y in %, top = attacking end
+  var TEMPLATES = {
+    2: { name: "1", slots: [["GK", 50, 87], ["ST", 50, 28]] },
+    3: { name: "1-1", slots: [["GK", 50, 87], ["DEF", 50, 62], ["ST", 50, 24]] },
+    4: { name: "1-1-1", slots: [["GK", 50, 87], ["DEF", 50, 66], ["MID", 50, 44], ["ST", 50, 19]] },
+    5: { name: "1-2-1", slots: [["GK", 50, 87], ["DEF", 50, 67], ["MID", 25, 44], ["WNG", 75, 44], ["ST", 50, 18]] },
+    6: { name: "2-2-1", slots: [["GK", 50, 87], ["DEF", 29, 68], ["DEF", 71, 68], ["MID", 29, 43], ["WNG", 71, 43], ["ST", 50, 17]] },
+    7: { name: "2-3-1", slots: [["GK", 50, 87], ["DEF", 29, 70], ["DEF", 71, 70], ["WNG", 17, 44], ["MID", 50, 48], ["WNG", 83, 44], ["ST", 50, 17]] },
+    8: { name: "3-3-1", slots: [["GK", 50, 88], ["DEF", 20, 70], ["DEF", 50, 72], ["DEF", 80, 70], ["WNG", 15, 44], ["MID", 50, 47], ["WNG", 85, 44], ["ST", 50, 17]] }
+  };
+  var TEAMS = [
+    { name: "כתומים", color: "#f0610f", ink: "#ffffff" },
+    { name: "כחולים", color: "#1f6fd1", ink: "#ffffff" },
+    { name: "צהובים", color: "#f4c41a", ink: "#1d1600" },
+    { name: "סגולים", color: "#7a4ae8", ink: "#ffffff" }
+  ];
+  var KEY = "football-split-v1";
+  var RKEY = "football-split-result-v1"; // teams + keeper order, survives refresh
+
+  // speed, defense, passing, shooting, dribble, stamina, strength, vision
+  var SAMPLE = [
+    ["דני", [8,4,6,8,8,7,5,6]], ["יוסי", [5,9,6,3,4,7,8,6]], ["עומר", [7,6,8,6,7,8,6,8]],
+    ["נועם", [9,3,5,7,8,6,4,5]], ["איתי", [4,8,5,3,3,6,8,5]], ["גיא", [6,6,7,6,6,6,6,7]],
+    ["רועי", [8,5,6,9,7,6,6,6]], ["אורי", [5,7,8,4,5,7,6,8]], ["תומר", [7,7,6,5,6,9,7,5]],
+    ["שחר", [6,5,5,6,7,5,4,6]], ["מתן", [9,5,6,7,9,7,5,6]], ["ליאור", [4,6,7,4,4,5,5,7]]
+  ];
+
+  var players = [];
+  var editingId = null;
+  var teamPref = 0; // 0 = auto
+  var formatPref = 0; // 0 = auto, grows with the number of players
+  var oddMode = "bench"; // extra player: "bench" = rotating sub, "all" = everyone plays (e.g. 6 vs 5)
+  var result = null;
+  var sheetEls = [];
+  var nextId = 1;
+  var SVGNS = "http://www.w3.org/2000/svg";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined) { e.textContent = text; }
+    return e;
+  }
+  function sv(tag, attrs) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) { e.setAttribute(k, attrs[k]); } }
+    return e;
+  }
+  function $(id) { return document.getElementById(id); }
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function isTouch() { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
+  function calm() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function fmtV(v) { return Math.round(v) === v ? String(v) : v.toFixed(1); }
+  function overall(a) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) { s += a[i]; }
+    return s / a.length;
+  }
+  function fits(a) {
+    return {
+      DEF: a[1] * 0.45 + a[6] * 0.25 + a[7] * 0.15 + a[2] * 0.15,
+      MID: a[2] * 0.35 + a[7] * 0.30 + a[5] * 0.20 + a[4] * 0.15,
+      WNG: a[0] * 0.35 + a[4] * 0.35 + a[5] * 0.15 + a[2] * 0.15,
+      ST:  a[3] * 0.45 + a[6] * 0.20 + a[0] * 0.20 + a[4] * 0.15
+    };
+  }
+  function bestOutRole(fit) {
+    var best = OUT_ROLES[0];
+    for (var i = 1; i < OUT_ROLES.length; i++) {
+      if (fit[OUT_ROLES[i]] > fit[best]) { best = OUT_ROLES[i]; }
+    }
+    return best;
+  }
+  // rating color: red (1) -> amber -> green (10)
+  function heatBg(v) {
+    var h = Math.round((Math.max(1, Math.min(10, v)) - 1) / 9 * 135);
+    var l = v >= 8 ? 34 : (v <= 2.5 ? 46 : 52);
+    return "hsl(" + h + ", 72%, " + l + "%)";
+  }
+  function heatInk(v) { return (v >= 8 || v <= 2.5) ? "#ffffff" : "#16120a"; }
+  function paint(node, v) {
+    node.style.background = heatBg(v);
+    node.style.color = heatInk(v);
+    return node;
+  }
+
+  // ---- radar chart ----
+  function drawRadar(svg, vals, withLabels) {
+    while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+    var R = withLabels ? 46 : 58, n = vals.length, i;
+    function pt(idx, v) {
+      var ang = idx * 2 * Math.PI / n - Math.PI / 2;
+      return [Math.cos(ang) * R * v / 10, Math.sin(ang) * R * v / 10];
+    }
+    [2.5, 5, 7.5, 10].forEach(function (lvl) {
+      var ps = [];
+      for (var q = 0; q < n; q++) { ps.push(pt(q, lvl).join(",")); }
+      svg.appendChild(sv("polygon", { "class": "ring", points: ps.join(" ") }));
+    });
+    for (i = 0; i < n; i++) {
+      var e = pt(i, 10);
+      svg.appendChild(sv("line", { "class": "axis", x1: 0, y1: 0, x2: e[0], y2: e[1] }));
+    }
+    var data = [];
+    for (i = 0; i < n; i++) { data.push(pt(i, vals[i]).join(",")); }
+    var c = heatBg(overall(vals));
+    svg.appendChild(sv("polygon", { points: data.join(" "), fill: c, "fill-opacity": "0.35", stroke: c, "stroke-width": "2.5", "stroke-linejoin": "round" }));
+    for (i = 0; i < n; i++) {
+      var d = pt(i, vals[i]);
+      svg.appendChild(sv("circle", { cx: d[0], cy: d[1], r: withLabels ? 2.6 : 2.2, fill: c }));
+    }
+    if (withLabels) {
+      for (i = 0; i < n; i++) {
+        var ang = i * 2 * Math.PI / n - Math.PI / 2;
+        var t = sv("text", { "class": "lbl", x: Math.cos(ang) * (R + 13), y: Math.sin(ang) * (R + 13) + 3, "text-anchor": "middle" });
+        t.textContent = ATTR_SHORT[i];
+        svg.appendChild(t);
+      }
+    }
+  }
+
+  // ---- storage ----
+  // cloud copy of the roster (db capability, private per person); localStorage stays as the instant cache
+  var cloud = { ref: null, ready: false, dirty: false, timer: null };
+  function cloudPush() {
+    if (!cloud.ref) { cloud.dirty = true; return; }
+    if (!cloud.ready) { cloud.dirty = true; return; }
+    clearTimeout(cloud.timer);
+    cloud.timer = setTimeout(function () {
+      try {
+        var pr = cloud.ref.set({ players: players, nextId: nextId });
+        if (pr && pr.catch) { pr.catch(function () { console.log("cloud save failed"); }); }
+      } catch (e) { console.log("cloud save failed"); }
+    }, 600);
+  }
+  async function cloudInit() {
+    try {
+      if (!window.claude || !window.claude.use) { return; }
+      var db = await window.claude.use("db");
+      var user = await window.claude.use("user");
+      if (!db || !user) { return; }
+      var uid = await user.id();
+      var ref = db.doc("data/users/" + uid + "/roster");
+      var snap = null;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        snap = await ref.get();
+        if (snap.exists || !(snap.metadata && snap.metadata.fromCache)) { break; }
+        await new Promise(function (r) { setTimeout(r, 2000); });
+        snap = null;
+      }
+      if (!snap) { return; }
+      cloud.ref = ref;
+      var d = snap.exists ? snap.data() : null;
+      if (d && d.players && d.players.length && !cloud.dirty) {
+        var fresh = JSON.parse(JSON.stringify(d.players));
+        if (JSON.stringify(fresh) !== JSON.stringify(players)) {
+          players = fresh;
+          nextId = d.nextId || (players.length + 1);
+          try { localStorage.setItem(KEY, JSON.stringify({ players: players, nextId: nextId })); } catch (e) { console.log("storage unavailable"); }
+          renderRoster();
+          renderPlan();
+        }
+        cloud.ready = true;
+      } else {
+        cloud.ready = true;
+        cloud.dirty = true;
+        cloudPush();
+      }
+    } catch (e) { console.log("cloud sync unavailable"); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ players: players, nextId: nextId })); } catch (e) { console.log("storage unavailable"); }
+    cloudPush();
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && d.players) { players = d.players; nextId = d.nextId || (players.length + 1); return; }
+      }
+    } catch (e) { console.log("storage read failed"); }
+    players = [];
+    for (var i = 0; i < SAMPLE.length; i++) {
+      players.push({ id: nextId++, name: SAMPLE[i][0], a: SAMPLE[i][1].slice(), on: true });
+    }
+  }
+  function saveResult() {
+    try {
+      if (result && result.teams) { localStorage.setItem(RKEY, JSON.stringify({ teams: result.teams, fmt: result.fmt, all: result.all, rot: result.rot })); }
+      else { localStorage.removeItem(RKEY); }
+    } catch (e) { console.log("result storage unavailable"); }
+  }
+  function loadResult() {
+    try {
+      var d = JSON.parse(localStorage.getItem(RKEY) || "null");
+      if (!d || !d.teams || !d.rot || d.teams.length !== d.rot.length || d.teams.length < 2) { return false; }
+      for (var i = 0; i < d.teams.length; i++) {
+        if (!d.teams[i].length || d.rot[i].order.length !== d.teams[i].length) { return false; }
+      }
+      result = { teams: d.teams, fmt: d.fmt || 5, all: !!d.all, rot: d.rot };
+      if (d.all) { oddMode = "all"; }
+      return true;
+    } catch (e) { console.log("result read failed"); return false; }
+  }
+
+  // ---- sheet (add / edit player) ----
+  var sliderEls = [];
+  var outEls = [];
+  function stepBtn(i, d, sym) {
+    var b = el("button", "step", sym);
+    b.type = "button";
+    b.setAttribute("aria-label", (d > 0 ? "העלה " : "הורד ") + ATTRS[i] + " ב-0.1");
+    var timer = null, rep = null;
+    function bump() {
+      var v = Math.round((parseFloat(sliderEls[i].value) + d) * 10) / 10;
+      sliderEls[i].value = Math.max(1, Math.min(10, v));
+      updateFormStats();
+    }
+    function stop() { clearTimeout(timer); clearInterval(rep); timer = null; rep = null; }
+    b.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      bump();
+      stop();
+      timer = setTimeout(function () { rep = setInterval(bump, 70); }, 420); // hold = keep going
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (t) { b.addEventListener(t, stop); });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bump(); } });
+    return b;
+  }
+  function buildSliders() {
+    var box = $("sliders");
+    for (var i = 0; i < ATTRS.length; i++) {
+      var row = el("div", "srow");
+      var inp = document.createElement("input");
+      inp.type = "range"; inp.min = 1; inp.max = 10; inp.step = 0.1; inp.value = 5; // smooth: stop anywhere on the scale
+      inp.id = "s" + i;
+      var lab = el("label", "", ATTRS[i]);
+      lab.setAttribute("for", inp.id);
+      var out = el("output", "", "5");
+      out.setAttribute("for", inp.id);
+      inp.addEventListener("input", updateFormStats);
+      row.appendChild(lab);
+      row.appendChild(stepBtn(i, -0.1, "−"));
+      row.appendChild(inp);
+      row.appendChild(stepBtn(i, 0.1, "+"));
+      row.appendChild(out);
+      box.appendChild(row);
+      sliderEls.push(inp); outEls.push(out);
+    }
+  }
+  function readSliders() {
+    var a = [];
+    for (var i = 0; i < ATTRS.length; i++) { a.push(Math.round(parseFloat(sliderEls[i].value) * 10) / 10); }
+    return a;
+  }
+  function updateFormStats() {
+    var a = readSliders();
+    for (var i = 0; i < a.length; i++) {
+      outEls[i].textContent = fmtV(a[i]);
+      paint(outEls[i], a[i]);
+    }
+    var ov = overall(a);
+    $("overall").textContent = f1(ov);
+    paint($("overall"), ov);
+    drawRadar($("fradar"), a, true);
+  }
+  var lastFocus = null;
+  function openSheet(p) {
+    lastFocus = document.activeElement;
+    editingId = p ? p.id : null;
+    $("pname").value = p ? p.name : "";
+    for (var i = 0; i < ATTRS.length; i++) { sliderEls[i].value = p ? p.a[i] : 5; }
+    $("form-title").textContent = p ? "עריכה: " + p.name : "שחקן חדש";
+    $("save").textContent = p ? "שמור שינויים" : "הוסף לסגל";
+    $("delete").hidden = !p;
+    $("cmp-from-edit").hidden = !p || players.length < 2;
+    updateNav();
+    $("delete").textContent = "🗑 מחק";
+    $("delete").setAttribute("data-sure", "0");
+    $("err").textContent = "";
+    updateFormStats();
+    $("sheet").hidden = false;
+    document.body.classList.add("locked");
+    if (!isTouch()) { $("pname").focus(); }
+  }
+  function closeSheet() {
+    $("pname").blur();
+    $("sheet").hidden = true;
+    document.body.classList.remove("locked");
+    editingId = null;
+    if (swDirty) { swDirty = false; changed(); }
+    if (lastFocus && lastFocus.focus && !isTouch() && document.body.contains(lastFocus)) { lastFocus.focus(); }
+  }
+  function savePlayer() {
+    var name = $("pname").value.replace(/^\s+|\s+$/g, "");
+    if (!name) { $("err").textContent = "חסר שם לשחקן."; if (!isTouch()) { $("pname").focus(); } return; }
+    var a = readSliders();
+    var wasNew = editingId === null;
+    if (!wasNew) {
+      for (var i = 0; i < players.length; i++) {
+        if (players[i].id === editingId) { players[i].name = name; players[i].a = a; }
+      }
+    } else {
+      players.push({ id: nextId++, name: name, a: a, on: true });
+    }
+    closeSheet();
+    changed();
+    toast(wasNew ? name + " נוסף לסגל" : "השינויים נשמרו");
+  }
+  function deleteEditing() {
+    var b = $("delete");
+    if (b.getAttribute("data-sure") !== "1") {
+      b.textContent = "בטוח? לחץ שוב";
+      b.setAttribute("data-sure", "1");
+      return;
+    }
+    var id = editingId, name = $("pname").value;
+    players = players.filter(function (q) { return q.id !== id; });
+    closeSheet();
+    changed();
+    toast(name + " נמחק");
+  }
+  function changed() {
+    result = null;
+    save();
+    try { renderRoster(); } catch (e) { console.log("roster render failed: " + (e && e.message)); }
+    try { renderPlan(); } catch (e) { console.log("plan render failed: " + (e && e.message)); }
+    renderResult();
+  }
+
+  // ---- pick players to delete ----
+  var delMode = false, delSel = {};
+  function setDelMode(on) {
+    delMode = on; delSel = {};
+    document.body.classList.toggle("delmode", on);
+    $("rhint").textContent = on ? "סמן את השחקנים שאתה רוצה למחוק" : "נגיעה בכרטיס מסמנת אם השחקן מגיע";
+    $("pick-del").textContent = on ? "סיום" : "🗑 מחק שחקנים";
+    document.querySelector(".dock:not(.delbar)").hidden = on;
+    $("delbar").hidden = !on;
+    renderRoster();
+    updateDelBar();
+  }
+  function updateDelBar() {
+    var n = Object.keys(delSel).length;
+    $("del-n").textContent = n;
+    $("del-go").disabled = n === 0;
+    $("del-go").textContent = n ? "🗑 מחק " + (n === 1 ? "שחקן" : n + " שחקנים") : "🗑 מחק";
+  }
+  function deletePicked() {
+    var n = Object.keys(delSel).length;
+    if (!n) { return; }
+    players = players.filter(function (q) { return !delSel[q.id]; });
+    setDelMode(false);
+    changed();
+    toast(n === 1 ? "שחקן נמחק" : n + " שחקנים נמחקו");
+  }
+
+
+
+  // ---- head to head: opens from the player editor, edits both players side by side ----
+  var cmp = { a: null, b: null, nameA: "", ia: [], ib: [], oa: [], ob: [], fa: [], fb: [], df: [] };
+  function playerById(id) {
+    for (var i = 0; i < players.length; i++) { if (String(players[i].id) === String(id)) { return players[i]; } }
+    return null;
+  }
+  function cmpRead(list) { return list.map(function (inp) { return Math.round(parseFloat(inp.value) * 10) / 10; }); }
+  function drawDuo(svg, va, vb) {
+    while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+    var R = 46, n = va.length, i;
+    function pt(idx, v) {
+      var ang = idx * 2 * Math.PI / n - Math.PI / 2;
+      return [Math.cos(ang) * R * v / 10, Math.sin(ang) * R * v / 10];
+    }
+    [2.5, 5, 7.5, 10].forEach(function (lvl) {
+      var ps = [];
+      for (var q = 0; q < n; q++) { ps.push(pt(q, lvl).join(",")); }
+      svg.appendChild(sv("polygon", { "class": "ring", points: ps.join(" ") }));
+    });
+    for (i = 0; i < n; i++) { var e = pt(i, 10); svg.appendChild(sv("line", { "class": "axis", x1: 0, y1: 0, x2: e[0], y2: e[1] })); }
+    [[vb, "#2f7de1"], [va, "#f05a0e"]].forEach(function (pair) {
+      var data = [];
+      for (var k = 0; k < n; k++) { data.push(pt(k, pair[0][k]).join(",")); }
+      svg.appendChild(sv("polygon", { points: data.join(" "), fill: pair[1], "fill-opacity": "0.25", stroke: pair[1], "stroke-width": "2", "stroke-linejoin": "round" }));
+    });
+    for (i = 0; i < n; i++) {
+      var ang = i * 2 * Math.PI / n - Math.PI / 2;
+      var t = sv("text", { "class": "lbl", x: Math.cos(ang) * (R + 13), y: Math.sin(ang) * (R + 13) + 3, "text-anchor": "middle" });
+      t.textContent = ATTR_SHORT[i];
+      svg.appendChild(t);
+    }
+  }
+  function cmpUpdate() {
+    var va = cmpRead(cmp.ia), vb = cmpRead(cmp.ib), winA = 0, winB = 0, i;
+    var na = cmp.nameA, nb = cmp.b ? cmp.b.name : "";
+    for (i = 0; i < va.length; i++) {
+      var d = Math.round((va[i] - vb[i]) * 10) / 10;
+      cmp.fa[i].style.width = (va[i] * 10) + "%";
+      cmp.fb[i].style.width = (vb[i] * 10) + "%";
+      cmp.fa[i].classList.toggle("win", d > 0);
+      cmp.fb[i].classList.toggle("win", d < 0);
+      cmp.oa[i].textContent = fmtV(va[i]); cmp.ob[i].textContent = fmtV(vb[i]);
+      cmp.oa[i].classList.toggle("win", d > 0); cmp.ob[i].classList.toggle("win", d < 0);
+      var df = cmp.df[i];
+      if (d > 0) { winA++; df.className = "diff a"; df.textContent = "+" + fmtV(d); }
+      else if (d < 0) { winB++; df.className = "diff b"; df.textContent = "+" + fmtV(-d); }
+      else { df.className = "diff"; df.textContent = "="; }
+    }
+    var oa = overall(va), ob = overall(vb);
+    $("cmp-ova").textContent = f1(oa); paint($("cmp-ova"), oa);
+    $("cmp-ovb").textContent = f1(ob); paint($("cmp-ovb"), ob);
+    $("cmp-na").textContent = na; $("cmp-nb").textContent = nb;
+    $("cmp-ava").textContent = na.charAt(0); $("cmp-avb").textContent = nb.charAt(0);
+    $("cmp-sum").textContent = winA === winB ? "תיקו: " + winA + " תכונות לכל אחד" : (winA > winB ? na : nb) + " מוביל ב-" + Math.max(winA, winB) + " תכונות מתוך " + va.length;
+    drawDuo($("cmp-radar"), va, vb);
+  }
+  function cmpPickB(id) {
+    cmp.b = playerById(id);
+    for (var i = 0; i < ATTRS.length; i++) { cmp.ib[i].value = cmp.b.a[i]; }
+    Array.prototype.forEach.call($("cmp-pick").children, function (btn) { btn.setAttribute("aria-pressed", String(btn.getAttribute("data-id")) === String(id) ? "true" : "false"); });
+    cmpUpdate();
+  }
+  function cmpBuild() {
+    var box = $("cmp-rows");
+    box.textContent = "";
+    ATTRS.forEach(function (name, i) {
+      var row = el("div", "crow");
+      var ch = el("div", "ch");
+      ch.appendChild(el("span", "", name));
+      var df = el("span", "diff", "=");
+      ch.appendChild(df);
+      row.appendChild(ch);
+      var cb = el("div", "cb");
+      var oa = el("output", "", "5"), ob = el("output", "", "5");
+      var cells = [];
+      [["a", cmp.ia, cmp.fa], ["b", cmp.ib, cmp.fb]].forEach(function (cfg) {
+        var trk = el("div", "trk " + cfg[0]);
+        var fill = el("div", "fill");
+        var inp = document.createElement("input");
+        inp.type = "range"; inp.min = 1; inp.max = 10; inp.step = 0.1; inp.value = 5;
+        inp.id = "c" + cfg[0] + i;
+        inp.setAttribute("aria-label", name + " " + (cfg[0] === "a" ? "שחקן א" : "שחקן ב"));
+        inp.addEventListener("input", cmpUpdate);
+        trk.appendChild(fill); trk.appendChild(inp);
+        cfg[1].push(inp); cfg[2].push(fill);
+        cells.push(trk);
+      });
+      cb.appendChild(oa); cb.appendChild(cells[0]); cb.appendChild(cells[1]); cb.appendChild(ob);
+      row.appendChild(cb);
+      cmp.oa.push(oa); cmp.ob.push(ob); cmp.df.push(df);
+      box.appendChild(row);
+    });
+  }
+  var cmpFocus = null;
+  function openCmpFrom() {
+    var pl = playerById(editingId);
+    if (!pl || players.length < 2) { return; }
+    var typed = $("pname").value.replace(/^\s+|\s+$/g, "");
+    openCmpFor(pl, readSliders(), typed || pl.name);
+  }
+  function openCmpFor(pl, vals, nameA) {
+    cmpFocus = null;
+    cmp.a = pl;
+    cmp.nameA = nameA;
+    closeSheet();
+    closeInfo();
+    if (!cmp.ia.length) { cmpBuild(); }
+    for (var i = 0; i < ATTRS.length; i++) { cmp.ia[i].value = vals[i]; }
+    var pick = $("cmp-pick");
+    pick.textContent = "";
+    var first = null;
+    players.forEach(function (o) {
+      if (o.id === pl.id) { return; }
+      if (first === null) { first = o.id; }
+      var btn = el("button", "", o.name);
+      btn.type = "button";
+      btn.setAttribute("data-id", String(o.id));
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", function () { cmpPickB(o.id); });
+      pick.appendChild(btn);
+    });
+    $("cmp-err").textContent = "";
+    $("cmp").hidden = false;
+    document.body.classList.add("locked");
+    cmpPickB(first);
+  }
+  function closeCmp() {
+    $("cmp").hidden = true;
+    document.body.classList.remove("locked");
+  }
+  function saveCmp() {
+    if (!cmp.a || !cmp.b) { return; }
+    var va = cmpRead(cmp.ia), vb = cmpRead(cmp.ib), touched = 0;
+    if (JSON.stringify(cmp.a.a) !== JSON.stringify(va)) { cmp.a.a = va; touched++; }
+    if (cmp.nameA && cmp.nameA !== cmp.a.name) { cmp.a.name = cmp.nameA; touched++; }
+    if (JSON.stringify(cmp.b.a) !== JSON.stringify(vb)) { cmp.b.a = vb; touched++; }
+    closeCmp();
+    if (!touched) { toast("לא שונה כלום"); return; }
+    changed();
+    toast("השינויים נשמרו");
+  }
+
+
+
+  // ---- heat map: where on the pitch this player should spend his time, from his slot and his skills ----
+  var DEFAULT_POS = { GK: [50, 87], DEF: [50, 68], MID: [50, 46], WNG: [20, 30], ST: [50, 17] };
+  function clampN(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function nv(v) { return clampN((v - 3) / 7, 0, 1); }
+  function heatModel(tp, role, pos) {
+    var a = tp.a, sp = a[0], df = a[1], ps = a[2], sh = a[3], dr = a[4], st = a[5], sr = a[6], vi = a[7];
+    var r = role || bestOutRole(tp.fit);
+    var base = pos || DEFAULT_POS[r];
+    var blobs = [], notes = [];
+    var bx = base[0], by = base[1];
+    if (r === "GK") {
+      var gy = clampN(87 - sp * 0.5 - df * 0.25, 70, 90);
+      blobs.push({ x: 50, y: gy, rx: 18 + vi * 0.6, ry: 9 + sp * 0.6, w: 1 });
+      notes.push("נשאר סביב השער");
+      if (sp >= 7 || df >= 7) { notes.push("יוצא לכדורים ארוכים (מהירות " + fmtV(sp) + ")"); blobs.push({ x: 50, y: gy - 12, rx: 16, ry: 9, w: 0.4 }); }
+      if (ps >= 7) { notes.push("פותח משחק במסירה (מסירה " + fmtV(ps) + ")"); }
+      return { blobs: blobs, notes: notes, x: 50, y: gy, role: r };
+    }
+    var size = 1 + nv(st) * 0.45;
+    var push = 0.6 * (0.35 * nv(sp) + 0.35 * nv(dr) + 0.3 * nv(st)) + 0.4 * nv(sh);
+    var cover = 0.55 * nv(df) + 0.25 * nv(sr) + 0.2 * nv(st);
+    var play = 0.5 * nv(ps) + 0.5 * nv(vi);
+    var wide = 0.5 * nv(sp) + 0.5 * nv(dr);
+    var lane = bx < 40 ? 14 : (bx > 60 ? 86 : 0);
+    // home: where the formation puts him, tighter the more disciplined he is
+    var disc = 1 - 0.35 * push;
+    blobs.push({ x: bx, y: by, rx: 14 * size * (2 - disc), ry: 11 * size * (2 - disc), w: 1 });
+    // forward runs: speed, dribbling, stamina and shooting all pull him up the pitch
+    var upY = clampN(by - (by - 15) * (0.4 + 0.6 * push), 13, by);
+    var upW = Math.pow(push, 1.25) * (r === "ST" ? 0.45 : 0.95);
+    if (upW > 0.12 && by - upY > 6) {
+      blobs.push({ x: lane ? (bx + lane) / 2 : bx, y: upY, rx: 15 * size, ry: 12 * size, w: upW });
+    }
+    // shooting threat in the box
+    if (sh >= 5 && by > 22) {
+      blobs.push({ x: 50 + (bx - 50) * 0.5, y: 16, rx: 14 * size, ry: 9, w: nv(sh) * 0.75 * (r === "ST" ? 0.5 : 1) });
+    }
+    // defensive cover: tracking back to his own box
+    var backY = clampN(by + (82 - by) * (0.35 + 0.65 * cover), by, 82);
+    var backW = Math.pow(cover, 1.2) * (r === "DEF" ? 0.75 : 0.95);
+    if (backW > 0.12 && (backY - by > 5 || r === "DEF")) {
+      blobs.push({ x: bx + (50 - bx) * 0.35, y: backY, rx: 15 * size, ry: 11 * size, w: backW });
+    }
+    // playmaking: drifts to the middle to collect and distribute
+    if (play > 0.25) {
+      blobs.push({ x: 50 + (bx - 50) * 0.35, y: clampN((by + 46) / 2, 30, 66), rx: 22 * size, ry: 13 * size, w: play * 0.85 });
+    }
+    // width: pace and dribbling take him to the touchline
+    if (wide > 0.3) {
+      var ww = wide * (lane ? 0.85 : 0.4), wy = clampN((by + upY) / 2, 20, 70);
+      if (lane) { blobs.push({ x: lane, y: wy, rx: 11, ry: 19 * size, w: ww }); }
+      else { blobs.push({ x: 14, y: wy, rx: 10, ry: 17 * size, w: ww }); blobs.push({ x: 86, y: wy, rx: 10, ry: 17 * size, w: ww }); }
+    }
+    // weighted centre of gravity, for the headline sentence
+    var tw = 0, cy = 0, cx = 0;
+    blobs.forEach(function (b) { tw += b.w; cy += b.y * b.w; cx += b.x * b.w; });
+    cy /= tw; cx /= tw;
+    var zone = cy < 36 ? "בחצי של היריבה" : (cy < 58 ? "באמצע המגרש" : "בחצי שלכם, ליד השער");
+    var side = cx < 38 ? "בצד שמאל" : (cx > 62 ? "בצד ימין" : "במרכז");
+    var home = by < 30 ? "התקפה" : (by < 56 ? "קישור" : "הגנה");
+    notes.push("עמדה: " + home + ". יפעל בעיקר " + zone + ", " + side);
+    if (upW > 0.3 && r !== "ST") { notes.push("יעלה לא מעט קדימה (מהירות " + fmtV(sp) + ", כדרור " + fmtV(dr) + ", סיבולת " + fmtV(st) + ")"); }
+    if (sh >= 6.5 && by > 22) { notes.push("יעלה לבעוט (בעיטה " + fmtV(sh) + ")"); }
+    if (backW > 0.35) { notes.push("יחזור לסגור אחורה (הגנה " + fmtV(df) + (sr >= 6.5 ? ", כוח " + fmtV(sr) : "") + ")"); }
+    if (play > 0.5) { notes.push("יחפש את המרכז לחלק מסירות (מסירה " + fmtV(ps) + ", ראיית משחק " + fmtV(vi) + ")"); }
+    if (wide > 0.55) { notes.push("יתפרש לאגפים (מהירות " + fmtV(sp) + ")"); }
+    if (st >= 7.5) { notes.push("מכסה שטח גדול (סיבולת " + fmtV(st) + ")"); }
+    else if (st <= 4) { notes.push("יישאר קרוב לעמדה שלו (סיבולת " + fmtV(st) + ")"); }
+    return { blobs: blobs, notes: notes, x: bx, y: by, role: r };
+  }
+  function drawHeat(tp, role, pos) {
+    var m = heatModel(tp, role, pos);
+    var pitch = el("div", "pitch mini");
+    ["outer", "half", "circle", "spot", "box-t", "box-b"].forEach(function (c) { pitch.appendChild(el("div", "ln " + c)); });
+    var svg = sv("svg", { "class": "heat", viewBox: "0 0 100 120", preserveAspectRatio: "none", "aria-hidden": "true" });
+    var defs = sv("defs", {});
+    var g = sv("radialGradient", { id: "hg" });
+    g.appendChild(sv("stop", { offset: "0%", "stop-color": "#ff2d1a", "stop-opacity": "0.95" }));
+    g.appendChild(sv("stop", { offset: "45%", "stop-color": "#ff9a1f", "stop-opacity": "0.6" }));
+    g.appendChild(sv("stop", { offset: "100%", "stop-color": "#ffe14a", "stop-opacity": "0" }));
+    defs.appendChild(g);
+    svg.appendChild(defs);
+    m.blobs.forEach(function (b) {
+      svg.appendChild(sv("ellipse", { cx: b.x, cy: b.y * 1.2, rx: b.rx, ry: b.ry * 1.2, fill: "url(#hg)", opacity: clampN(Math.sqrt(b.w) * 0.95, 0.2, 1) }));
+    });
+    svg.appendChild(sv("circle", { cx: m.x, cy: m.y * 1.2, r: 2.2, fill: "#fff", stroke: "#121815", "stroke-width": 0.8 }));
+    pitch.appendChild(svg);
+    return { pitch: pitch, notes: m.notes, role: m.role };
+  }
+
+  // ---- tap a player inside a team: full player card ----
+  function rosterFor(tp) {
+    var i;
+    if (tp.id !== undefined) { for (i = 0; i < players.length; i++) { if (players[i].id === tp.id) { return players[i]; } } }
+    for (i = 0; i < players.length; i++) { if (players[i].name === tp.name) { return players[i]; } }
+    return null;
+  }
+  function tapPlayer(node, tp, ti, role, pos, viewer) {
+    node.classList.add("tappable");
+    node.tabIndex = 0;
+    node.setAttribute("role", "button");
+    node.setAttribute("aria-label", "פרטי " + tp.name);
+    node.addEventListener("click", function () { openInfo(tp, ti, role, pos, viewer); });
+    node.addEventListener("keydown", function (e) {
+      if (e.target === node && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openInfo(tp, ti, role, pos, viewer); }
+    });
+  }
+  var infoFor = null;
+  function openInfo(tp, ti, role, pos, viewer) {
+    infoFor = rosterFor(tp);
+    var meta = TEAMS[ti] || TEAMS[0];
+    var panel = document.querySelector(".pipanel");
+    panel.style.setProperty("--pc", meta.color);
+    $("pi-av").textContent = tp.name.charAt(0);
+    $("pi-name").textContent = tp.name;
+    var shownRole = role || bestOutRole(tp.fit);
+    $("pi-sub").textContent = meta.name + " · " + (role ? ROLES[role].label : "מתאים ל" + ROLES[shownRole].label);
+    var body = $("pi-body");
+    body.textContent = "";
+    var hero = el("div", "pihero");
+    var big = el("div", "big");
+    big.appendChild(paint(el("i", "", f1(tp.ov)), tp.ov));
+    big.appendChild(el("span", "", "דירוג כללי"));
+    hero.appendChild(big);
+    var svg = sv("svg", { "class": "radar", viewBox: "-70 -70 140 140", "aria-hidden": "true" });
+    drawRadar(svg, tp.a, true);
+    hero.appendChild(svg);
+    body.appendChild(hero);
+    var bars = el("div", "pibars");
+    ATTRS.forEach(function (name, i) {
+      var row = el("div", "pibar");
+      row.appendChild(el("span", "", name));
+      var t = el("div", "t"), f = el("b");
+      f.style.width = (tp.a[i] * 10) + "%";
+      f.style.background = heatBg(tp.a[i]);
+      t.appendChild(f);
+      row.appendChild(t);
+      row.appendChild(el("output", "", fmtV(tp.a[i])));
+      bars.appendChild(row);
+    });
+    body.appendChild(bars);
+    var hm = drawHeat(tp, role, pos);
+    var hbox = el("div", "pihm");
+    hbox.appendChild(el("div", "rl", role ? "מפת חום: איפה הוא צריך להיות" : "מפת חום: לפי העמדה שהכי מתאימה לו"));
+    hbox.appendChild(hm.pitch);
+    var hn = el("ul", "hmnotes");
+    hm.notes.forEach(function (n) { hn.appendChild(el("li", "", n)); });
+    hbox.appendChild(hn);
+    body.appendChild(hbox);
+    var e = edgeOf(tp), chips = el("div", "pichips");
+    var wrap = el("div", "edges");
+    wrap.style.margin = "0";
+    var cw = el("div", "chips");
+    if (e.flat) { cw.appendChild(el("span", "ed flat", "שחקן מאוזן")); }
+    else {
+      cw.appendChild(chip("up", ATTR_SHORT[e.hi], tp.a[e.hi]));
+      cw.appendChild(chip("down", ATTR_SHORT[e.lo], tp.a[e.lo]));
+    }
+    wrap.appendChild(cw);
+    chips.appendChild(wrap);
+    body.appendChild(chips);
+    var rbox = el("div", "pirole");
+    rbox.appendChild(el("div", "rl", role && role !== "GK" ? "התאמה לעמדות · עכשיו: " + ROLES[role].label : "התאמה לעמדות"));
+    var rp = el("div", "rp");
+    OUT_ROLES.forEach(function (r) {
+      var cell = el("div", r === role ? "cur" : "");
+      cell.appendChild(el("span", "rolepill r-" + r, ROLES[r].code));
+      var b = el("b", "", f1(tp.fit[r]));
+      b.style.color = tp.fit[r] < 5 ? "var(--flag)" : "var(--ink)";
+      cell.appendChild(b);
+      rp.appendChild(cell);
+    });
+    rbox.appendChild(rp);
+    if (role && role !== "GK") {
+      var rw = roleWhy(tp, role);
+      var why = el("div", "why");
+      why.appendChild(el("b", "", ROLES[role].label + ": "));
+      why.appendChild(document.createTextNode(rw.job));
+      rbox.appendChild(why);
+    }
+    body.appendChild(rbox);
+    var seed = seedOf(tp.name), tl = el("ul", "pitips");
+    function tipRow(cls, tag, text) {
+      var li = el("li");
+      li.appendChild(el("span", "tg " + cls, tag));
+      li.appendChild(document.createTextNode(text));
+      tl.appendChild(li);
+    }
+    if (!e.flat) {
+      if (viewer === undefined || viewer === ti) {
+        tipRow("key", "איך מנצלים", pick(STRONG_USE[e.hi], seed));
+        tipRow("weak", "איך מכסים", pick(WEAK_COVER[e.lo], seed, 1));
+      } else {
+        tipRow("opp", "איך עוצרים", pick(STOP_TIPS[e.hi], seed));
+        tipRow("key", "נקודת תורפה", pick(HIT_TIPS[e.lo], seed, 1));
+      }
+    }
+    if (role && viewer === ti || role && viewer === undefined) { tipRow("gen", "בעמדה", pick(MORE.roles[role], seed, 2)); }
+    comboTips(tp.a).slice(0, 2).forEach(function (t) { tipRow("key", "ייחודי", t); });
+    if (tl.children.length) { body.appendChild(tl); }
+    $("pi-edit").hidden = !infoFor;
+    $("pi-cmp").hidden = !infoFor || players.length < 2;
+    $("pinfo").hidden = false;
+    document.body.classList.add("locked");
+  }
+  function closeInfo() {
+    $("pinfo").hidden = true;
+    if ($("sheet").hidden && $("cmp").hidden) { document.body.classList.remove("locked"); }
+  }
+
+  // ---- roster cards ----
+  // ---- roster sort (view only, the saved order stays as added) ----
+  var sortKey = "add", sortDesc = true;
+  try { var sv0 = JSON.parse(localStorage.getItem("football-split-sort") || "null"); if (sv0) { sortKey = sv0.k; sortDesc = !!sv0.d; } } catch (e0) { console.log("sort pref unreadable"); }
+  function sortedPlayers() {
+    var arr = players.slice();
+    if (sortKey === "add") { return arr; }
+    var val = function (p) {
+      if (sortKey === "name") { return p.name; }
+      if (sortKey === "ov") { return overall(p.a); }
+      return p.a[parseInt(sortKey, 10)];
+    };
+    arr.sort(function (x, y) {
+      var a = val(x), b = val(y), r;
+      if (sortKey === "name") { r = a.localeCompare(b, "he"); return sortDesc ? r : -r; }
+      r = b - a;
+      if (r === 0) { r = overall(y.a) - overall(x.a); }
+      return sortDesc ? r : -r;
+    });
+    return arr;
+  }
+  function buildSort() {
+    var sel = $("sort-key");
+    sel.textContent = "";
+    var opts = [["add", "סדר הוספה"], ["ov", "ממוצע כללי"]];
+    ATTRS.forEach(function (n, i) { opts.push([String(i), n]); });
+    opts.push(["name", "שם (א-ת)"]);
+    opts.forEach(function (o) { var op = el("option", "", o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.value = sortKey;
+    refreshSortDir();
+  }
+  function refreshSortDir() {
+    var b = $("sort-dir");
+    b.hidden = sortKey === "add";
+    if (sortKey === "name") { b.textContent = sortDesc ? "א ← ת" : "ת ← א"; }
+    else { b.textContent = sortDesc ? "⬇ גבוה לנמוך" : "⬆ נמוך לגבוה"; }
+  }
+  function saveSort() { try { localStorage.setItem("football-split-sort", JSON.stringify({ k: sortKey, d: sortDesc })); } catch (e1) { console.log("sort pref not saved"); } }
+
+  function renderRoster() {
+    var g = $("pgrid");
+    g.textContent = "";
+    var on = 0;
+    sortedPlayers().forEach(function (p) {
+      if (p.on) { on++; }
+      var ov = overall(p.a);
+      var card = el("div", "pcard " + (p.on ? "on" : "off"));
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-pressed", p.on ? "true" : "false");
+      card.setAttribute("aria-label", p.name + ", דירוג " + f1(ov) + (p.on ? ", מגיע" : ", לא מגיע"));
+      card.appendChild(el("span", "check", delMode ? "✕" : "✓"));
+      var main = el("div", "pmain");
+      main.appendChild(el("div", "nm", p.name));
+      var mini = el("div", "mini");
+      mini.title = p.a.map(function (v, i) { return ATTR_SHORT[i] + " " + f1(v); }).join(" · ");
+      p.a.forEach(function (v) {
+        var bar = el("i");
+        bar.style.height = (3 + Math.round((v - 1) / 9 * 15)) + "px";
+        bar.style.background = heatBg(v);
+        mini.appendChild(bar);
+      });
+      main.appendChild(mini);
+      card.appendChild(main);
+      var sk = parseInt(sortKey, 10);
+      if (!isNaN(sk)) {
+        var sc = el("span", "sstat");
+        sc.appendChild(el("small", "", ATTRS[sk]));
+        sc.appendChild(paint(el("b", "", f1(p.a[sk])), p.a[sk]));
+        card.appendChild(sc);
+      }
+      var ovw = el("span", "ovw");
+      if (!isNaN(sk)) { ovw.appendChild(el("small", "", "כללי")); }
+      ovw.appendChild(paint(el("span", "ovr", f1(ov)), ov));
+      card.appendChild(ovw);
+      var ed = el("button", "edit", "ערוך");
+      ed.type = "button";
+      ed.setAttribute("aria-label", "ערוך את " + p.name);
+      ed.addEventListener("click", function (e) { e.stopPropagation(); openSheet(p); });
+      card.appendChild(ed);
+      if (delMode && delSel[p.id]) { card.classList.add("pick"); }
+      var toggle = function () {
+        if (delMode) {
+          if (delSel[p.id]) { delete delSel[p.id]; } else { delSel[p.id] = true; }
+          card.classList.toggle("pick", !!delSel[p.id]);
+          updateDelBar();
+          return;
+        }
+        p.on = !p.on; save(); renderRoster(); renderPlan();
+      };
+      card.addEventListener("click", toggle);
+      card.addEventListener("keydown", function (e) {
+        if (e.target !== card) { return; }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+      g.appendChild(card);
+    });
+    var add = el("button", "pcard addcard");
+    add.type = "button";
+    var inner = el("span");
+    inner.appendChild(el("span", "plus", "+"));
+    inner.appendChild(document.createTextNode(players.length ? "שחקן חדש" : "הסגל ריק. הוסף את הראשון"));
+    add.appendChild(inner);
+    add.addEventListener("click", function () { openSheet(null); });
+    g.appendChild(add);
+    $("count").textContent = on + " מתוך " + players.length;
+    renderStrip();
+  }
+  function renderStrip() {
+    var s = $("strip");
+    s.textContent = "";
+    var n = activeCount(), pl = planFor(n);
+    var dateTxt = "";
+    try { dateTxt = new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" }); } catch (e) { dateTxt = ""; }
+    function item(label, val) {
+      var d = el("div");
+      d.appendChild(el("span", "", label));
+      d.appendChild(el("b", "", val));
+      s.appendChild(d);
+    }
+    if (dateTxt) { item("משחק", dateTxt); }
+    item("פורמט", pl.f + "×" + pl.f);
+    item("מגיעים", String(n));
+    item("קבוצות", String(pl.k));
+    $("dock-n").textContent = n + " מגיעים";
+    $("dock-f").textContent = pl.k + " קבוצות · " + pl.f + " על " + pl.f;
+  }
+
+  // ---- plan ----
+  function activeCount() {
+    var n = 0;
+    players.forEach(function (p) { if (p.on) { n++; } });
+    return n;
+  }
+  // teams + players on pitch per team. auto: 2 teams up to 17 players, format follows the headcount (4..8 a side)
+  function planFor(n) {
+    var k, f;
+    if (formatPref) {
+      f = formatPref;
+      k = teamPref || Math.max(2, Math.min(4, Math.floor(n / f)));
+    } else {
+      k = teamPref || (n <= 17 ? 2 : Math.min(4, Math.ceil(n / 8)));
+      f = Math.max(4, Math.min(8, Math.floor(n / k)));
+    }
+    return { k: k, f: f };
+  }
+  function renderPlan() {
+    var n = activeCount(), pl = planFor(n), k = pl.k, format = pl.f, p = $("plan");
+    p.textContent = "";
+    renderStrip();
+    $("kicker").textContent = "כדורגל " + format + " על " + format;
+    var uneven = n % k !== 0;
+    $("odd-ctl").hidden = !uneven;
+    if (n < k * 2) { p.textContent = "צריך לפחות " + (k * 2) + " שחקנים מסומנים."; return; }
+    var small = Math.floor(n / k), big = Math.ceil(n / k);
+    var sizeTxt = small === big ? String(small) : small + "–" + big;
+    var onPitch = (uneven && oddMode === "all") ? Math.min(8, format + 1) : format;
+    var subs = Math.max(0, big - onPitch);
+    p.appendChild(document.createTextNode(n + " שחקנים ← "));
+    p.appendChild(el("b", "", k + " קבוצות של " + sizeTxt));
+    if (uneven && oddMode === "all" && subs === 0) { p.appendChild(document.createTextNode(" · כולם משחקים, " + big + " נגד " + small + " · הקבוצה הקטנה מקבלת שחקנים חזקים יותר")); return; }
+    p.appendChild(document.createTextNode(subs > 0 ? " · " + format + " על המגרש, עד " + subs + " בספסל" : " · כולם על המגרש"));
+  }
+
+  // ---- balancing ----
+  function spread(arr) {
+    var m = 0, s = 0, i;
+    for (i = 0; i < arr.length; i++) { m += arr[i]; }
+    m /= arr.length;
+    for (i = 0; i < arr.length; i++) { s += (arr[i] - m) * (arr[i] - m); }
+    return s;
+  }
+  function cost(teams) {
+    var avgs = [], cols = [], i, t, j, maxN = 0;
+    for (i = 0; i < ATTRS.length; i++) { cols.push([]); }
+    for (t = 0; t < teams.length; t++) { maxN = Math.max(maxN, teams[t].length); }
+    for (t = 0; t < teams.length; t++) {
+      var n = teams[t].length, div = oddMode === "all" ? maxN : n, tot = 0, sums = [];
+      for (i = 0; i < ATTRS.length; i++) { sums.push(0); }
+      for (j = 0; j < n; j++) {
+        var p = teams[t][j];
+        tot += p.ov;
+        for (i = 0; i < ATTRS.length; i++) { sums[i] += p.a[i]; }
+      }
+      // when everyone plays, compare total strength so the short-handed team gets stronger players
+      avgs.push(tot / div);
+      for (i = 0; i < ATTRS.length; i++) { cols[i].push(sums[i] / div); }
+    }
+    var c = spread(avgs) * 12;
+    for (i = 0; i < ATTRS.length; i++) { c += spread(cols[i]); }
+    return c;
+  }
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function improve(teams) {
+    var cur = cost(teams), improved = true, guard = 0;
+    while (improved && guard < 60) {
+      improved = false; guard++;
+      for (var a = 0; a < teams.length; a++) {
+        for (var b = a + 1; b < teams.length; b++) {
+          for (var i = 0; i < teams[a].length; i++) {
+            for (var j = 0; j < teams[b].length; j++) {
+              var x = teams[a][i], y = teams[b][j];
+              teams[a][i] = y; teams[b][j] = x;
+              var c = cost(teams);
+              if (c < cur - 1e-9) { cur = c; improved = true; }
+              else { teams[a][i] = x; teams[b][j] = y; }
+            }
+          }
+        }
+      }
+    }
+    return cur;
+  }
+  function solve(list, k) {
+    var runs = [];
+    for (var r = 0; r < 60; r++) {
+      var order = shuffle(list.slice());
+      var teams = [];
+      for (var t = 0; t < k; t++) { teams.push([]); }
+      for (var i = 0; i < order.length; i++) { teams[i % k].push(order[i]); }
+      runs.push({ c: improve(teams), teams: teams });
+    }
+    runs.sort(function (x, y) { return x.c - y.c; });
+    var limit = runs[0].c * 1.25 + 0.05, pool = [];
+    for (var q = 0; q < runs.length; q++) { if (runs[q].c <= limit) { pool.push(runs[q]); } }
+    return pool[Math.floor(Math.random() * pool.length)].teams;
+  }
+
+  // ---- tactics: style picked from the team's attribute profile vs. the opponents ----
+  // stable pick from a pool: the same player or team always gets the same sentence, so a re-render never reshuffles the tips
+  function seedOf(str) { var h = 7; for (var i = 0; i < str.length; i++) { h = (h * 31 + str.charCodeAt(i)) % 1000003; } return h; }
+  function pick(arr, seed, salt) { return arr[(seed + (salt || 0) * 7) % arr.length]; }
+  var STYLES = {
+    possession: { name: "החזקת כדור", icon: "🔄", w: [0, 0, .4, 0, .2, 0, 0, .4], key: 7, plans: [
+  "מסירות קצרות, סבלנות, לא מאבדים כדור. מחכים לפתח ואז נכנסים.",
+  "שולטים בקצב: מוסרים הרבה ונותנים להם לרוץ אחרי הכדור.",
+  "משחקים משולשים: מסירה, תנועה, ורק אז החדירה.",
+  "לא ממהרים. כל מסירה היא סבלנות, עד שנפתחת דלת."
+], keyTips: [
+  "כל כדור עובר דרכו",
+  "הוא המוח: תנו לו כדור בכל פעם",
+  "מסרו אליו ותנו לו להכווין"
+] },
+    counter: { name: "מתפרצות", icon: "⚡", w: [.45, .3, 0, .25, 0, 0, 0, 0], key: 0, plans: [
+  "סוגרים מאחור, חוטפים ויוצאים מהר לעומק לפני שהם חוזרים.",
+  "נותנים להם את הכדור ומחכים לטעות, ואז בורחים בשלוש מסירות.",
+  "שני שחקנים תמיד מוכנים לריצה: כשחוטפים, שולחים אותם.",
+  "מגנים נמוך ומתקיפים מהר, עם מעט נגיעות."
+], keyTips: [
+  "תזרקו לו כדורים לעומק",
+  "הוא ראש החץ: כשחוטפים, חפשו אותו",
+  "הוא רץ, אתם מוסרים"
+] },
+    press: { name: "לחץ גבוה", icon: "🔥", w: [.2, 0, 0, 0, 0, .5, .3, 0], key: 5, plans: [
+  "לוחצים על מי שמחזיק בכדור כבר בחצי שלהם, לא נותנים להם לנשום.",
+  "כל איבוד כדור שלהם הוא הזדמנות: לוחצים שניים על אחד.",
+  "לא נותנים לשוער שלהם לצאת בנוחות: לחץ מהשער ועד הסוף.",
+  "מתחילים מהר ובחוזקה: הלחץ הראשון ישבור אותם."
+], keyTips: [
+  "הוא מוביל את הלחץ",
+  "הוא ילחץ ראשון, כולם אחריו",
+  "סמכו עליו שירוץ בשבילכם"
+] },
+    attack: { name: "התקפה ובעיטות", icon: "🎯", w: [0, 0, 0, .5, .3, 0, .2, 0], key: 3, plans: [
+  "הרבה אנשים קדימה, בועטים מכל הזדמנות, מנצחים ביותר גולים.",
+  "ההגנה שלנו היא ההתקפה: כל כדור מנסים להגיע לשער.",
+  "מעלים קו, בועטים הרבה ומחכים לריבאונד.",
+  "לא מפחדים לספוג: מנצחים 5 לאפס, או 5 ל-4."
+], keyTips: [
+  "תביאו לו כדורים לבעיטה",
+  "הוא מחסל: פנו אליו בכל מצב",
+  "תנו לו לבעוט, זה התפקיד שלו"
+] },
+    defend: { name: "הגנה צפופה", icon: "🧱", w: [0, .5, 0, 0, 0, 0, .3, .2], key: 1, plans: [
+  "בלוק צפוף מול השער, לא נותנים מרחב, ומחכים לטעות שלהם.",
+  "קו אחד, מרווחים קצרים: אי אפשר לעבור דרכנו.",
+  "מצמצמים את הרחבה ומחכים לשליחות אחת.",
+  "הגנה קודם: גול אחד מספיק."
+], keyTips: [
+  "הוא הבוס של ההגנה",
+  "כל כדור גבוה: שלו",
+  "הוא סוגר את המרכז"
+] }
+  };
+  var STYLE_KEYS = ["possession", "counter", "press", "attack", "defend"];
+
+  STYLES.wings = { name: "משחק אגפים", icon: "↔", w: [.3, 0, .2, .2, .3, 0, 0, 0], key: 4, plans: [
+    "פותחים את המגרש לרוחב, כנפיים על הקו, ומרכזים לרחבה.",
+    "כל כדור מגיע לאגף: דריבל, ריצה ומסירה לאמצע.",
+    "מותחים את ההגנה שלהם לצדדים ואז חודרים דרך המרכז.",
+    "הכנפיים הן הנשק: אחד עולה, השני נשאר מאחורי הכדור."
+  ], keyTips: ["תנו לו את האגף ושחררו אותו", "כל כדור באגף עובר דרכו", "הוא פותח הגנות: תנו לו 1 על 1"],
+    lead: ["מובילים: הכנפיים נשארות רחבות ושומרות כדור בפינות", "מובילים: מושכים לצדדים ולא נכנסים למרכז הצפוף", "מובילים: מחזיקים כדור באגף ומבזבזים זמן"],
+    trail: ["מפגרים: מרכזים מוקדם ומעלים אחד לרחבה", "מפגרים: שני כנפיים עולות, אחד נכנס פנימה", "מפגרים: כדורים גבוהים לרחבה מהאגפים"] };
+  STYLES.direct = { name: "כדור ישיר", icon: "⬆", w: [.2, 0, 0, .3, 0, .15, .35, 0], key: 6, plans: [
+    "לא מסתבכים: כדור ארוך לחלוץ החזק ורצים אחרי הריבאונד.",
+    "מדלגים על האמצע: כדור גבוה קדימה, כולם עולים אחריו.",
+    "החלוץ מחזיק עם הגב לשער, והשאר מגיעים לתמוך.",
+    "משחק פיזי, מהיר וישיר: כדור שני הוא שלנו."
+  ], keyTips: ["כל כדור ארוך אליו, הוא ינצח אותו", "הוא מחזיק ומוריד לשאר", "הוא הנקודה שסביבה הכל בנוי"],
+    lead: ["מובילים: כדור ארוך החוצה, לא מנסים לצאת בקצר", "מובילים: מחזיקים פיזית ולא נכנסים לסיכונים", "מובילים: בועטים קדימה ומעלים את הקבוצה"],
+    trail: ["מפגרים: כדורים גבוהים לרחבה בלי הפסקה", "מפגרים: כולם עולים לריבאונד", "מפגרים: מוסיפים חלוץ שני וכדור ישיר"] };
+  STYLES.midfield = { name: "שליטה באמצע", icon: "◎", w: [0, 0, .3, 0, 0, .2, .2, .3], key: 7, plans: [
+    "עושים את האמצע שלנו: רוב הכדורים עוברים שם ולא נותנים להם להיכנס.",
+    "שלושה באמצע, תמיד מספרית עליהם: מסירה בין הקווים.",
+    "בנויים מהאמצע החוצה: מקבלים, מסובבים, ופותחים.",
+    "אם האמצע שלנו, כל המגרש שלנו."
+  ], keyTips: ["הוא עוגן האמצע: הכל עובר דרכו", "הוא קורא את המשחק, תנו לו להכווין", "הוא מחבר בין ההגנה להתקפה"],
+    lead: ["מובילים: מרכזים את האמצע ומורידים את הקצב", "מובילים: שומרים על משולשים ולא מאבדים כדור", "מובילים: כל מסירה קצרה, בלי מסירות אורך"],
+    trail: ["מפגרים: מעלים קשר אחד לתמוך בחלוץ", "מפגרים: חדירות מהאמצע ולא רק מסירות", "מפגרים: מקצרים מסירה ועולים מהר"] };
+  STYLES.manmark = { name: "שמירה צמודה", icon: "⛓", w: [.25, .3, 0, 0, 0, .25, 0, .2], key: 1, plans: [
+    "כל אחד שומר על שחקן אחד לאורך כל המשחק, אין מי שיברח.",
+    "סימון אישי: מי שלידך הוא שלך, עד הסוף.",
+    "מדביקים את הטובים שלהם ומשאירים אותם בלי כדור.",
+    "לא נותנים להם לשחק: כל שחקן שלהם עם צל."
+  ], keyTips: ["הוא על הכי מסוכן שלהם", "הוא לא עוזב אותו לשנייה", "הוא הצל, תנו לו את השחקן הטוב"],
+    lead: ["מובילים: ממשיכים לסמן, בלי לצאת מהמשימה", "מובילים: לא מחליפים סימון, שומרים על המבנה", "מובילים: מקשיחים את הסימון בדקות האחרונות"],
+    trail: ["מפגרים: משחררים שניים מהסימון לטובת התקפה", "מפגרים: משחררים סימון בצד החלש שלהם", "מפגרים: לוחצים גבוה עם הסימון האישי"] };
+  STYLES.longshot = { name: "בעיטות מרחוק", icon: "💥", w: [0, 0, .2, .6, 0, 0, 0, .2], key: 3, plans: [
+    "לא נכנסים לרחבה: בעיטות מהמרחק, עם שני שחקנים לריבאונד.",
+    "מעבירים עד שמתפנה זווית, ואז בועטים חזק.",
+    "הם יסגרו את הרחבה, אז אנחנו בועטים מבחוץ.",
+    "כל כדור בחוץ הוא הזדמנות: בעיטה ראשונה לפינה."
+  ], keyTips: ["תנו לו זווית והוא יבעט", "הוא הרובה: כל כדור מחוץ לרחבה אליו", "הוא גורם להם לעמוד בחוץ"],
+    lead: ["מובילים: ממשיכים לבעוט כדי לא לתת להם כדור", "מובילים: בעיטות רק מזווית טובה", "מובילים: שומרים כדור ובועטים כשפתוח"],
+    trail: ["מפגרים: בועטים מכל זווית ושניים לריבאונד", "מפגרים: מעלים את הקו ובועטים מהר", "מפגרים: בעיטה מהירה בכל כדור חופשי"] };
+  STYLE_KEYS.push("wings", "direct", "midfield", "manmark", "longshot");
+
+  STYLES.highline = { name: "קו גבוה", icon: "📏", w: [.3, .3, 0, 0, 0, .15, 0, .25], key: 0, plans: [
+    "הקו האחורי עולה לאמצע, והחלוץ שלהם נשאר בנבדל עם כל כדור.",
+    "מצמצמים את המגרש: הם לא מקבלים מקום, גם לא בהתחלה.",
+    "ההגנה מהירה וקוראת: מי שמקבל כדור עם הגב אלינו, נחטף.",
+    "מתקדמים ביחד כקו אחד, ולא נותנים להם לצאת בקלות."
+  ], keyTips: ["הוא מכתיב את הקו: כולם לפיו", "הוא מהיר, יכסה אם מישהו נפרץ", "הוא מחזיק את הקו גבוה"],
+    lead: ["מובילים: מורידים את הקו קצת ושומרים על המרווחים", "מובילים: לא מתפתים, שומרים על הקו", "מובילים: מקצרים את המגרש ומחכים"],
+    trail: ["מפגרים: מעלים את הקו עוד ולוחצים", "מפגרים: הבלמים בקו האמצע ומחפשים חטיפה", "מפגרים: מצמצמים עוד ואין להם זמן"] };
+  STYLES.total = { name: "כדורגל טוטאלי", icon: "♻", w: [.15, 0, .2, 0, .15, .25, 0, .25], key: 5, plans: [
+    "כולם עושים הכל: מי שעולה מוחלף בעמדה על ידי מי שמאחוריו.",
+    "מחליפים עמדות בלי הפסקה: הם לא יודעים למי לצפות.",
+    "ההגנה עולה, ההתקפה יורדת, והמערך כל הזמן זז.",
+    "ריצה בלי כדור וחילופי מקום, עד שנפתח רווח."
+  ], keyTips: ["הוא רץ בכל מקום, תנו לו חופש", "הוא מחבר את כל הקווים", "הוא ממלא את החור שנוצר"],
+    lead: ["מובילים: מורידים חילופי עמדות ומחזיקים מבנה", "מובילים: שומרים כדור ולא רצים סתם", "מובילים: חוזרים לעמדות הבסיס"],
+    trail: ["מפגרים: מכפילים חילופי עמדות ועולים", "מפגרים: מעלים בלם לתקוף ומחליפים", "מפגרים: מערבלים את המערך עד שנפתח משהו"] };
+  STYLES.dribble1v1 = { name: "קרבות אחד על אחד", icon: "⚔", w: [.25, 0, 0, .15, .5, .1, 0, 0], key: 4, plans: [
+    "נותנים לכל שחקן קרב אחד על אחד: מי שמנצח הולך קדימה.",
+    "מושכים לצד אחד ואז מחליפים: דריבל נגד המגן וכדור לרחבה.",
+    "לא ממהרים להעביר: מעמידים אותם מול דריבל ופותחים את ההגנה.",
+    "מעמידים את הטוב ביותר מול החלש שלהם, ואז הולכים עליו."
+  ], keyTips: ["תנו לו להתמודד, זה הנשק שלנו", "הוא עובר מגן, ואז כולם נכנסים", "הוא מושך שניים ופותח רווח"],
+    lead: ["מובילים: מחזיקים כדור בדריבל ולא מוסרים הרבה", "מובילים: דריבלים רק בצדדים", "מובילים: שומרים כדור ליד הדגל"],
+    trail: ["מפגרים: מעלים עוד שחקן לדריבל ופורצים", "מפגרים: מנסים בכל אחד על אחד", "מפגרים: כל כדור לדריבלן ורצים אחריו"] };
+  STYLES.midblock = { name: "בלוק אמצע", icon: "🧩", w: [0, .25, .2, 0, 0, .25, .15, .15], key: 5, plans: [
+    "לא לוחצים גבוה ולא נסוגים: סוגרים את האמצע ומחכים לטעות.",
+    "שתי שורות צפופות באמצע המגרש, ואין להם מרחב.",
+    "מעבירים אותם מצד לצד עד שהם מתעייפים, ואז חוטפים.",
+    "קבוצה קומפקטית: כולם קרובים, ואף אחד לא נשאר לבד."
+  ], keyTips: ["הוא עוגן שני הקווים", "הוא רץ הכי הרבה ומכסה", "הוא סוגר את האמצע"],
+    lead: ["מובילים: מצמצמים עוד ומורידים את הקצב", "מובילים: שומרים על המבנה ולא מסתבכים", "מובילים: מחזיקים כדור במרכז"],
+    trail: ["מפגרים: מעלים את הבלוק ולוחצים", "מפגרים: משחררים קשר לחלוץ", "מפגרים: מתקדמים לחצי שלהם"] };
+  STYLES.physical = { name: "משחק פיזי", icon: "💪", w: [0, .2, 0, .1, 0, .2, .5, 0], key: 6, plans: [
+    "נכנסים חזק בכל מאבק, ולא נותנים להם לנשום.",
+    "מנצחים כל כדור גבוה וכל כדור שני בכוח.",
+    "לוחצים בגוף, מסתירים כדור, ומנצחים אותם בכוח.",
+    "פיזיות: כל אחד נלחם על כל כדור עד הסוף."
+  ], keyTips: ["הוא הכי חזק: כל מאבק שלו", "הוא מחזיק כדור ולא נופל", "הוא פותח דרך בכוח"],
+    lead: ["מובילים: מחזיקים בגוף וזמן מת", "מובילים: מנצחים כל כדור שני ולא מסתבכים", "מובילים: לא נותנים להם להתקרב"],
+    trail: ["מפגרים: לוחצים בגוף ומעלים עוד שחקן", "מפגרים: כדורים גבוהים ומאבקים ברחבה", "מפגרים: מחפשים כדור שני"] };
+  STYLES.buildup = { name: "בנייה מאחור", icon: "🏗", w: [0, .15, .4, 0, .15, 0, 0, .3], key: 2, plans: [
+    "מתחילים מהשוער בקצר, מסירה אחרי מסירה עד שנפתח פתח.",
+    "בונים בסבלנות מאחור: אם הם לוחצים, יש להם מקום מאחורינו.",
+    "הבלמים מוסרים בנחת, והאמצע מסתובב איתם.",
+    "לא בועטים ארוך: כל כדור מתחיל ברגל וממשיך ברגל."
+  ], keyTips: ["הוא מתחיל כל מהלך", "הוא רואה את המסירה לפני כולם", "הוא פותח את ההגנה"],
+    lead: ["מובילים: ממשיכים לבנות ולא נותנים להם כדור", "מובילים: מסירות קצרות וחזרה לשוער", "מובילים: מחזיקים עד שהזמן נגמר"],
+    trail: ["מפגרים: מקצרים ומעלים מהר את הכדור", "מפגרים: בונים מהר עם מסירה אחת קדימה", "מפגרים: לא מחכים, עולים אחרי כל מסירה"] };
+  STYLE_KEYS.push("highline", "total", "dribble1v1", "midblock", "physical", "buildup");
+  // lead/trail lines for the original styles
+  STYLES.possession.lead = ["מובילים: מחזיקים כדור ולא נותנים להם להתקרב", "מובילים: מסירות קצרות ומורידים קצב", "מובילים: שומרים כדור בצד הרחוק משלהם"];
+  STYLES.possession.trail = ["מפגרים: מעלים קצב המסירות ומחפשים חדירה", "מפגרים: מוסרים מהר ועולים קדימה", "מפגרים: מעלים קשר נוסף ומאיצים"];
+  STYLES.counter.lead = ["מובילים: נשארים אחורה ומחכים לטעות", "מובילים: מתפרצים רק כשבטוח", "מובילים: מקצרים מרחקים ושומרים על הצורה"];
+  STYLES.counter.trail = ["מפגרים: מעלים קו ובונים מהר יותר", "מפגרים: שני שחקנים קדימה כל הזמן", "מפגרים: מוותרים על הזהירות ומתפרצים"];
+  STYLES.press.lead = ["מובילים: מורידים לחץ ושומרים אנרגיה", "מובילים: לוחצים רק בחצי שלהם", "מובילים: מקצרים את הקו ושומרים על הכדור"];
+  STYLES.press.trail = ["מפגרים: מעלים לחץ גבוה כל הדקות", "מפגרים: לוחצים כולם ביחד על השוער", "מפגרים: חוטפים גבוה ומיד בועטים"];
+  STYLES.attack.lead = ["מובילים: מורידים חלוץ אחד לעזור בהגנה", "מובילים: שומרים כדור וחוזרים לעמדות", "מובילים: לא מתפרצים, מקשיחים את האמצע"];
+  STYLES.attack.trail = ["מפגרים: מעלים עוד שחקן ובועטים כל כדור", "מפגרים: כולם עולים, ההגנה תצטרך להתמודד", "מפגרים: מעלים קו ובועטים מהר"];
+  STYLES.defend.lead = ["מובילים: מורידים את הקו ושומרים על התוצאה", "מובילים: ממשיכים בבלוק, בלי להיפתח", "מובילים: מרחיקים כדורים ולא מסתבכים"];
+  STYLES.defend.trail = ["מפגרים: מעלים בלם אחד לאמצע", "מפגרים: משחררים אחד לחלוץ", "מפגרים: יוצאים מהבלוק ומעלים קו"];
+  // [back, mid, front] per number of outfield players
+  var FORMS = {
+    1: { possession: [0, 0, 1], counter: [0, 0, 1], press: [0, 0, 1], attack: [0, 0, 1], defend: [0, 0, 1] },
+    2: { possession: [1, 0, 1], counter: [1, 0, 1], press: [1, 0, 1], attack: [1, 0, 1], defend: [1, 0, 1] },
+    3: { possession: [1, 1, 1], counter: [2, 0, 1], press: [1, 0, 2], attack: [1, 0, 2], defend: [2, 0, 1] },
+    4: { possession: [1, 2, 1], counter: [2, 1, 1], press: [2, 0, 2], attack: [1, 1, 2], defend: [2, 1, 1] },
+    5: { possession: [2, 2, 1], counter: [3, 1, 1], press: [2, 1, 2], attack: [1, 2, 2], defend: [3, 1, 1] },
+    6: { possession: [2, 3, 1], counter: [3, 2, 1], press: [2, 2, 2], attack: [1, 3, 2], defend: [3, 2, 1] },
+    7: { possession: [3, 3, 1], counter: [3, 2, 2], press: [2, 3, 2], attack: [2, 2, 3], defend: [3, 2, 2] }
+  };
+
+  FORMS[1].wings = [0, 0, 1];
+  FORMS[2].wings = [1, 0, 1];
+  FORMS[3].wings = [1, 1, 1];
+  FORMS[4].wings = [1, 2, 1];
+  FORMS[5].wings = [2, 2, 1];
+  FORMS[6].wings = [2, 3, 1];
+  FORMS[7].wings = [2, 4, 1];
+  FORMS[1].direct = [0, 0, 1];
+  FORMS[2].direct = [1, 0, 1];
+  FORMS[3].direct = [1, 0, 2];
+  FORMS[4].direct = [1, 1, 2];
+  FORMS[5].direct = [2, 1, 2];
+  FORMS[6].direct = [2, 2, 2];
+  FORMS[7].direct = [2, 2, 3];
+  FORMS[1].midfield = [0, 0, 1];
+  FORMS[2].midfield = [1, 0, 1];
+  FORMS[3].midfield = [1, 1, 1];
+  FORMS[4].midfield = [1, 2, 1];
+  FORMS[5].midfield = [1, 3, 1];
+  FORMS[6].midfield = [2, 3, 1];
+  FORMS[7].midfield = [2, 4, 1];
+  FORMS[1].manmark = [0, 0, 1];
+  FORMS[2].manmark = [1, 0, 1];
+  FORMS[3].manmark = [2, 0, 1];
+  FORMS[4].manmark = [2, 1, 1];
+  FORMS[5].manmark = [2, 2, 1];
+  FORMS[6].manmark = [3, 2, 1];
+  FORMS[7].manmark = [3, 3, 1];
+  FORMS[1].longshot = [0, 0, 1];
+  FORMS[2].longshot = [1, 0, 1];
+  FORMS[3].longshot = [1, 1, 1];
+  FORMS[4].longshot = [1, 2, 1];
+  FORMS[5].longshot = [1, 3, 1];
+  FORMS[6].longshot = [2, 3, 1];
+  FORMS[7].longshot = [2, 4, 1];
+  FORMS[1].highline = [0, 0, 1];
+  FORMS[2].highline = [1, 0, 1];
+  FORMS[3].highline = [2, 0, 1];
+  FORMS[4].highline = [2, 1, 1];
+  FORMS[5].highline = [2, 2, 1];
+  FORMS[6].highline = [3, 2, 1];
+  FORMS[7].highline = [3, 3, 1];
+  FORMS[1].total = [0, 0, 1];
+  FORMS[2].total = [1, 0, 1];
+  FORMS[3].total = [1, 1, 1];
+  FORMS[4].total = [1, 2, 1];
+  FORMS[5].total = [2, 2, 1];
+  FORMS[6].total = [2, 3, 1];
+  FORMS[7].total = [3, 3, 1];
+  FORMS[1].dribble1v1 = [0, 0, 1];
+  FORMS[2].dribble1v1 = [1, 0, 1];
+  FORMS[3].dribble1v1 = [1, 0, 2];
+  FORMS[4].dribble1v1 = [1, 1, 2];
+  FORMS[5].dribble1v1 = [1, 2, 2];
+  FORMS[6].dribble1v1 = [2, 2, 2];
+  FORMS[7].dribble1v1 = [2, 3, 2];
+  FORMS[1].midblock = [0, 0, 1];
+  FORMS[2].midblock = [1, 0, 1];
+  FORMS[3].midblock = [1, 1, 1];
+  FORMS[4].midblock = [1, 2, 1];
+  FORMS[5].midblock = [2, 2, 1];
+  FORMS[6].midblock = [2, 3, 1];
+  FORMS[7].midblock = [2, 4, 1];
+  FORMS[1].physical = [0, 0, 1];
+  FORMS[2].physical = [1, 0, 1];
+  FORMS[3].physical = [2, 0, 1];
+  FORMS[4].physical = [2, 1, 1];
+  FORMS[5].physical = [2, 2, 1];
+  FORMS[6].physical = [3, 2, 1];
+  FORMS[7].physical = [3, 2, 2];
+  FORMS[1].buildup = [0, 0, 1];
+  FORMS[2].buildup = [1, 0, 1];
+  FORMS[3].buildup = [1, 1, 1];
+  FORMS[4].buildup = [2, 1, 1];
+  FORMS[5].buildup = [2, 2, 1];
+  FORMS[6].buildup = [3, 2, 1];
+  FORMS[7].buildup = [3, 3, 1];
+  var WEAK_TIPS = [
+  [
+    "חסרה מהירות: אל תשאירו מרחבים מאחור",
+    "אתם איטיים יחסית: שחקו קצר ולא על ריצות",
+    "בלי מהירות: סגרו את העומק ושמרו על קו אחד",
+    "הם יברחו לכם: אל תעלו כולם ביחד"
+  ],
+  [
+    "הגנה חלשה: כשמאבדים, כולם חוזרים להגן",
+    "קו אחורי רגיש: אל תעלו שני בלמים ביחד",
+    "ההגנה היא החולייה החלשה: שמרו על הכדור ואל תמסרו באזור שלכם",
+    "תנו לחלוץ שלהם שני שחקנים צמודים, אחד לא יחזיק"
+  ],
+  [
+    "מסירות חלשות: שחקו פשוט, מסירה קצרה ובטוחה",
+    "אל תנסו מסירות עומק: שחקו לרגל ושמרו כדור",
+    "אובדני כדור צפויים: אל תעלו יותר מדי שחקנים",
+    "בנו מהשוער במסירות קצרות ובלי סיכון"
+  ],
+  [
+    "בעיטה חלשה: התקרבו לשער לפני שבועטים",
+    "אל תבעטו מרחוק: חכו להזדמנות נקייה",
+    "האיום מבעיטות נמוך: סיימו מקרוב אחרי מסירה",
+    "בעיטות לא מדויקות: נסו לעבור את השוער בכדרור"
+  ],
+  [
+    "כדרור חלש: מסרו מהר במקום לכדרר",
+    "אל תיכנסו לאחד על אחד: שחקו מסירות קצרות",
+    "מגע אחד או שניים בלבד: הכדור צריך לזוז מהר",
+    "הכדרור לא הכוח שלכם: תנצלו תנועה בלי כדור"
+  ],
+  [
+    "סיבולת נמוכה: החליפו הרבה ושמרו כוח",
+    "הכוח ייגמר בסוף: נהלו קצב ואל תלחצו מוקדם",
+    "אל תרוצו אחרי כל כדור: שמרו כוח לדקות האחרונות",
+    "הקבוצה תתעייף: החליפו בזמן ולא מאוחר"
+  ],
+  [
+    "חסר כוח: שחקו על הקרקע, בלי מאבקי כתף",
+    "הימנעו ממאבקים פיזיים: מסרו לפני שנוגעים בכם",
+    "משחק פיזי יפגע בכם: הכדור צריך לזוז מהר",
+    "תתחמקו מהמגע: מהירות מסירה היא ההגנה שלכם"
+  ],
+  [
+    "ראיית משחק חלשה: דברו הרבה על המגרש",
+    "צעקו אחד לשני: אף אחד לא רואה את כל המגרש לבד",
+    "שמרו על מבנה פשוט ותתחלפו בתנועה",
+    "לא רואים מסירות עומק: שחקו לרגל קרובה"
+  ]
+];
+  var EXPLOIT_TIPS = [
+  [
+    "הם איטיים: הריצו עליהם כדורים לעומק",
+    "בלי מהירות אצלם: לחצו גבוה והגיעו ראשונים לכדור",
+    "הם לא יחזרו בזמן: חטפו ויצאו מהר",
+    "העומק פתוח: כדור אחד מאחורי ההגנה מספיק"
+  ],
+  [
+    "ההגנה שלהם חלשה: תתקפו ותכדררו עליהם",
+    "קו אחורי רופף: בעטו מכל זווית",
+    "בלבול ברחבה שלהם: הכניסו כדורים נמוכים",
+    "העלו שחקן נוסף להתקפה, ההגנה שלהם לא תחזיק"
+  ],
+  [
+    "הם לא טובים במסירות: לחצו, הם יאבדו כדורים",
+    "אל תנו להם לבנות: הצמדו כשיש להם כדור",
+    "הם יטעו במסירה: חכו לחטיפה בחצי שלהם",
+    "הלחץ הגבוה יעבוד: כל מסירה שלהם בסיכון"
+  ],
+  [
+    "הבעיטות שלהם חלשות: תנו להם לבעוט מרחוק",
+    "אל תיבהלו מבעיטות שלהם: סגרו את הרחבה",
+    "הם לא מסוכנים מרחוק: התמקדו בחסימת מסירות",
+    "גם בהזדמנות הם יחמיצו: שחקו רגוע מאחור"
+  ],
+  [
+    "הכדרור שלהם חלש: הצמדו אליהם אחד על אחד",
+    "הם יאבדו כדור בכדרור: עמדו ואל תקפצו",
+    "לחצו כשהם מנסים לעבור שחקן, שם הם נתפסים",
+    "אל תנו להם זמן, כל כדרור שלהם נגמר בהפסד"
+  ],
+  [
+    "סיבולת נמוכה אצלם: העלו קצב בסוף",
+    "הם ייגמרו בחצי השני: שמרו כוח והתפוצצו אחר כך",
+    "הריצו אותם: הכדור צריך לזוז מצד לצד",
+    "אחרי הדקות הראשונות הם ירדו: החזיקו כדור והעבידו אותם"
+  ],
+  [
+    "הם חלשים פיזית: שחקו צמוד ופיזי",
+    "מאבק כתף יעבוד נגדם: אל תפחדו ממגע",
+    "היכנסו חזק לכדורים חצויים",
+    "תנצחו אותם בכדורי ראש ובמאבקים"
+  ],
+  [
+    "ראיית המשחק שלהם חלשה: החליפו כיוונים מהר",
+    "הם לא קוראים מסירות: נסו מסירות מפתיעות",
+    "בלבלו אותם עם החלפות עמדות",
+    "הם יפספסו תנועה בלי כדור: רוצו לחללים"
+  ]
+];
+  var GENERAL_TIPS = [
+  "שיחה לפני המשחק: כל אחד אומר איפה הוא עומד",
+  "קבעו סימן להחלפה לפני שמתחילים",
+  "הראשון שמאבד כדור הוא גם הראשון שחוזר",
+  "אחרי גול שלהם, מתאפסים מהר ולא מתווכחים",
+  "אחרי גול שלכם, מיד חוזרים לעמדות",
+  "שוער שמדבר מציל יותר",
+  "אל תבעטו כשיש חבר פנוי",
+  "מסירה אחורה היא לא חרפה",
+  "שמרו על מרווחים: לא שלושה שחקנים על כדור אחד",
+  "מי שלא מחזיק כדור זז, ככה נפתחים חללים",
+  "כולם מגנים וכולם תוקפים",
+  "בקרנות ובמצבים נייחים: קבעו מראש מי בועט",
+  "החליפו קצב: דקה רגועה ואחריה לחץ",
+  "הדקות הראשונות קובעות: היכנסו חזק",
+  "אל תרוצו אחרי הכדור, רוצו לחלל",
+  "חצי מהמשחק הוא הגנה: אל תשכחו",
+  "כשמובילים שומרים כדור, כשמפסידים מעלים קצב",
+  "אחרי כל גול מתחלף שוער: התארגנו לפני ההתחלה",
+  "שחקו עם הראש, לא רק עם הרגליים",
+  "עודדו אחד את השני, זה שווה כמו טקטיקה",
+  "מי שמאבד כדור מחפש אותו חזרה שלוש שניות",
+  "החזיקו את הקו ואל תתפזרו",
+  "כשרואים רווח, מסרו מיד",
+  "תהנו, זה רק משחק"
+];
+  var ROLE_WHY = {
+  "DEF": {
+    "1": [
+      "תסגור את החלוץ שלהם ואל תיתן לו להסתובב",
+      "תהיה הקיר של הקבוצה: כל כדור לרחבה עובר דרכך",
+      "תשמור על הקו ותקרא כל מהלך לפני שהוא קורה"
+    ],
+    "6": [
+      "תנצח כל מאבק ותנקה כדורים",
+      "תשתמש בגוף כדי לחסום ולהרחיק",
+      "תהיה קשוח באזור שלכם ותנקה את הרחבה"
+    ],
+    "7": [
+      "תקרא את המסירות שלהם ותחתוך",
+      "תזהה מוקדם איפה יהיה הכדור ותקדים",
+      "תנהל את קו ההגנה בקול"
+    ],
+    "2": [
+      "תתחיל התקפות מאחור במסירה נקייה",
+      "תהפוך הגנה להתקפה במסירה אחת",
+      "תוציא כדור בבטחה מהאזור שלכם"
+    ]
+  },
+  "MID": {
+    "2": [
+      "תחלק את המשחק מהמרכז",
+      "תשחק את המסירה הקצרה שמחברת בין ההגנה להתקפה",
+      "כל התקפה תעבור דרכך: תנהל את הקצב"
+    ],
+    "7": [
+      "תחפש את המסירה לעומק",
+      "תראה את הרווח לפני כולם",
+      "תבחר מתי להאיץ ומתי להאט"
+    ],
+    "5": [
+      "תכסה את כל המגרש, למעלה ולמטה",
+      "תהיה בכל מקום: תעזור בהגנה ותגיע להתקפה",
+      "תרוץ בלי הפסקה ותחבר בין הקווים"
+    ],
+    "4": [
+      "תוביל כדור דרך המרכז",
+      "תעבור שחקן אחד ותפתח את ההגנה",
+      "תכדרר קדימה כשיש מקום"
+    ]
+  },
+  "WNG": {
+    "0": [
+      "תברח להם בקו ותרוץ לעומק",
+      "תנצל כל כדור לעומק כדי לנצח ריצה",
+      "תמתח את ההגנה שלהם לרוחב"
+    ],
+    "4": [
+      "תיקח אותם אחד על אחד באגף",
+      "תכדרר פנימה ותיצור מצב",
+      "תעבור את השומר ותשלח כדור לרחבה"
+    ],
+    "5": [
+      "תעלה ותחזור כל הכדור",
+      "תהיה האגף הפעיל של הקבוצה, למעלה ולמטה",
+      "תן כיסוי לבלם ותצא להתקפה"
+    ],
+    "2": [
+      "תרים כדורים לרחבה",
+      "תשלח מסירות מהאגף לחלוץ",
+      "תחפש את החבר הפנוי מול השער"
+    ]
+  },
+  "ST": {
+    "3": [
+      "תחכה ברחבה ותבעט כל כדור שמגיע",
+      "תהיה קר מול השער ותסיים מצבים",
+      "תבעט מהר, לפני שהשוער מתארגן"
+    ],
+    "6": [
+      "תשמור כדור בגב לשער ותחכה לעזרה",
+      "תנצח את הבלם בכוח ותביא כדור לחברים",
+      "תחזיק כדור למעלה כדי שהקבוצה תעלה"
+    ],
+    "0": [
+      "תברח מאחורי ההגנה שלהם",
+      "תרוץ לרווחים כשהחבר מוכן למסור",
+      "תנצל כל טעות שלהם בריצה"
+    ],
+    "4": [
+      "תכדרר ותסיים לבד",
+      "תעבור את הבלם ותיצור מצב לבד",
+      "תבלבל את הבלם עם הגוף ותבעט"
+    ]
+  }
+};
+  // why this player plays this role: his two best attributes among the ones the role needs
+  function roleWhy(pl, role) {
+    var keys = Object.keys(ROLE_WHY[role]).map(Number);
+    keys.sort(function (x, y) { return pl.a[y] - pl.a[x]; });
+    var best = bestOutRole(pl.fit);
+    return {
+      top: keys.slice(0, 2),
+      job: pick(ROLE_WHY[role][keys[0]], seedOf(pl.name)),
+      alt: best !== role && pl.fit[best] - pl.fit[role] > 0.4 ? best : null
+    };
+  }
+  function dot(w, v) { var s = 0; for (var i = 0; i < w.length; i++) { s += w[i] * v[i]; } return s; }
+  function tacticFor(ti) {
+    var team = result.teams[ti], st = teamStats(team);
+    var others = [], i;
+    for (i = 0; i < ATTRS.length; i++) { others.push(0); }
+    var oc = 0;
+    result.teams.forEach(function (t, j) {
+      if (j === ti) { return; }
+      var os = teamStats(t);
+      for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; }
+      oc++;
+    });
+    for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
+    var bestK = null, bestS = -1e9, altK = null, altS = -1e9;
+    STYLE_KEYS.forEach(function (k) {
+      var w = STYLES[k].w, mine = dot(w, st.attrs);
+      var sc = (mine - st.avg) + 0.5 * (mine - dot(w, others));
+      if (sc > bestS) { altS = bestS; altK = bestK; bestS = sc; bestK = k; }
+      else if (sc > altS) { altS = sc; altK = k; }
+    });
+    var weak = 0, oweak = 0;
+    for (i = 1; i < ATTRS.length; i++) {
+      if (st.attrs[i] - others[i] < st.attrs[weak] - others[weak]) { weak = i; }
+      if (others[i] - st.attrs[i] < others[oweak] - st.attrs[oweak]) { oweak = i; }
+    }
+    var ka = STYLES[bestK].key, keyP = team[0];
+    team.forEach(function (p) { if (p.a[ka] > keyP.a[ka]) { keyP = p; } });
+    // why: the style's attributes where this team beats the opponents the most
+    var why = [], w = STYLES[bestK].w;
+    for (i = 0; i < ATTRS.length; i++) { if (w[i] > 0) { why.push({ i: i, mine: st.attrs[i], theirs: others[i], d: (st.attrs[i] - others[i]) * w[i] }); } }
+    why.sort(function (x, y) { return y.d - x.d; });
+    why = why.filter(function (x) { return x.mine > x.theirs; }).slice(0, 2);
+    return { seed: seedOf(team.map(function (q) { return q.name; }).sort().join("|") + ti), style: bestK, alt: altK, key: keyP, weak: weak, oweak: oweak, hasOpp: oc > 0 && others[oweak] < st.attrs[oweak], why: why };
+  }
+  function tacticSlots(o, style) {
+    var f = FORMS[o][style], lines = [];
+    var mid = f[1] === 1 ? ["MID"] : f[1] === 2 ? (style === "possession" || style === "midfield" || style === "manmark" || style === "midblock" || style === "buildup" || style === "total" ? ["MID", "MID"] : ["WNG", "MID"]) :
+      f[1] === 3 ? (style === "midfield" ? ["MID", "MID", "MID"] : ["WNG", "MID", "WNG"]) : (style === "midfield" ? ["MID", "MID", "MID", "MID"] : ["WNG", "MID", "MID", "WNG"]);
+    if ((style === "wings" || style === "dribble1v1") && f[1] === 1) { mid = ["WNG"]; }
+    if ((style === "wings" || style === "dribble1v1") && f[1] === 2) { mid = ["WNG", "WNG"]; }
+    var front = f[2] === 1 ? ["ST"] : f[2] === 2 ? (style === "attack" || style === "direct" || style === "physical" ? ["ST", "ST"] : ["WNG", "ST"]) : ["WNG", "ST", "WNG"];
+    if (f[0]) { var back = []; for (var b = 0; b < f[0]; b++) { back.push("DEF"); } lines.push(back); }
+    if (f[1]) { lines.push(mid); }
+    if (f[2]) { lines.push(front); }
+    var XS = { 1: [50], 2: [30, 70], 3: [17, 50, 83], 4: [13, 37, 63, 87] };
+    var YS = { 1: [30], 2: [64, 24], 3: [68, 44, 17] };
+    var slots = [["GK", 50, 87]];
+    lines.forEach(function (ln, li) {
+      ln.forEach(function (r, ri) { slots.push([r, XS[ln.length][ri], YS[lines.length][li]]); });
+    });
+    var name = f.filter(function (n) { return n > 0; }).join("-");
+    return { name: name, slots: slots };
+  }
+
+  // ---- roles: after the split, for whoever is not in goal right now ----
+  function lineup(team, keeperIdx, ti) {
+    var cap = result.all ? result.fmt + 1 : result.fmt;
+    var o = Math.max(2, Math.min(team.length, cap, 8)) - 1;
+    var tac = tacticFor(ti);
+    var tpl = tacticSlots(o, tac.style);
+    var slots = tpl.slots.slice(1);
+    var pool = [];
+    for (var q = 0; q < team.length; q++) { if (q !== keeperIdx) { pool.push(q); } }
+    var pick = [], used = {}, best = -1, bestPick = null;
+    if (pool.length <= 11) {
+      var dfs = function (s, sum) {
+        if (s === slots.length) {
+          if (sum > best) { best = sum; bestPick = pick.slice(); }
+          return;
+        }
+        for (var i = 0; i < pool.length; i++) {
+          var pi = pool[i];
+          if (used[pi]) { continue; }
+          used[pi] = true; pick[s] = pi;
+          dfs(s + 1, sum + team[pi].fit[slots[s][0]]);
+          used[pi] = false;
+        }
+      };
+      dfs(0, 0);
+    } else {
+      bestPick = [];
+      for (var s = 0; s < slots.length; s++) {
+        var bi = -1;
+        for (var i = 0; i < pool.length; i++) {
+          var pi2 = pool[i];
+          if (used[pi2]) { continue; }
+          if (bi < 0 || team[pi2].fit[slots[s][0]] > team[bi].fit[slots[s][0]]) { bi = pi2; }
+        }
+        used[bi] = true; bestPick.push(bi);
+      }
+    }
+    var starters = [], taken = {};
+    taken[keeperIdx] = true;
+    for (var j = 0; j < slots.length; j++) {
+      starters.push({ p: team[bestPick[j]], role: slots[j][0], x: slots[j][1], y: slots[j][2] });
+      taken[bestPick[j]] = true;
+    }
+    var bench = [];
+    for (var b = 0; b < team.length; b++) { if (!taken[b]) { bench.push(team[b]); } }
+    bench.sort(function (x, y) { return y.ov - x.ov; });
+    return { formation: tpl.name, tactic: tac, keeper: team[keeperIdx], gkPos: tpl.slots[0], starters: starters, bench: bench };
+  }
+  function newRotation(team) {
+    var order = [];
+    for (var i = 0; i < team.length; i++) { order.push(i); }
+    return { order: shuffle(order), pos: 0, goals: 0 };
+  }
+
+  function doSplit() {
+    var list = [];
+    players.forEach(function (p) {
+      if (p.on) { list.push({ id: p.id, name: p.name, a: p.a, ov: overall(p.a), fit: fits(p.a) }); }
+    });
+    var pl = planFor(list.length), k = pl.k;
+    if (list.length < k * 2) {
+      result = { error: "צריך לפחות " + (k * 2) + " שחקנים מסומנים בשביל " + k + " קבוצות. מסומנים כרגע " + list.length + "." };
+    } else {
+      var teams = solve(list, k);
+      var allPlay = oddMode === "all" && list.length % k !== 0;
+      result = { teams: teams, fmt: pl.f, all: allPlay, rot: teams.map(newRotation) };
+    }
+    renderResult();
+  }
+  // the dock button: a short roll of the ball, then the teams, then jump to them
+  var rolling = false;
+  function splitWithFlair() {
+    if (rolling) { return; }
+    var go = $("split");
+    function finish() {
+      doSplit();
+      go.classList.remove("spin");
+      $("split-txt").textContent = "חלק קבוצות";
+      rolling = false;
+      $("split-sec").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+    }
+    if (calm()) { finish(); return; }
+    rolling = true;
+    go.classList.add("spin");
+    $("split-txt").textContent = "מגריל...";
+    setTimeout(finish, 650);
+  }
+
+  // ---- result ----
+  function teamStats(team) {
+    var tot = 0, sums = [], i;
+    for (i = 0; i < ATTRS.length; i++) { sums.push(0); }
+    team.forEach(function (p) {
+      tot += p.ov;
+      for (i = 0; i < ATTRS.length; i++) { sums[i] += p.a[i]; }
+    });
+    var at = [];
+    for (i = 0; i < ATTRS.length; i++) { at.push(sums[i] / team.length); }
+    return { avg: tot / team.length, attrs: at };
+  }
+  function setBib(node, meta) {
+    node.style.setProperty("--bib", meta.color);
+    node.style.setProperty("--bib-ink", meta.ink);
+  }
+  function token(cls, code, name, x, y, delay) {
+    var tok = el("div", "tok" + (cls ? " " + cls : ""));
+    tok.style.left = x + "%";
+    tok.style.top = y + "%";
+    tok.style.animationDelay = delay + "s";
+    tok.appendChild(el("i", "", code));
+    tok.appendChild(el("span", "", name));
+    return tok;
+  }
+  // ---- phases: how the shape moves with the ball and without it ----
+  // [how far we push up with the ball, how deep we drop without it], per style
+  var PHASE_K = { possession: [1.2, 0.6], counter: [0.7, 1.25], press: [1.1, 0.4], attack: [1.3, 0.7], defend: [0.6, 1.3],
+    wings: [1.1, 1.0], direct: [1.0, 1.0], midfield: [1.0, 0.9], manmark: [0.8, 1.0], longshot: [1.1, 1.0] };
+  var PHASE_TXT = {
+    possession: ["הבלמים עולים לאמצע, הקשרים מתחברים לחלוץ, כולם קרובים לכדור", "מתכווצים קדימה ולוחצים מיד, כל אחד נשאר קרוב"],
+    counter: ["עולים בזהירות, חלוץ ושני כנפיים ממתינים לריצה", "יורדים עמוק, החלוץ חוזר לקו האמצע, ממתינים לחטיפה"],
+    press: ["כל הקבוצה בחצי שלהם, הבלמים בקו האמצע", "הקו נשאר גבוה, החלוץ לוחץ על השוער, כולם צמודים"],
+    attack: ["כולם קדימה, הבלמים בקו האמצע, ההתקפה בהפרש", "חוזרים רק לאמצע, החלוצים נשארים גבוה"],
+    defend: ["עולים מעט ושומרים על הקו האחורי", "בלוק נמוך וצפוף, כולם מול הרחבה"],
+    wings: ["הכנפיים נפתחות לקו הצד, המגנים עולים מאחוריהן", "הכנפיים נכנסות פנימה וסוגרות את המרכז"],
+    direct: ["הקו עולה אחרי הכדור הארוך, החלוץ גבוה", "קו אחד באמצע, החלוצים נשארים לריבאונד"],
+    midfield: ["הקשרים עולים ומתחברים, האמצע צפוף", "הקשרים יורדים ונועלים את האמצע"],
+    manmark: ["נשארים קרובים, כל אחד עם הסימון שלו", "כל אחד נצמד לשחקן שלו, הקו יורד"],
+    longshot: ["הקשרים מתקרבים לקו ההתקפה, כולם מחפשים זווית", "חוזרים לאמצע ונועלים את הרחבה"]
+  };
+  PHASE_K.highline = [1.0, 0.45]; PHASE_K.total = [1.15, 0.9]; PHASE_K.dribble1v1 = [1.1, 1.0]; PHASE_K.midblock = [0.9, 0.8]; PHASE_K.physical = [1.0, 0.9]; PHASE_K.buildup = [1.1, 0.8];
+  PHASE_TXT.highline = ["הקו האחורי עולה לאמצע ומכתיב את המבנה", "הקו נשאר גבוה גם בלי כדור וסוגר את המגרש"];
+  PHASE_TXT.total = ["כולם עולים ומחליפים עמדות, האמצע מילא את החורים", "כולם חוזרים ומתחלקים בין הקווים"];
+  PHASE_TXT.dribble1v1 = ["הכנפיים והחלוץ נשארים גבוה לקרבות אחד על אחד", "מצטמצמים וחוזרים, הדריבלנים נשארים קדימה"];
+  PHASE_TXT.midblock = ["הבלוק עולה קצת ושומר על שתי שורות", "שתי שורות צפופות באמצע המגרש"];
+  PHASE_TXT.physical = ["כולם קרובים לכדור, מוכנים למאבק", "כולם קרובים ביחד, אף אחד לא נשאר לבד"];
+  PHASE_TXT.buildup = ["הבלמים והשוער מתפרסים, האמצע מציע קו מסירה", "הבלוק יורד מעט, השוער ממלא את השורה האחורית"];
+  function phasePos(role, x, y, style, phase) {
+    if (phase === "base") { return [x, y]; }
+    var k = PHASE_K[style] || [1, 1], f = phase === "att" ? k[0] : k[1];
+    var dy, wx;
+    if (phase === "att") {
+      dy = { GK: -4, DEF: -11, MID: -10, WNG: -9, ST: -3 }[role] * f;
+      wx = { GK: 1, DEF: 1.08, MID: 1.05, WNG: 1.12, ST: 1.0 }[role];
+    } else {
+      dy = { GK: 0, DEF: 5, MID: 9, WNG: 12, ST: 18 }[role] * f;
+      wx = { GK: 1, DEF: 0.88, MID: 0.85, WNG: 0.8, ST: 0.9 }[role];
+    }
+    var ny = clampN(y + dy, role === "GK" ? 78 : 12, role === "GK" ? 90 : 80);
+    var nx = clampN(50 + (x - 50) * wx, 8, 92);
+    return [nx, ny];
+  }
+  var phaseSel = {};
+  function drawPitch(lu, meta, ti) {
+    var wrap = el("div", "pwrap");
+    var style = lu.tactic.style;
+    var seg = el("div", "seg pseg");
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", "שלב המשחק");
+    var pitch = el("div", "pitch");
+    ["outer", "half", "circle", "spot", "box-t", "box-b"].forEach(function (c) { pitch.appendChild(el("div", "ln " + c)); });
+    var toks = [];
+    var ktok = token("keeper", "GK", lu.keeper.name, lu.gkPos[1], lu.gkPos[2], 0);
+    tapPlayer(ktok, lu.keeper, ti, "GK", lu.gkPos, ti);
+    pitch.appendChild(ktok);
+    toks.push({ node: ktok, role: "GK", x: lu.gkPos[1], y: lu.gkPos[2] });
+    lu.starters.forEach(function (st, i) {
+      var tk = token("", ROLES[st.role].code, st.p.name, st.x, st.y, (i + 1) * 0.06);
+      tapPlayer(tk, st.p, ti, st.role, [st.x, st.y], ti);
+      pitch.appendChild(tk);
+      toks.push({ node: tk, role: st.role, x: st.x, y: st.y });
+    });
+    pitch.setAttribute("aria-label", "מערך " + lu.formation + " של " + meta.name + ", בשער " + lu.keeper.name);
+    var cap = el("p", "pcap");
+    var btns = {};
+    function setPhase(ph) {
+      phaseSel[ti] = ph;
+      toks.forEach(function (t) {
+        var np = phasePos(t.role, t.x, t.y, style, ph);
+        t.node.style.left = np[0] + "%";
+        t.node.style.top = np[1] + "%";
+      });
+      Object.keys(btns).forEach(function (k) { btns[k].setAttribute("aria-pressed", k === ph ? "true" : "false"); });
+      var tx = PHASE_TXT[style] || PHASE_TXT.direct;
+      cap.textContent = ph === "att" ? "עם כדור: " + tx[0] : (ph === "def" ? "בלי כדור: " + tx[1] : "המערך ההתחלתי: " + lu.formation);
+      pitch.classList.toggle("shifting", ph !== "base");
+    }
+    [["base", "מערך"], ["att", "עם כדור"], ["def", "בלי כדור"]].forEach(function (o) {
+      var b = el("button", "", o[1]);
+      b.type = "button";
+      b.addEventListener("click", function () { setPhase(o[0]); });
+      btns[o[0]] = b;
+      seg.appendChild(b);
+    });
+    wrap.appendChild(seg);
+    wrap.appendChild(pitch);
+    wrap.appendChild(cap);
+    setPhase(phaseSel[ti] || "base");
+    return wrap;
+  }
+  function ticks(v) {
+    var w = el("span", "ticks");
+    var n = Math.round(v), c = heatBg(v);
+    for (var i = 1; i <= 10; i++) {
+      var b = el("b");
+      if (i <= n) { b.style.background = c; }
+      w.appendChild(b);
+    }
+    w.setAttribute("aria-hidden", "true");
+    return w;
+  }
+  function renderGk(ti) {
+    var team = result.teams[ti], rot = result.rot[ti];
+    var box = el("div", "gkbox");
+    var head = el("div", "gkhead");
+    head.appendChild(el("b", "", "סבב שוערים"));
+    head.appendChild(el("span", "", rot.goals ? "החלפה " + rot.goals + " · מתחלפים אחרי כל גול" : "הוגרל · מתחלפים אחרי כל גול"));
+    box.appendChild(head);
+    var ol = el("ol", "gkorder");
+    rot.order.forEach(function (pi, n) {
+      var li = el("li", n === rot.pos ? "cur" : (n < rot.pos ? "done" : ""));
+      li.appendChild(el("em", "", String(n + 1)));
+      li.appendChild(document.createTextNode(team[pi].name));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    // what happens at the next goal: who comes in, and where the outgoing keeper plays
+    if (team.length > 1) {
+      var outP = team[rot.order[rot.pos]];
+      var inP = team[rot.order[(rot.pos + 1) % rot.order.length]];
+      var nx = lineup(team, rot.order[(rot.pos + 1) % rot.order.length], ti);
+      var slot = null;
+      nx.starters.forEach(function (st) { if (st.p === outP) { slot = st; } });
+      var sw = el("div", "gkswap");
+      sw.appendChild(el("div", "lbl", "בגול הבא"));
+      var l1 = el("div", "l1");
+      l1.appendChild(el("span", "rolepill r-GK", "GK"));
+      l1.appendChild(el("b", "", inP.name));
+      l1.appendChild(document.createTextNode(" נכנס לשער"));
+      sw.appendChild(l1);
+      var l2 = el("div", "l2");
+      if (slot) {
+        var rw = roleWhy(outP, slot.role);
+        l2.appendChild(el("span", "rolepill r-" + slot.role, ROLES[slot.role].code));
+        l2.appendChild(el("b", "", outP.name));
+        l2.appendChild(document.createTextNode(" יוצא ל" + ROLES[slot.role].label));
+        sw.appendChild(l2);
+        sw.appendChild(el("div", "why", rw.top.map(function (i) { return ATTR_SHORT[i] + " " + f1(outP.a[i]); }).join(" · ") + " ← " + rw.job));
+        if (rw.alt) { sw.appendChild(el("div", "why warn", "הכי מתאים לו " + ROLES[rw.alt].label + ", אבל במערך הזה צריך אותו פה")); }
+      } else {
+        l2.appendChild(el("span", "rolepill r-" + bestOutRole(outP.fit), "BN"));
+        l2.appendChild(el("b", "", outP.name));
+        l2.appendChild(document.createTextNode(" יוצא לספסל"));
+        sw.appendChild(l2);
+      }
+      box.appendChild(sw);
+    }
+    var btns = el("div", "gkbtns");
+    var goal = el("button", "goal", "גול! לשוער הבא");
+    goal.type = "button";
+    goal.addEventListener("click", function () {
+      rot.goals++;
+      rot.pos = (rot.pos + 1) % rot.order.length;
+      refreshSheet(ti);
+      toast("בשער עכשיו: " + team[rot.order[rot.pos]].name);
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) { console.log("no vibrate"); } }
+    });
+    var redraw = el("button", "", "הגרל מחדש");
+    redraw.type = "button";
+    redraw.addEventListener("click", function () {
+      result.rot[ti] = newRotation(team);
+      refreshSheet(ti);
+      toast("סדר שוערים חדש ל" + TEAMS[ti].name);
+    });
+    btns.appendChild(goal);
+    btns.appendChild(redraw);
+    box.appendChild(btns);
+    return box;
+  }
+  // ---- per-player pros/cons and how to deal with an opponent ----
+  var STOP_TIPS = [
+  [
+    "מהיר: אל תשאירו לו מרחב",
+    "מהיר: עמדו בינו לבין השער",
+    "מהיר: אל תרוצו אחריו, סגרו קו",
+    "מהיר: תנו לו כדור לרגל ולא לעומק"
+  ],
+  [
+    "קשה לעבור: הזיזו כדור מהר",
+    "מגן קשוח: עקפו אותו במסירה ולא בכדרור",
+    "הוא סוגר: נסו מהצד השני",
+    "אל תיכנסו לדו קרב איתו"
+  ],
+  [
+    "מחלק משחק: לחצו עליו",
+    "כל כדור עובר דרכו: חסמו את הקווים אליו",
+    "אל תנו לו זמן לחשוב",
+    "הצמדו אליו ונתקו אותו מהחברים"
+  ],
+  [
+    "מסוכן בבעיטה: חסמו לפני הרחבה",
+    "אל תנו לו לבעוט: סגרו זווית",
+    "הוא בועט מכל מקום: לחצו עליו מוקדם",
+    "השוער צריך להיות ערני כשהוא קרוב"
+  ],
+  [
+    "מכדרר: חכו לטעות",
+    "אל תקפצו עליו: הוא עובר אתכם",
+    "תנו לו לכדרר לצד ואז סגרו",
+    "עמדו נמוך ושמרו על יציבות"
+  ],
+  [
+    "לא מתעייף: החליפו ושמרו כוח",
+    "שמרו עליו בסוף, הוא ייכנס חזק",
+    "אל תנסו להריץ אותו",
+    "החליפו שומר כל כמה דקות"
+  ],
+  [
+    "חזק פיזית: אל תיכנסו למאבק",
+    "תנו לו מרחק: מגע איתו יפיל אתכם",
+    "חטפו כדור לפני שהוא מגיע אליו",
+    "מסרו מהר, אל תחזיקו כדור קרוב אליו"
+  ],
+  [
+    "רואה משחק: חסמו מסירות",
+    "הוא יזהה כל מסירה: החליפו כיוון",
+    "אל תשחקו צפוי מולו",
+    "לחצו עליו כדי שלא יספיק לראות"
+  ]
+];
+  var HIT_TIPS = [
+  [
+    "איטי: שלחו כדורים מאחוריו",
+    "הוא לא יספיק לחזור: חטפו ויצאו מהר",
+    "הריצו אותו לכיוון הצד"
+  ],
+  [
+    "הגנה חלשה: תתקפו את הצד שלו",
+    "הוא נפתח: כדררו מולו",
+    "בעטו מהאזור שהוא שומר"
+  ],
+  [
+    "מסירות חלשות: לחצו כשיש לו כדור",
+    "הוא יאבד כדור: חכו לו",
+    "אל תנו לו מסירה פשוטה, הצמדו"
+  ],
+  [
+    "בעיטה חלשה: תנו לו לבעוט",
+    "אל תדאגו מהבעיטות שלו",
+    "התרכזו בהתקפה, הוא לא יפגע"
+  ],
+  [
+    "כדרור חלש: הצמדו אליו",
+    "הוא ימסור מיד: חתכו את המסירה",
+    "לחצו מוקדם, הוא לא ייצא"
+  ],
+  [
+    "מתעייף: העלו קצב בסוף",
+    "בחצי השני הוא ירד: תתקפו את הצד שלו",
+    "הריצו אותו"
+  ],
+  [
+    "חלש פיזית: שחקו צמוד",
+    "מאבק כתף ינצח אותו",
+    "היכנסו לו חזק לכדור"
+  ],
+  [
+    "ראייה חלשה: החליפו כיוון מהר",
+    "הוא לא יקרא מסירה: נסו הפתעה",
+    "בלבלו אותו בתנועה"
+  ]
+];
+  var STRONG_USE = [
+  [
+    "תנו לו כדורים לעומק, הוא יברח",
+    "הוא יוצא למתפרצות: חטפו והעבירו אליו",
+    "שימו אותו באגף כדי לנצל את הריצה"
+  ],
+  [
+    "תנו לו לשמור על החלוץ הכי טוב שלהם",
+    "הוא העוגן: השאירו אותו מאחור",
+    "כשהוא חוטף, שיעלה עם הכדור"
+  ],
+  [
+    "כל התקפה צריכה לעבור דרכו",
+    "תנו לו את הכדור במרכז, הוא יפתח",
+    "הוא נותן את המסירה האחרונה"
+  ],
+  [
+    "תנו לו כדורים בחצי מרחק לשער",
+    "הוא האיום בבעיטה: חפשו אותו ברחבה",
+    "בעיטות חופשיות: מסרו לו"
+  ],
+  [
+    "שחררו אותו לאחד על אחד",
+    "תנו לו מרחב לכדרר",
+    "הוא פותח הגנות: תנו לו כדור באגף"
+  ],
+  [
+    "הוא יכול לרוץ כל המשחק: תנו לו כיסוי רחב",
+    "שחקן לחץ מעולה: תנו לו ללחוץ גבוה",
+    "החליפו אחרים לפניו"
+  ],
+  [
+    "תנו לו את המאבקים",
+    "הוא מחזיק כדור תחת לחץ: מסרו אליו כשלוחצים עליכם",
+    "במגע הוא ינצח"
+  ],
+  [
+    "הוא רואה את כל המגרש: תנו לו להכווין",
+    "הוא יקרא את המשחק: שימו אותו במרכז",
+    "הוא יחפש את המסירה הנכונה"
+  ]
+];
+  var WEAK_COVER = [
+  [
+    "אל תשאירו אותו נגד שחקן מהיר",
+    "שימו אותו במרכז ולא באגף",
+    "תנו לו לשחק קרוב לכדור"
+  ],
+  [
+    "אל תשאירו אותו לבד מאחור",
+    "בקשו ממנו לחזור מהר כשמאבדים",
+    "שחקן אחר יכסה לו את הגב"
+  ],
+  [
+    "בקשו ממנו לשחק פשוט",
+    "הוא ימסור קצר ובטוח",
+    "אל תנו לו תפקיד הפצה"
+  ],
+  [
+    "אל תחכו שיבעט: בקשו ממנו למסור",
+    "הוא יסתפק בבעיטות מקרוב",
+    "מסור קודם, בעט אחר כך"
+  ],
+  [
+    "אל תבקשו ממנו לעבור שחקנים",
+    "מגע אחד ומסירה",
+    "אל תשימו אותו באחד על אחד"
+  ],
+  [
+    "החליפו אותו מוקדם",
+    "שמרו עליו לכמה דקות חזקות",
+    "הוא לא ירוץ כל המשחק"
+  ],
+  [
+    "הרחיקו אותו ממאבקים",
+    "שימו אותו רחוק מהחלוץ שלהם",
+    "הוא ישחק קל וחכם"
+  ],
+  [
+    "תנו לו הוראות פשוטות",
+    "דברו אליו הרבה",
+    "שימו אותו ליד שחקן חכם"
+  ]
+];
+  function edgeOf(pl) {
+    var hi = 0, lo = 0;
+    for (var i = 1; i < pl.a.length; i++) {
+      if (pl.a[i] > pl.a[hi]) { hi = i; }
+      if (pl.a[i] < pl.a[lo]) { lo = i; }
+    }
+    return { hi: hi, lo: lo, flat: pl.a[hi] - pl.a[lo] < 1.5 };
+  }
+  function chip(cls, label, v) {
+    var c = el("span", "ed " + cls);
+    c.appendChild(el("i", "", cls === "up" ? "+" : "−"));
+    c.appendChild(document.createTextNode(label + " " + f1(v)));
+    return c;
+  }
+  function buildEdges(ti) {
+    var team = result.teams[ti];
+    var box = el("div", "edges");
+    var h1 = el("div", "eh");
+    h1.appendChild(el("span", "dot"));
+    h1.appendChild(document.createTextNode("אצלכם"));
+    box.appendChild(h1);
+    team.slice().sort(function (x, y) { return y.ov - x.ov; }).forEach(function (pl) {
+      var e = edgeOf(pl), row = el("div", "er");
+      row.appendChild(el("b", "", pl.name));
+      var cs = el("div", "chips");
+      if (e.flat) { cs.appendChild(el("span", "ed flat", "מאוזן")); }
+      else {
+        cs.appendChild(chip("up", ATTR_SHORT[e.hi], pl.a[e.hi]));
+        cs.appendChild(chip("down", ATTR_SHORT[e.lo], pl.a[e.lo]));
+      }
+      row.appendChild(cs);
+      tapPlayer(row, pl, ti, null, null, ti);
+      box.appendChild(row);
+    });
+    result.teams.forEach(function (opp, oi) {
+      if (oi === ti) { return; }
+      var hd = el("div", "eh opp");
+      var dot = el("span", "dot");
+      dot.style.background = TEAMS[oi].color;
+      hd.appendChild(dot);
+      hd.appendChild(document.createTextNode("מולכם: " + TEAMS[oi].name));
+      box.appendChild(hd);
+      opp.slice().sort(function (x, y) { return y.ov - x.ov; }).forEach(function (pl) {
+        var e = edgeOf(pl), row = el("div", "er opp");
+        var top = el("div", "etop");
+        top.appendChild(el("b", "", pl.name));
+        var cs2 = el("div", "chips");
+        if (e.flat) { cs2.appendChild(el("span", "ed flat", "מאוזן")); }
+        else {
+          cs2.appendChild(chip("up", ATTR_SHORT[e.hi], pl.a[e.hi]));
+          cs2.appendChild(chip("down", ATTR_SHORT[e.lo], pl.a[e.lo]));
+        }
+        top.appendChild(cs2);
+        row.appendChild(top);
+        row.appendChild(el("div", "etip", e.flat ? "מאוזן: שחקו כקבוצה" : pick(STOP_TIPS[e.hi], seedOf(pl.name))));
+        tapPlayer(row, pl, oi, null, null, ti);
+        box.appendChild(row);
+      });
+    });
+    return box;
+  }
+  function renderTactic(lu) {
+    var t = lu.tactic, S = STYLES[t.style];
+    var box = el("div", "tactic");
+    var hd = el("div", "thead");
+    var tt = el("div", "ttl");
+    tt.appendChild(el("small", "", "טקטיקה מומלצת"));
+    tt.appendChild(el("b", "", S.name));
+    hd.appendChild(tt);
+    hd.appendChild(el("span", "tform", lu.formation));
+    box.appendChild(hd);
+    box.appendChild(el("p", "tplan", pick(S.plans, t.seed)));
+    var wy = el("p", "twhy");
+    wy.appendChild(el("b", "", "למה? "));
+    if (t.why.length) {
+      wy.appendChild(document.createTextNode("אתם יותר חזקים ב" + t.why.map(function (x) {
+        return ATTR_SHORT[x.i] + " (" + f1(x.mine) + " מול " + f1(x.theirs) + ")";
+      }).join(" וב") + ", אז תנצלו את זה."));
+    } else {
+      wy.appendChild(document.createTextNode("זה הסגנון שהכי מתאים ליכולות שיש לכם."));
+    }
+    box.appendChild(wy);
+    var ul = el("ul", "ttips");
+    var likey = el("li");
+    likey.appendChild(el("span", "tg key", "שחקן מפתח"));
+    likey.appendChild(document.createTextNode(t.key.name + " (" + ATTR_SHORT[S.key] + " " + f1(t.key.a[S.key]) + "): " + pick(S.keyTips, t.seed, 1)));
+    ul.appendChild(likey);
+    var liweak = el("li");
+    liweak.appendChild(el("span", "tg weak", "חולשה"));
+    liweak.appendChild(document.createTextNode(pick(WEAK_TIPS[t.weak], t.seed, 2)));
+    ul.appendChild(liweak);
+    if (t.hasOpp) {
+      var liopp = el("li");
+      liopp.appendChild(el("span", "tg opp", "אצלם"));
+      liopp.appendChild(document.createTextNode(pick(EXPLOIT_TIPS[t.oweak], t.seed, 3)));
+      ul.appendChild(liopp);
+    }
+    var lilead = el("li");
+    lilead.appendChild(el("span", "tg gen", "בהובלה"));
+    lilead.appendChild(document.createTextNode(pick(S.lead, t.seed, 5).replace("מובילים: ", "")));
+    ul.appendChild(lilead);
+    var litrail = el("li");
+    litrail.appendChild(el("span", "tg gen", "בפיגור"));
+    litrail.appendChild(document.createTextNode(pick(S.trail, t.seed, 6).replace("מפגרים: ", "")));
+    ul.appendChild(litrail);
+    if (t.alt && STYLES[t.alt]) {
+      var lialt = el("li");
+      lialt.appendChild(el("span", "tg gen", "תוכנית ב׳"));
+      lialt.appendChild(document.createTextNode(STYLES[t.alt].icon + " " + STYLES[t.alt].name + ": " + pick(STYLES[t.alt].plans, t.seed, 7)));
+      ul.appendChild(lialt);
+    }
+    var ligen = el("li");
+    ligen.appendChild(el("span", "tg gen", "טיפ"));
+    ligen.appendChild(document.createTextNode(pick(GENERAL_TIPS, t.seed, 4)));
+    ul.appendChild(ligen);
+    box.appendChild(ul);
+    return box;
+  }
+  function renderSheet(ti) {
+    var team = result.teams[ti], rot = result.rot[ti];
+    var lu = lineup(team, rot.order[rot.pos], ti);
+    var st = teamStats(team);
+    var meta = TEAMS[ti];
+    var card = el("article", "sheet");
+    card.style.animationDelay = (ti * 0.08) + "s";
+    setBib(card, meta);
+
+    var head = el("div", "shead");
+    var left = el("div");
+    left.appendChild(el("h3", "", meta.name));
+    left.appendChild(el("div", "sub", "מערך " + lu.formation + " · " + team.length + " שחקנים"));
+    var num = el("div", "num");
+    num.appendChild(el("b", "", f1(st.avg)));
+    num.appendChild(el("small", "", "ממוצע"));
+    head.appendChild(left); head.appendChild(num);
+    card.appendChild(head);
+    card.appendChild(drawPitch(lu, meta, ti));
+    card.appendChild(renderTactic(lu));
+    card.appendChild(renderGk(ti));
+
+    var ol = el("ol", "lineup");
+    var kli = el("li");
+    kli.appendChild(el("span", "rolepill r-GK", "GK"));
+    kli.appendChild(el("span", "nm", lu.keeper.name));
+    kli.appendChild(el("span", "fv", ""));
+    kli.appendChild(el("span", "fv", "↻"));
+    tapPlayer(kli, lu.keeper, ti, "GK", lu.gkPos, ti);
+    ol.appendChild(kli);
+    lu.starters.forEach(function (s) {
+      var li = el("li");
+      var fv = s.p.fit[s.role];
+      li.title = "התאמה ל" + ROLES[s.role].label + ": " + f1(fv);
+      li.appendChild(el("span", "rolepill r-" + s.role, ROLES[s.role].code));
+      var nmEl = el("span", "nm", s.p.name);
+      if (rot.goals > 0 && team[rot.order[(rot.pos - 1 + rot.order.length) % rot.order.length]] === s.p) { nmEl.appendChild(el("em", "fk", "שוער לשעבר")); }
+      li.appendChild(nmEl);
+      li.appendChild(ticks(fv));
+      var fvEl = el("span", "fv", f1(fv));
+      fvEl.style.color = fv < 5 ? "var(--flag)" : "var(--ink)";
+      li.appendChild(fvEl);
+      var rw = roleWhy(s.p, s.role);
+      var why = el("div", "rwhy");
+      why.appendChild(el("span", "rw-a", rw.top.map(function (i) { return ATTR_SHORT[i] + " " + f1(s.p.a[i]); }).join(" · ")));
+      why.appendChild(el("span", "rw-t", "← " + rw.job));
+      if (rw.alt) { why.appendChild(el("span", "rw-n", "הכי מתאים לו " + ROLES[rw.alt].label + ", אבל במערך הזה צריך אותו פה")); }
+      li.appendChild(why);
+      tapPlayer(li, s.p, ti, s.role, [s.x, s.y], ti);
+      ol.appendChild(li);
+    });
+    card.appendChild(ol);
+
+    if (lu.bench.length) {
+      var bench = el("div", "bench");
+      bench.appendChild(el("span", "lbl", "ספסל"));
+      lu.bench.forEach(function (p) {
+        var r = bestOutRole(p.fit);
+        var it = el("span", "it");
+        it.appendChild(el("span", "rolepill r-" + r, ROLES[r].code));
+        it.appendChild(document.createTextNode(p.name));
+        tapPlayer(it, p, ti, null, null, ti);
+        bench.appendChild(it);
+      });
+      card.appendChild(bench);
+    }
+    card.appendChild(buildEdges(ti));
+    card.appendChild(el("div", "sfoot"));
+    return card;
+  }
+  function updateShare() {
+    var a = $("wa");
+    if (!a) { return; }
+    a.href = "https://wa.me/?text=" + encodeURIComponent(buildText());
+  }
+  function refreshSheet(ti) {
+    saveResult();
+    refreshShareUrl();
+    var fresh = renderSheet(ti);
+    fresh.style.animation = "none";
+    sheetEls[ti].replaceWith(fresh);
+    sheetEls[ti] = fresh;
+  }
+
+  // team switcher for the swipeable cards on phones
+  var tabEls = [];
+  function goTeam(i) {
+    if (i < 0 || i >= sheetEls.length) { return; }
+    sheetEls[i].scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest", inline: "center" });
+    markTab(i);
+  }
+  function markTab(i) {
+    tabEls.forEach(function (t, n) { t.setAttribute("aria-current", n === i ? "true" : "false"); });
+  }
+  function currentTeam() {
+    var box = $("sheets");
+    if (!box) { return 0; }
+    var br = box.getBoundingClientRect();
+    var mid = br.left + br.width / 2, best = 0, bd = 1e9;
+    sheetEls.forEach(function (c, n) {
+      var r = c.getBoundingClientRect();
+      var d = Math.abs(r.left + r.width / 2 - mid);
+      if (d < bd) { bd = d; best = n; }
+    });
+    return best;
+  }
+  function buildTabs() {
+    var wrap = el("div", "tabs");
+    var prev = el("button", "nav", "›");
+    prev.type = "button";
+    prev.setAttribute("aria-label", "הקבוצה הקודמת");
+    prev.addEventListener("click", function () { goTeam(currentTeam() - 1); });
+    var next = el("button", "nav", "‹");
+    next.type = "button";
+    next.setAttribute("aria-label", "הקבוצה הבאה");
+    next.addEventListener("click", function () { goTeam(currentTeam() + 1); });
+    var pills = el("div", "pills");
+    tabEls = [];
+    result.teams.forEach(function (t, i) {
+      var b = el("button", "pill", TEAMS[i].name);
+      b.type = "button";
+      setBib(b, TEAMS[i]);
+      b.setAttribute("aria-current", i === 0 ? "true" : "false");
+      b.addEventListener("click", function () { goTeam(i); });
+      pills.appendChild(b);
+      tabEls.push(b);
+    });
+    wrap.appendChild(prev); wrap.appendChild(pills); wrap.appendChild(next);
+    return wrap;
+  }
+
+  function renderH2H(stats) {
+    var box = $("h2h");
+    box.textContent = "";
+    var rows = [];
+    for (var i = 0; i < ATTRS.length; i++) {
+      rows.push({ label: ATTRS[i], vals: stats.map(function (s) { return s.attrs[i]; }) });
+    }
+    rows.push({ label: "ממוצע כללי", vals: stats.map(function (s) { return s.avg; }), total: true });
+
+    if (stats.length === 2) {
+      var wrap = el("div", "h2h");
+      var heads = el("div", "heads");
+      [0, -1, 1].forEach(function (t) {
+        var d = el("div");
+        if (t >= 0) {
+          var sw = el("span", "sw");
+          setBib(sw, TEAMS[t]);
+          d.appendChild(sw);
+          d.appendChild(document.createTextNode(TEAMS[t].name));
+        }
+        heads.appendChild(d);
+      });
+      wrap.appendChild(heads);
+      rows.forEach(function (r) {
+        var row = el("div", "hrow" + (r.total ? " total" : ""));
+        var mx = Math.max(r.vals[0], r.vals[1]);
+        [0, -1, 1].forEach(function (t) {
+          if (t < 0) { row.appendChild(el("div", "lab", r.label)); return; }
+          var side = el("div", "side " + (t === 0 ? "a" : "b"));
+          setBib(side, TEAMS[t]);
+          var bar = el("div", "bar" + (r.vals[t] === mx ? " lead" : ""));
+          bar.style.width = (r.vals[t] * 10) + "%";
+          side.appendChild(bar);
+          side.appendChild(el("span", "val", f1(r.vals[t])));
+          row.appendChild(side);
+        });
+        wrap.appendChild(row);
+      });
+      box.appendChild(wrap);
+      return;
+    }
+
+    var keys = el("div", "keys");
+    stats.forEach(function (s, t) {
+      var k = el("span");
+      var sw = el("span", "sw");
+      setBib(sw, TEAMS[t]);
+      k.appendChild(sw);
+      k.appendChild(document.createTextNode(TEAMS[t].name));
+      keys.appendChild(k);
+    });
+    box.appendChild(keys);
+    rows.forEach(function (r) {
+      var row = el("div", "mrow" + (r.total ? " total" : ""));
+      row.appendChild(el("div", "", r.label));
+      var bars = el("div", "mbars");
+      var mx = Math.max.apply(null, r.vals);
+      r.vals.forEach(function (v, t) {
+        var mb = el("div", "mb");
+        setBib(mb, TEAMS[t]);
+        var track = el("div");
+        var b = el("div", "bar" + (v === mx ? " lead" : ""));
+        b.style.width = (v * 10) + "%";
+        track.appendChild(b);
+        mb.appendChild(track);
+        mb.appendChild(el("span", "", f1(v)));
+        bars.appendChild(mb);
+      });
+      row.appendChild(bars);
+      box.appendChild(row);
+    });
+  }
+
+  var WA_PATH = "M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z";
+  function renderResultInner() {
+    saveResult();
+    var box = $("result");
+    box.textContent = "";
+    sheetEls = [];
+    $("h2h-section").hidden = true;
+    if (!result) { box.appendChild(el("p", "msg", "מסמנים מי מגיע ולוחצים על חלק קבוצות למטה. העמדות וסבב השוערים נקבעים אחרי החלוקה.")); return; }
+    if (result.error) { box.appendChild(el("p", "msg", result.error)); return; }
+
+    var stats = result.teams.map(teamStats);
+    var mx = -1, mn = 99;
+    stats.forEach(function (s) { mx = Math.max(mx, s.avg); mn = Math.min(mn, s.avg); });
+    var gap = mx - mn;
+    var vbg = gap < 0.25 ? "#13894a" : (gap < 0.6 ? "#f5b700" : "#e5484d");
+    var vink = gap < 0.25 ? "#ffffff" : (gap < 0.6 ? "#1d1600" : "#ffffff");
+    var vTxt = gap < 0.25 ? "מאוזן" : (gap < 0.6 ? "סביר" : "לא מאוזן");
+    var v = el("div", "verdict");
+    v.style.setProperty("--vbg", vbg);
+    v.style.setProperty("--vink", vink);
+    var g = el("div");
+    g.appendChild(el("div", "lbl", "פער בין הממוצעים"));
+    g.appendChild(el("div", "big", f1(gap)));
+    v.appendChild(g);
+    v.appendChild(el("span", "tag", vTxt));
+    box.appendChild(v);
+
+    var acts = el("div", "resactions");
+    var wa = el("a", "wa");
+    wa.id = "wa";
+    wa.target = "_blank";
+    wa.rel = "noopener";
+    var icon = sv("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    icon.appendChild(sv("path", { fill: "currentColor", d: WA_PATH }));
+    wa.appendChild(icon);
+    wa.appendChild(document.createTextNode(shareBase() ? "שתף קישור בוואטסאפ" : "שתף בוואטסאפ"));
+    var cp = el("button", "", "העתק");
+    cp.type = "button";
+    cp.addEventListener("click", copyResult);
+    var rs = el("button", "", "חלוקה אחרת");
+    rs.type = "button";
+    rs.addEventListener("click", function () { doSplit(); toast("חלוקה חדשה"); });
+    var cx = el("button", "ghost danger", "✕ בטל חלוקה");
+    cx.type = "button";
+    cx.addEventListener("click", cancelSplit);
+    acts.appendChild(wa); acts.appendChild(cp); acts.appendChild(rs); acts.appendChild(cx);
+    box.appendChild(acts);
+
+    box.appendChild(buildTabs());
+    var grid = el("div", "sheets");
+    grid.id = "sheets";
+    grid.tabIndex = 0;
+    grid.setAttribute("aria-label", "הקבוצות");
+    grid.addEventListener("scroll", function () { markTab(currentTeam()); }, { passive: true });
+    grid.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); goTeam(currentTeam() + 1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); goTeam(currentTeam() - 1); }
+    });
+    result.teams.forEach(function (team, ti) {
+      var card = renderSheet(ti);
+      sheetEls.push(card);
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+    refreshShareUrl();
+
+    $("h2h-section").hidden = false;
+    renderH2H(stats);
+  }
+
+  // a failure while drawing the split must never take the roster page down: drop the split and carry on
+  function renderResult() {
+    try { renderResultInner(); }
+    catch (e) {
+      console.log("split render failed: " + (e && e.message));
+      result = null;
+      try { saveResult(); } catch (e2) { console.log("reset failed"); }
+      var box = $("result");
+      box.textContent = "";
+      sheetEls = [];
+      $("h2h-section").hidden = true;
+      box.appendChild(el("p", "msg", "החלוקה אופסה. מסמנים מי מגיע ולוחצים על חלק קבוצות."));
+    }
+  }
+  function cancelSplit() {
+    result = null;
+    renderResult();
+    renderPlan();
+    var r = $("t-roster");
+    if (r && r.scrollIntoView) { r.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }); }
+    toast("החלוקה בוטלה");
+  }
+
+  var shareUrl = "";
+  function buildText() {
+    var DOTS = ["🟠", "🔵", "🟡", "🟣"];
+    var out = ["⚽ הרכבים להיום", ""];
+    result.teams.forEach(function (team, ti) {
+      var rot = result.rot[ti];
+      var lu = lineup(team, rot.order[rot.pos], ti);
+      out.push(DOTS[ti] + " *" + TEAMS[ti].name + "* · " + lu.formation);
+      out.push(STYLES[lu.tactic.style].icon + " טקטיקה: " + STYLES[lu.tactic.style].name);
+      out.push("🧤 שוער: " + lu.keeper.name);
+      lu.starters.forEach(function (st) {
+        var rw = roleWhy(st.p, st.role);
+        out.push(ROLES[st.role].label + ": " + st.p.name + " ← " + rw.job);
+      });
+      if (lu.bench.length) { out.push("🪑 ספסל: " + lu.bench.map(function (q) { return q.name; }).join(", ")); }
+      out.push("🔁 סבב שוערים: " + rot.order.map(function (pi) { return team[pi].name; }).join(" ← "));
+      out.push("");
+    });
+    if (shareUrl) { out.push("👀 המערך המלא, הטקטיקה והטיפים:"); out.push(shareUrl); }
+    return out.join("\n");
+  }
+
+  // ---- shareable link: the split only (teams, shape, tactic, tips), no ratings and no way to edit ----
+  function b64enc(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64dec(str) {
+    var t = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (t.length % 4) { t += "="; }
+    var bin = atob(t), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { out[i] = bin.charCodeAt(i); }
+    return out;
+  }
+  function streamBytes(bytes, stream) {
+    var w = stream.writable.getWriter();
+    w.write(bytes); w.close();
+    return new Response(stream.readable).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+  function packShare(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === "undefined") { return Promise.resolve("r" + b64enc(raw)); }
+    return streamBytes(raw, new CompressionStream("deflate-raw")).then(function (z) { return "z" + b64enc(z); });
+  }
+  function unpackShare(str) {
+    var kind = str.charAt(0), bytes = b64dec(str.slice(1));
+    var done = function (raw) { return JSON.parse(new TextDecoder().decode(raw)); };
+    if (kind === "r") { return Promise.resolve(done(bytes)); }
+    return streamBytes(bytes, new DecompressionStream("deflate-raw")).then(done);
+  }
+  function sharePayload() {
+    var teams = result.teams.map(function (team, ti) {
+      var rot = result.rot[ti], lu = lineup(team, rot.order[rot.pos], ti), t = lu.tactic, S = STYLES[t.style];
+      var alt = t.alt && STYLES[t.alt] ? { n: STYLES[t.alt].name, i: STYLES[t.alt].icon, p: pick(STYLES[t.alt].plans, t.seed, 7) } : null;
+      return {
+        c: ti, f: lu.formation, n: team.length, st: t.style,
+        plan: pick(S.plans, t.seed), kp: t.key.name, kt: pick(S.keyTips, t.seed, 1),
+        wk: pick(WEAK_TIPS[t.weak], t.seed, 2), op: t.hasOpp ? pick(EXPLOIT_TIPS[t.oweak], t.seed, 3) : "",
+        ld: pick(S.lead, t.seed, 5).replace("מובילים: ", ""), tr: pick(S.trail, t.seed, 6).replace("מפגרים: ", ""),
+        alt: alt, gen: pick(GENERAL_TIPS, t.seed, 4),
+        gk: [lu.keeper.name, lu.gkPos[1], lu.gkPos[2]],
+        pl: lu.starters.map(function (st) { return [st.p.name, st.role, st.x, st.y, roleWhy(st.p, st.role).job]; }),
+        bn: lu.bench.map(function (q) { return [q.name, bestOutRole(q.fit)]; }),
+        ro: rot.order.map(function (pi) { return team[pi].name; }), rp: rot.pos,
+        ph: PHASE_TXT[t.style] || PHASE_TXT.direct
+      };
+    });
+    return { v: 1, t: teams };
+  }
+  function shareBase() {
+    try { if (window.self !== window.top) { return ""; } } catch (e) { return ""; }
+    if (!/^https?:/.test(location.protocol)) { return ""; }
+    return location.origin + location.pathname;
+  }
+  var shareToken = 0;
+  function refreshShareUrl() {
+    var base = shareBase(), my = ++shareToken;
+    shareUrl = "";
+    if (!base || !result || !result.teams) { updateShare(); return; }
+    packShare(sharePayload()).then(function (code) {
+      if (my !== shareToken) { return; }
+      shareUrl = base + "#s=" + code;
+      updateShare();
+    }, function () { console.log("share link unavailable"); });
+  }
+
+
+  // ---- read-only viewer, opened from a shared link: no ratings, no editing ----
+  function viewerTactic(d) {
+    var S = STYLES[d.st] || STYLES.possession;
+    var box = el("div", "tactic");
+    var hd = el("div", "thead");
+    var tt = el("div", "ttl");
+    tt.appendChild(el("small", "", "טקטיקה"));
+    tt.appendChild(el("b", "", S.name));
+    hd.appendChild(tt);
+    hd.appendChild(el("span", "tform", d.f));
+    box.appendChild(hd);
+    box.appendChild(el("p", "tplan", d.plan));
+    var ul = el("ul", "ttips");
+    function row(cls, tag, txt) {
+      if (!txt) { return; }
+      var li = el("li");
+      li.appendChild(el("span", "tg " + cls, tag));
+      li.appendChild(document.createTextNode(txt));
+      ul.appendChild(li);
+    }
+    row("key", "שחקן מפתח", d.kp + ": " + d.kt);
+    row("weak", "חולשה", d.wk);
+    row("opp", "אצלם", d.op);
+    row("gen", "בהובלה", d.ld);
+    row("gen", "בפיגור", d.tr);
+    if (d.alt) { row("gen", "תוכנית ב׳", d.alt.i + " " + d.alt.n + ": " + d.alt.p); }
+    row("gen", "טיפ", d.gen);
+    box.appendChild(ul);
+    return box;
+  }
+  function viewerPitch(d) {
+    var wrap = el("div", "pwrap");
+    var seg = el("div", "seg pseg");
+    var pitch = el("div", "pitch");
+    ["outer", "half", "circle", "spot", "box-t", "box-b"].forEach(function (c) { pitch.appendChild(el("div", "ln " + c)); });
+    var toks = [];
+    var kt = token("keeper", "GK", d.gk[0], d.gk[1], d.gk[2], 0);
+    pitch.appendChild(kt);
+    toks.push({ node: kt, role: "GK", x: d.gk[1], y: d.gk[2] });
+    d.pl.forEach(function (q, i) {
+      var tk = token("", ROLES[q[1]].code, q[0], q[2], q[3], (i + 1) * 0.06);
+      pitch.appendChild(tk);
+      toks.push({ node: tk, role: q[1], x: q[2], y: q[3] });
+    });
+    var cap = el("p", "pcap"), btns = {};
+    function setPhase(ph) {
+      toks.forEach(function (t) {
+        var np = phasePos(t.role, t.x, t.y, d.st, ph);
+        t.node.style.left = np[0] + "%"; t.node.style.top = np[1] + "%";
+      });
+      Object.keys(btns).forEach(function (k) { btns[k].setAttribute("aria-pressed", k === ph ? "true" : "false"); });
+      cap.textContent = ph === "att" ? "עם כדור: " + d.ph[0] : (ph === "def" ? "בלי כדור: " + d.ph[1] : "המערך ההתחלתי: " + d.f);
+    }
+    [["base", "מערך"], ["att", "עם כדור"], ["def", "בלי כדור"]].forEach(function (o) {
+      var b = el("button", "", o[1]); b.type = "button";
+      b.addEventListener("click", function () { setPhase(o[0]); });
+      btns[o[0]] = b; seg.appendChild(b);
+    });
+    wrap.appendChild(seg); wrap.appendChild(pitch); wrap.appendChild(cap);
+    setPhase("base");
+    return wrap;
+  }
+  function viewerTeam(d) {
+    var meta = TEAMS[d.c] || TEAMS[0];
+    var card = el("article", "sheet");
+    setBib(card, meta);
+    var head = el("div", "shead");
+    var left = el("div");
+    left.appendChild(el("h3", "", meta.name));
+    left.appendChild(el("div", "sub", "מערך " + d.f + " · " + d.n + " שחקנים"));
+    head.appendChild(left);
+    card.appendChild(head);
+    card.appendChild(viewerPitch(d));
+    card.appendChild(viewerTactic(d));
+    var gk = el("div", "gkbox");
+    var gh = el("div", "gkhead");
+    gh.appendChild(el("b", "", "סבב שוערים"));
+    gh.appendChild(el("span", "", "מתחלפים אחרי כל גול"));
+    gk.appendChild(gh);
+    var ol = el("ol", "gkorder");
+    d.ro.forEach(function (nm, n) {
+      var li = el("li", n === d.rp ? "cur" : (n < d.rp ? "done" : ""));
+      li.appendChild(el("em", "", String(n + 1)));
+      li.appendChild(document.createTextNode(nm));
+      ol.appendChild(li);
+    });
+    gk.appendChild(ol);
+    card.appendChild(gk);
+    var lu = el("ol", "lineup plain");
+    var kli = el("li");
+    kli.appendChild(el("span", "rolepill r-GK", "GK"));
+    kli.appendChild(el("span", "nm", d.gk[0]));
+    lu.appendChild(kli);
+    d.pl.forEach(function (q) {
+      var li = el("li");
+      li.appendChild(el("span", "rolepill r-" + q[1], ROLES[q[1]].code));
+      var box = el("div");
+      box.appendChild(el("div", "nm", q[0]));
+      box.appendChild(el("div", "rw-t", "← " + q[4]));
+      li.appendChild(box);
+      lu.appendChild(li);
+    });
+    card.appendChild(lu);
+    if (d.bn.length) {
+      var bench = el("div", "bench");
+      bench.appendChild(el("span", "lbl", "ספסל"));
+      d.bn.forEach(function (q) {
+        var it = el("span", "it");
+        it.appendChild(el("span", "rolepill r-" + q[1], ROLES[q[1]].code));
+        it.appendChild(document.createTextNode(q[0]));
+        bench.appendChild(it);
+      });
+      card.appendChild(bench);
+    }
+    card.appendChild(el("div", "sfoot"));
+    return card;
+  }
+  function showViewer(data) {
+    document.body.classList.add("viewer");
+    var host = $("viewer");
+    host.textContent = "";
+    host.hidden = false;
+    var top = el("div", "vtop");
+    top.appendChild(el("h1", "", "קפטן"));
+    top.appendChild(el("span", "", "ההרכבים להיום · תצוגה בלבד"));
+    host.appendChild(top);
+    var tabs = el("div", "vtabs"), cards = [];
+    data.t.forEach(function (d, i) {
+      var meta = TEAMS[d.c] || TEAMS[0];
+      var b = el("button", "pill", meta.name);
+      b.type = "button";
+      setBib(b, meta);
+      b.addEventListener("click", function () {
+        cards.forEach(function (c, j) { c.hidden = j !== i; });
+        Array.prototype.forEach.call(tabs.children, function (t, j) { t.setAttribute("aria-current", j === i ? "true" : "false"); });
+      });
+      b.setAttribute("aria-current", i === 0 ? "true" : "false");
+      tabs.appendChild(b);
+      var card = viewerTeam(d);
+      card.hidden = i !== 0;
+      cards.push(card);
+    });
+    host.appendChild(tabs);
+    cards.forEach(function (c) { host.appendChild(c); });
+  }
+  var sharedHash = location.hash.indexOf("#s=") === 0 ? location.hash.slice(3) : "";
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2000);
+  }
+  function copyResult() {
+    if (!result || !result.teams) { return; }
+    var text = buildText();
+    try {
+      navigator.clipboard.writeText(text).then(
+        function () { toast("ההרכבים הועתקו"); },
+        function () { toast("הדפדפן חסם את ההעתקה"); }
+      );
+    } catch (e) { toast("הדפדפן חסם את ההעתקה"); }
+  }
+
+  // ---- selectors ----
+  function buildSeg(id, opts, current, onPick) {
+    var seg = $(id);
+    seg.textContent = "";
+    opts.forEach(function (o) {
+      var b = el("button", "", o.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", o.value === current ? "true" : "false");
+      b.addEventListener("click", function () { onPick(o.value); });
+      seg.appendChild(b);
+    });
+  }
+  function buildSegs() {
+    buildSeg("seg-format", [{ value: 0, label: "אוטו" }, { value: 4, label: "4×4" }, { value: 5, label: "5×5" }, { value: 6, label: "6×6" }, { value: 7, label: "7×7" }, { value: 8, label: "8×8" }], formatPref,
+      function (v) { formatPref = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+    buildSeg("seg-teams", [{ value: 0, label: "אוטו" }, { value: 2, label: "2" }, { value: 3, label: "3" }, { value: 4, label: "4" }], teamPref,
+      function (v) { teamPref = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+    buildSeg("seg-odd", [{ value: "bench", label: "לספסל" }, { value: "all", label: "כולם משחקים" }], oddMode,
+      function (v) { oddMode = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+  }
+
+
+  // ---- extra tip pools, merged into the base pools (attr order: speed, defense, passing, shooting, dribble, stamina, strength, vision) ----
+  var MORE = {
+    strong: [
+      ["שלחו אותו על כדורי עומק מאחורי ההגנה", "שיחכה על הקו האחרון ויברח בזמן הנכון", "אחרי חטיפה, הכדור אליו מיד", "בקרנות נגדן, הוא ההתחלה של המתפרצת"],
+      ["תנו לו לסמן את הכי מסוכן אצלם", "הוא יכול להישאר אחרון ולסגור הכל", "חזרה מהירה לעמדה אחרי כל אובדן", "תנו לו את המשימה לבלום את הכדור הראשון"],
+      ["תנו לו לפתוח את המשחק מאחור", "כדור אליו, הוא כבר יידע למי להעביר", "מסירות קצרות דרכו שומרות על הקצב", "הוא הגשר בין ההגנה להתקפה"],
+      ["כל כדור חצי הזדמנות אליו, שיבעט", "תנו לו לבעוט מחוץ לרחבה בלי לחשוב", "מסירות החוצה אליו אחרי כל תקיעה", "הוא הסיום: כולם בונים בשבילו"],
+      ["תנו לו 1 על 1 באגף", "שיחזיק את הכדור כשהקבוצה צריכה לנשום", "הוא פותח הגנה סגורה בדריבל", "שחררו אותו לנסות, הוא כבר יצליח"],
+      ["הוא ירוץ כל המשחק, אל תחליפו אותו", "תנו לו לכסות שני תפקידים", "הוא ההמשך של ההתקפה וגם של ההגנה", "הוא מחזיק את הקצב גם בדקות האחרונות"],
+      ["כדורים גבוהים אליו, הוא ינצח אותם", "הוא יחזיק את הכדור עם הגב לשער", "הוא הולך בכל מאבק ויוצא ראשון", "שימו אותו מול החזק שלהם"],
+      ["הוא זה שרואה את המסירה לפני כולם", "תנו לו לכוון את הקבוצה בקול", "הוא יקרא את המהלך שלהם מוקדם", "הוא ימצא את הרווח, תנו לו מקום לחשוב"]
+    ],
+    cover: [
+      ["אל תשאירו אותו לבד מול מהיר", "שחקן אחר יישאר מאחוריו אם הוא עולה", "שימו אותו במקום שלא דורש ספרינט", "חבר צריך לכסות לו את הגב"],
+      ["אל תשאירו אותו אחרון", "תנו לו חבר לידו שיסגור", "שימו אותו קדימה, לא בהגנה", "שחקן אחר אחראי לחזור לעזור"],
+      ["תנו לו מסירות קצרות ופשוטות", "אל תבקשו ממנו מסירת קסם", "שיעביר לצד ולא יסתבך", "חבר קרוב אליו תמיד בהישג יד"],
+      ["אל תחכו ממנו לגמור את המהלך", "תנו לו להעביר ולא לבעוט", "מישהו אחר ייקח את הבעיטות החופשיות", "שיעזור בבנייה, לא בסיום"],
+      ["שיעביר מהר ולא יחזיק", "הוא לא יעביר אותם בכדרור, תנו לו קו מסירה", "אל תתנו לו כדור בלחץ", "הוא טוב יותר בלי כדור: תנו לו לרוץ"],
+      ["החליפו אותו באמצע משחק", "אל תשימו אותו בתפקיד שרץ המון", "שמרו אותו לדקות הקריטיות", "תנו לו הפסקה אחרי כל ספרינט ארוך"],
+      ["הוא ינצח בקרב אחד על אחד? לא, תפרשו עליו", "אל תשימו אותו מול חזק", "בקרבות פיזיים, חבר יעזור לו", "שיעדיף לחתוך מסירה ולא להיכנס בגוף"],
+      ["אמרו לו מה הולך לקרות לפני שזה קורה", "שישחק פשוט ובלי יצירתיות מיותרת", "חבר ידבר איתו כל הזמן", "תנו לו משימה אחת ברורה"]
+    ],
+    hit: [
+      ["הם איטיים: כדורי עומק עובדים מצוין", "תריצו אותם, הם לא יספיקו", "הכדור מאחוריהם הוא ההזדמנות", "התקפת נגד והם כבר בפיגור"],
+      ["ההגנה שלהם רופפת: תעלו מהר", "שחקן מהיר אחד ליד השער שלהם והם בצרות", "בעיטות מרחוק, אין מי שיחסום", "תלחצו אותם גבוה, הם יטעו"],
+      ["תלחצו עליהם על המסירה הראשונה", "הם יאבדו כדור בקלות, תהיו שם", "חטפו את הכדור אחרי המסירה", "אל תתנו להם זמן להעביר"],
+      ["הם לא מסוכנים בבעיטות: תפתחו את הרחבה", "אפשר לתת להם לבעוט, לא יפגעו", "תתמקדו בהתקפה שלכם", "אל תחששו מבעיטות מרחוק"],
+      ["תסתדרו בהגנה, הם לא יעברו אתכם בדריבל", "תעמדו ולא תיכנסו לתיקול מיותר", "הם יאבדו כדור כשיתעקשו לדרבל", "הם צפויים, תקראו את הצעד"],
+      ["הם ייגמרו באמצע: תעבירו מהר ותעייפו אותם", "תריצו אותם מצד לצד", "דקות 15 ואילך הם כבר איטיים", "משחק קצב גבוה ישבור אותם"],
+      ["אל תיכנסו איתם בגוף, תעקפו אותם", "משחק מהיר על הקרקע מנצח אותם", "הם ימעדו ברגע שמזיזים להם את הכדור", "אל תנסו לעצור אותם, תעקפו"],
+      ["הם לא קוראים משחק: משחק בלתי צפוי יתפוס אותם", "מסירה שנייה יותר מהירה מהם", "שנו כיוון פתאום, הם לא יגיבו", "מסירות סוטות מבלבלות אותם"]
+    ],
+    stop: [
+      ["אל תשאירו מקום מאחורי ההגנה", "קו הגנה נמוך מבטל את המהירות", "סמנו אותו צמוד מהרגע שהוא מקבל", "חטפו לפני שהוא מתחיל לרוץ"],
+      ["אל תתקפו עליו, הוא קשוח", "תשתמשו באגפים, הוא יסגור את המרכז", "תזיזו אותו מצד לצד", "העבירו מהר ולא יהיה לו זמן"],
+      ["קחו לו את הקבלה, אל תתנו לו להעביר", "שחקן אחד צמוד אליו בכל מצב", "חתכו את המסירה הראשונה שלו", "חסמו את הקו המרכזי"],
+      ["אל תתנו לו מקום לבעוט, סגרו קרוב", "שחקן אחד צמוד אליו ברחבה", "חסמו את זווית הבעיטה", "השוער צריך לדעת מי הוא"],
+      ["אל תיכנסו לתיקול, תישארו על הרגליים", "תתנו לו להגיע לצד ותגרמו לו לעבור לכיוון הפחות טוב", "שני שחקנים סוגרים אותו", "אל תקפצו לכדור"],
+      ["תריצו אותו, הוא ייגמר", "משחק מהיר בקצב יציב", "הוא לא יחזיק 40 דקות כאלה", "לחץ מתמשך והוא יטעה"],
+      ["אל תשחקו איתו בגוף", "כדור קצר ומהיר ולא יוכל לדחוף", "תעקפו אותו במקום להתמודד", "שניים עליו כשהוא עם גב אליכם"],
+      ["שנו כיוון בלי התראה", "אל תהיו צפויים כשהוא קרוב", "מסרו בלי להסתכל", "בלבלו אותו עם תנועה בלי כדור"]
+    ],
+    weakTips: [
+      ["ההגנה שלכם לא מהירה, אל תעלו מדי גבוה", "שחקן מהיר שלהם ירוץ עליכם: תכסו מאחור", "שמרו על קו גבוה רק אם מישהו מכסה", "מישהו אחד תמיד נשאר אחרון"],
+      ["ההגנה שלכם חלשה, שחקו כקבוצה ולא רק בהתקפה", "אחרי אובדן כדור כולם חוזרים", "אל תשאירו אותה מול מצב אחד על אחד", "תנו עזרה כפולה בהגנה"],
+      ["המסירות שלכם לא מדויקות, שחקו פשוט", "עדיף כדור ארוך קדימה מלעבור בלחץ", "מסירות קצרות ולא מסובכות", "בקשו כדור לרגליים ולא לחלל"],
+      ["אין לכם בעיטה, תתקרבו לשער", "רחבה = מקום הסיום, לא מחוץ לה", "העבירו עד המצב הכי נקי", "כל בעיטה צריכה להיות מוכנה היטב"],
+      ["אתם קצת חסרי דריבל, שחקו כדור אחד נגיעה", "העבירו לפני שמתקרבים", "מסירות מהירות במקום 1 על 1", "אל תתעקשו לעבור מגן"],
+      ["הסיבולת שלכם נמוכה, שמרו כוח לסוף", "החליפו מוקדם כדי שלא תיגמרו", "אל תלחצו גבוה כל הזמן", "משחק מדורג, לא ספרינט"],
+      ["אתם חלשים פיזית, הימנעו ממאבקים", "הכדור על הקרקע ולא באוויר", "אל תעמדו איתם גוף מול גוף", "מסרו מהר לפני שמגיעים אליכם"],
+      ["הראייה שלכם חלשה, תקשרו יותר", "דברו, זה מחליף ראייה", "קבעו מי אחראי על מי לפני המשחק", "תנו הוראות פשוטות ובקול"]
+    ],
+    exploitTips: [
+      ["תבקשו כדורי עומק מהירים, הם יסבלו", "בעיטה ארוכה ורצים אחריה", "החליפו אגפים במהירות", "התקפות נגד בשתי מסירות"],
+      ["בעיטות ממרחק, ההגנה שלהם תיגמר", "התקפה כפולה על קו אחד", "אל תפחדו להיכנס אליהם", "הם יפלו אם תלחצו אותם"],
+      ["לחץ גבוה שובר להם את המסירה", "הם יתקשו לצאת מהחצי שלהם", "חטפו כדור ומהר לשער", "תנו להם לטעות"],
+      ["הם לא יציבים בבעיטות, התקרבו וגמרו", "סגרו להם את הזווית, הם לא קטלניים", "אל תיבהלו מהחלוץ שלהם", "זה זמן לשחק בגבהים בהגנה"],
+      ["אל תפלו בדריבל שלהם, שמרו על עמדה", "שחקן אחד ממתין ואחד מכסה", "הם צפויים, תקראו אותם", "המתינו לטעות שלהם"],
+      ["הם ייגמרו בשנייה: שמרו כוח לסוף", "קצב גבוה בדקות הראשונות", "אחרי 20 דקות, נצלו את הרווחים", "החליפו כדי להיות טריים"],
+      ["גם בגוף הם חלשים, תתקפו אותם", "כדורים ארוכים שמנצחים אותם", "אל תפחדו להיכנס חזק", "הכדור ישאר אצלכם"],
+      ["הם לא קוראים משחק, שנו קצב", "מסירה מפתיעה והם בורחים", "משחק מהיר על הקרקע", "שנו שורות בלי להתריע"]
+    ],
+    general: [
+      "משחק של 7 דקות ראשונות קובע את הקצב, תתחילו חזק",
+      "מי שמדבר במגרש משחק טוב יותר",
+      "אל תתעצבנו אחרי טעות, הכדור כבר שם",
+      "תחליפו כל כמה דקות, אל תחכו שהכוח ייגמר",
+      "ההגנה מתחילה מהחלוץ: הוא הראשון שלוחץ",
+      "שמרו על מרחקים, לא כולם על הכדור",
+      "כדור אחרון תמיד לשחקן הכי פנוי",
+      "חמש דקות לפני הסוף: שומרים או הולכים על הכל, מחליטים ביחד",
+      "זוכרים לזוז בלי כדור, זה מה שפותח מקום",
+      "כדור ארוך כשהמגרש רטוב, קצר כשהוא יבש",
+      "אל תשחקו נמוך מדי, תתקדמו בזמן",
+      "הראשון שמקבל כדור מהשוער, פונה לצד הפנוי",
+      "מבעיטה חופשית, חבר עומד על הקו ומשבש",
+      "סמנו חלוץ אחד שנשאר גבוה לכל מתפרצת",
+      "החלפת שוער בכל גול, הקפידו שהוא יודע שהוא הבא",
+      "אל תתנו לשחקן הטוב שלהם להרגיש בבית, החליפו מי שמסמן אותו",
+      "אחרי טעות של חבר, מחמאה ולא צעקה",
+      "בקרנות, אחד נשאר אחורה תמיד",
+      "מי שאין לו כדור, ממקם את עצמו בין הכדור לשער",
+      "ניצחון הוא של כולם, גם הפסד"
+    ],
+    roles: {
+      GK: ["תדבר כל הזמן, אתה העיניים של ההגנה", "יוצא מהר לכדור ארוך ולא מחכה", "אחרי הצלה, מסירה מהירה ובטוחה", "עמוד קצת קדימה מהקו כדי לכסות לוב"],
+      DEF: ["אל תצאו כולם לכדור, אחד נשאר", "קראו את הכדור לפני שהוא מגיע", "אל תקפצו לתיקול, חכו לטעות", "שמרו על קו אחד, כולם יחד"],
+      MID: ["תמיד הציעו קו מסירה, אל תעמדו מאחורי", "מסירה אחת קדימה, אחת לצדדים", "אחרי איבוד כדור, לחצו מיד", "אתם המנוע: הרצים בין ההגנה להתקפה"],
+      WNG: ["קחו את הקו עד הסוף ואז הוציאו כדור", "חזרו אחורה כשהאגף הנגדי עולה", "חתכו פנימה כשהמגן שלהם יוצא החוצה", "תדברו עם המגן, מי עולה ומי נשאר"],
+      ST: ["תעמדו על קו ההגנה, לא עמוק מדי", "תנועה בלי כדור שוברת סימון", "גם כשאין לכם כדור, לחצו על הבלם", "הבעיטה הראשונה מהר, בלי להמתין"]
+    },
+    combos: [
+      ["speed7dribble7", "מהיר ועם כדרור: מקום טבעי באגף, תנו לו 1 על 1"],
+      ["def7speed7", "מגן מהיר: יכול לכסות גם אחרי טעות של חבר"],
+      ["def7pass7", "בלם שיודע להעביר: תנו לו לפתוח את המשחק מאחור"],
+      ["shoot7stamLow", "בועט טוב אבל נגמר לו האוויר: חילוף באמצע"],
+      ["playmaker", "מוח של קבוצה: תנו לו כדור ושחררו אותו לנהל"],
+      ["shoot6str7", "חלוץ חזק: כדורים גבוהים ואחורה אליו"],
+      ["stam8speedLow", "מנוע שלא מפסיק אבל לא מהיר: תנו לו קישור"],
+      ["complete", "שחקן שלם בלי חולשה: אפשר לשים אותו בכל עמדה"],
+      ["slowDef", "בלם איטי: אל תעלו אותו, שישאר אחורה"],
+      ["forwardOnly", "בועט טוב וחלש בהגנה: קדימה ולא חוזר"],
+      ["dribbleNoPass", "מחזיק כדור יותר מדי: תזכירו לו להעביר"],
+      ["blindRunner", "רץ מהר בלי לראות: הוראות קצרות בקול"]
+    ]
+  };
+  function mergePool(base, extra) { extra.forEach(function (arr, i) { arr.forEach(function (t) { base[i].push(t); }); }); }
+  mergePool(STRONG_USE, MORE.strong);
+  mergePool(WEAK_COVER, MORE.cover);
+  mergePool(HIT_TIPS, MORE.hit);
+  mergePool(STOP_TIPS, MORE.stop);
+  mergePool(WEAK_TIPS, MORE.weakTips);
+  mergePool(EXPLOIT_TIPS, MORE.exploitTips);
+  MORE.general.forEach(function (t) { GENERAL_TIPS.push(t); });
+  function comboTips(a) {
+    var sp = a[0], df = a[1], ps = a[2], sh = a[3], dr = a[4], st = a[5], sr = a[6], vi = a[7], on = {}, i, mn = 10;
+    for (i = 0; i < a.length; i++) { if (a[i] < mn) { mn = a[i]; } }
+    on.speed7dribble7 = sp >= 7 && dr >= 7;
+    on.def7speed7 = df >= 7 && sp >= 7;
+    on.def7pass7 = df >= 7 && ps >= 7;
+    on.shoot7stamLow = sh >= 7 && st <= 4;
+    on.playmaker = ps >= 7 && vi >= 7;
+    on.shoot6str7 = sh >= 6 && sr >= 7;
+    on.stam8speedLow = st >= 8 && sp <= 4;
+    on.complete = mn >= 6;
+    on.slowDef = sp <= 3.5 && df >= 7;
+    on.forwardOnly = sh >= 7 && df <= 3.5;
+    on.dribbleNoPass = dr >= 7 && ps <= 4;
+    on.blindRunner = sp >= 7 && vi <= 4;
+    var out = [];
+    MORE.combos.forEach(function (c) { if (on[c[0]]) { out.push(c[1]); } });
+    return out;
+  }
+
+  // ---- wiring ----
+  // ---- swipe (or arrows) inside the edit sheet: jump to the next / previous player, saving the current one ----
+  var swDirty = false;
+  function updateNav() {
+    var nav = $("pnav");
+    if (editingId === null) { nav.hidden = true; return; }
+    var list = sortedPlayers(), idx = -1;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === editingId) { idx = i; } }
+    nav.hidden = list.length < 2 || idx < 0;
+    $("pn-pos").textContent = (idx + 1) + " / " + list.length + " · אפשר גם להחליק";
+  }
+  function navEdit(dir, noAnim) {
+    if (editingId === null) { return; }
+    var list = sortedPlayers();
+    if (list.length < 2) { return; }
+    var name = $("pname").value.replace(/^\s+|\s+$/g, "");
+    if (!name) { $("err").textContent = "חסר שם לשחקן."; return; }
+    var a = readSliders(), idx = -1, i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].id === editingId) { idx = i; list[i].name = name; list[i].a = a; }
+    }
+    if (idx < 0) { return; }
+    swDirty = true;
+    save();
+    var target = list[(idx + dir + list.length) % list.length];
+    var keepFocus = lastFocus;
+    openSheet(target);
+    lastFocus = keepFocus;
+    var panel = $("sheet").querySelector(".panel");
+    panel.scrollTop = 0;
+    if (noAnim) { return; }
+    panel.classList.remove("sw-next", "sw-prev");
+    void panel.offsetWidth;
+    panel.classList.add(dir > 0 ? "sw-next" : "sw-prev");
+    setTimeout(function () { panel.classList.remove("sw-next", "sw-prev"); }, 300);
+  }
+  $("pn-next").addEventListener("click", function () { swGo(1); });
+  $("pn-prev").addEventListener("click", function () { swGo(-1); });
+  // drag-follow swipe: only the player content moves (frame and buttons stay), slides out, then the next player slides in
+  var swBusy = false;
+  function swSet(v, ms, ease, op) {
+    var body = $("swbody");
+    body.style.transition = ms ? "transform " + ms + "ms " + (ease || "ease-out") + ", opacity " + ms + "ms linear" : "none";
+    body.style.transform = v === 0 ? "" : "translateX(" + v + "px)";
+    body.style.opacity = op === undefined ? "" : String(op);
+  }
+  function swGo(dir, fromX) {
+    if (swBusy || editingId === null) { return; }
+    var w = $("sheet").querySelector(".panel").offsetWidth || 400;
+    swBusy = true;
+    swSet(-dir * w * 0.6, 150, "cubic-bezier(0.4, 0, 1, 1)", 0);
+    setTimeout(function () {
+      navEdit(dir, true);
+      swSet(dir * w * 0.45, 0, "", 0);
+      void $("swbody").offsetWidth;
+      swSet(0, 230, "cubic-bezier(0.2, 0.8, 0.2, 1)", 1);
+      setTimeout(function () { swSet(0, 0); swBusy = false; }, 250);
+    }, 155);
+  }
+  (function () {
+    var panel = $("sheet").querySelector(".panel"), x0 = 0, y0 = 0, t0 = 0, ok = false, lock = "", dx = 0;
+    panel.addEventListener("touchstart", function (e) {
+      if (swBusy) { ok = false; return; }
+      var t = e.touches[0];
+      x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); lock = ""; dx = 0;
+      ok = e.touches.length === 1 && editingId !== null && !e.target.closest("input, textarea, button, output, select, label, svg");
+    }, { passive: true });
+    panel.addEventListener("touchmove", function (e) {
+      if (!ok) { return; }
+      var t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
+      if (!lock) {
+        if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.2) { lock = "x"; }
+        else if (Math.abs(my) > 10) { lock = "y"; ok = false; return; }
+        else { return; }
+      }
+      dx = mx;
+      swSet(dx * 0.9, 0, "", clampN(1 - Math.abs(dx) / 500, 0.4, 1));
+    }, { passive: true });
+    panel.addEventListener("touchend", function () {
+      if (!ok || lock !== "x") { ok = false; return; }
+      ok = false;
+      var w = panel.offsetWidth || 400, fast = Date.now() - t0 < 280 && Math.abs(dx) > 50;
+      if (Math.abs(dx) > w * 0.22 || fast) { swGo(dx < 0 ? 1 : -1); }
+      else { swSet(0, 200, "cubic-bezier(0.2, 0.8, 0.2, 1)", 1); setTimeout(function () { swSet(0, 0); }, 220); }
+    }, { passive: true });
+    panel.addEventListener("touchcancel", function () { if (lock === "x") { swSet(0, 200, "ease-out", 1); } ok = false; }, { passive: true });
+  })();
+  buildSort();
+  $("sort-key").addEventListener("change", function () { sortKey = $("sort-key").value; sortDesc = true; saveSort(); refreshSortDir(); renderRoster(); });
+  $("sort-dir").addEventListener("click", function () { sortDesc = !sortDesc; saveSort(); refreshSortDir(); renderRoster(); });
+  $("add").addEventListener("click", function () { openSheet(null); });
+  $("split").addEventListener("click", splitWithFlair);
+  $("save").addEventListener("click", savePlayer);
+  $("delete").addEventListener("click", deleteEditing);
+  $("cancel").addEventListener("click", closeSheet);
+  $("close").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", function (e) { if (e.target === $("sheet")) { closeSheet(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("sheet").hidden) { closeSheet(); } });
+  // Enter on a phone keyboard just closes it; on a computer it saves
+  $("pname").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") { return; }
+    e.preventDefault();
+    if (isTouch()) { $("pname").blur(); } else { savePlayer(); }
+  });
+  // close the phone keyboard once the user scrolls or touches anything else, so it doesn't pop back up
+  document.addEventListener("touchmove", function () { if (document.activeElement === $("pname")) { $("pname").blur(); } }, { passive: true });
+  document.addEventListener("pointerdown", function (e) { if (e.target !== $("pname") && document.activeElement === $("pname")) { $("pname").blur(); } });
+  $("all-on").addEventListener("click", function () { players.forEach(function (p) { p.on = true; }); save(); renderRoster(); renderPlan(); });
+  $("all-off").addEventListener("click", function () { players.forEach(function (p) { p.on = false; }); save(); renderRoster(); renderPlan(); });
+  $("cmp-from-edit").addEventListener("click", openCmpFrom);
+  $("cmp-close").addEventListener("click", closeCmp);
+  $("cmp-cancel").addEventListener("click", closeCmp);
+  $("cmp-save").addEventListener("click", saveCmp);
+  $("cmp").addEventListener("click", function (e) { if (e.target === $("cmp")) { closeCmp(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("cmp").hidden) { closeCmp(); } });
+  $("pi-close").addEventListener("click", closeInfo);
+  $("pinfo").addEventListener("click", function (e) { if (e.target === $("pinfo")) { closeInfo(); } });
+  $("pi-edit").addEventListener("click", function () { var pl = infoFor; closeInfo(); if (pl) { openSheet(pl); } });
+  $("pi-cmp").addEventListener("click", function () { if (infoFor) { openCmpFor(infoFor, infoFor.a, infoFor.name); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pinfo").hidden) { closeInfo(); } });
+  $("pick-del").addEventListener("click", function () { setDelMode(!delMode); });
+  $("del-cancel").addEventListener("click", function () { setDelMode(false); });
+  $("del-go").addEventListener("click", deletePicked);
+  $("clear-all").addEventListener("click", function () {
+    var b = $("clear-all");
+    if (b.getAttribute("data-sure") === "1") {
+      players = []; changed();
+      b.textContent = "נקה סגל"; b.setAttribute("data-sure", "0");
+    } else {
+      b.textContent = "בטוח? לחץ שוב";
+      b.setAttribute("data-sure", "1");
+      setTimeout(function () { b.textContent = "נקה סגל"; b.setAttribute("data-sure", "0"); }, 3000);
+    }
+  });
+
+  if (sharedHash) {
+    unpackShare(sharedHash).then(function (d) {
+      if (!d || !d.t || !d.t.length) { throw new Error("bad share"); }
+      showViewer(d);
+    }).catch(function () { console.log("share link unreadable"); });
+  } else {
+    load();
+    buildSliders();
+    var restored = loadResult();
+    buildSegs();
+    renderRoster();
+    renderPlan();
+    renderResult();
+    cloudInit();
+    if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function () { console.log("service worker unavailable"); }); }
+  }
+</script>
+</body>
+</html>
