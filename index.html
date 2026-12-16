@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="קפטן">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="קפטן"><meta property="og:description" content="ההרכבים, הטקטיקה והטיפים להיום"><meta property="og:image" content="https://haridotest.github.io/captain/icon-512.png"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
@@ -497,6 +498,16 @@
   #viewer .sheet { max-width: 560px; margin: 0 auto 24px; }
   .lineup.plain li { grid-template-columns: 46px minmax(0, 1fr); }
   .lineup.plain .rw-t { font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+  .iopanel { padding-bottom: 18px; }
+  .iohint { margin: 4px 2px 10px; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+  #io-text { width: 100%; min-height: 150px; max-height: 40vh; resize: vertical; border-radius: 12px; border: 1px solid var(--hair); background: var(--paper); color: inherit; padding: 10px; font: 0.74rem/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  .ioerr { margin: 6px 2px 0; min-height: 1.2em; font-size: 0.84rem; color: #d33; font-weight: 600; }
+  .ioerr.ok { color: var(--accent); }
+  .iorow[hidden] { display: none; }
+  .iorow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .iorow button { min-height: 48px; border-radius: 14px; flex: 1; }
+  .iorow .primary { flex: 2; }
+  .iorow button[hidden] { display: none; }
   .pipanel { --pc: var(--accent); }
   .pihead { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .pihead h3 { margin: 0; }
@@ -597,6 +608,8 @@
       <button type="button" class="chipbtn nodel" id="all-on">כולם מגיעים</button>
       <button type="button" class="chipbtn nodel" id="all-off">אף אחד</button>
       <button type="button" class="chipbtn ghost danger" id="pick-del">🗑 מחק שחקנים</button>
+      <button type="button" class="chipbtn ghost nodel" id="io-export">ייצוא סגל</button>
+      <button type="button" class="chipbtn ghost nodel" id="io-import">ייבוא סגל</button>
       <button type="button" class="chipbtn ghost danger nodel" id="clear-all">נקה סגל</button>
     </div>
     <div class="sortbar" id="sortbar">
@@ -672,6 +685,27 @@
       <button type="button" class="primary" id="save">הוסף לסגל</button>
       <button type="button" class="cancel" id="cancel">ביטול</button>
       <button type="button" class="ghost danger" id="delete" hidden>🗑 מחק</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="iosheet" hidden>
+  <div class="panel iopanel" role="dialog" aria-modal="true" aria-labelledby="io-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="phead">
+      <h3 id="io-title"></h3>
+      <button type="button" class="close" id="io-close" aria-label="סגור">✕</button>
+    </div>
+    <p class="iohint" id="io-hint"></p>
+    <textarea id="io-text" dir="ltr" spellcheck="false" aria-label="נתוני השחקנים"></textarea>
+    <p class="ioerr" id="io-err" role="alert"></p>
+    <div class="iorow" id="io-exp-row">
+      <button type="button" class="primary" id="io-copy">העתק</button>
+      <button type="button" class="cancel" id="io-download">הורד קובץ</button>
+    </div>
+    <div class="iorow" id="io-imp-row">
+      <button type="button" class="primary" id="io-merge">הוסף ועדכן</button>
+      <button type="button" class="cancel danger" id="io-replace">החלף הכל</button>
+      <button type="button" class="cancel" id="io-paste">הדבק</button>
     </div>
   </div>
 </div>
@@ -3073,23 +3107,22 @@
 
   var shareUrl = "";
   function buildText() {
-    var DOTS = ["🟠", "🔵", "🟡", "🟣"];
-    var out = ["⚽ הרכבים להיום", ""];
+    var out = ["*הרכבים להיום*", ""];
     result.teams.forEach(function (team, ti) {
       var rot = result.rot[ti];
       var lu = lineup(team, rot.order[rot.pos], ti);
-      out.push(DOTS[ti] + " *" + TEAMS[ti].name + "* · " + lu.formation);
-      out.push(STYLES[lu.tactic.style].icon + " טקטיקה: " + STYLES[lu.tactic.style].name);
-      out.push("🧤 שוער: " + lu.keeper.name);
+      out.push("*" + TEAMS[ti].name + "* · מערך " + lu.formation);
+      out.push("טקטיקה: " + STYLES[lu.tactic.style].name);
+      out.push("שוער: " + lu.keeper.name);
       lu.starters.forEach(function (st) {
         var rw = roleWhy(st.p, st.role);
         out.push(ROLES[st.role].label + ": " + st.p.name + " ← " + rw.job);
       });
-      if (lu.bench.length) { out.push("🪑 ספסל: " + lu.bench.map(function (q) { return q.name; }).join(", ")); }
-      out.push("🔁 סבב שוערים: " + rot.order.map(function (pi) { return team[pi].name; }).join(" ← "));
+      if (lu.bench.length) { out.push("ספסל: " + lu.bench.map(function (q) { return q.name; }).join(", ")); }
+      out.push("סבב שוערים: " + rot.order.map(function (pi) { return team[pi].name; }).join(" ← "));
       out.push("");
     });
-    if (shareUrl) { out.push("👀 המערך המלא, הטקטיקה והטיפים:"); out.push(shareUrl); }
+    if (shareUrl) { out.push("המערך המלא, הטקטיקה והטיפים:"); out.push(shareUrl); }
     return out.join("\n");
   }
 
@@ -3481,6 +3514,105 @@
   }
 
   // ---- wiring ----
+  // ---- roster export / import: copy the roster out of one app and paste it into the other ----
+  function ioOpen(mode) {
+    $("io-err").textContent = ""; $("io-err").className = "ioerr";
+    $("io-exp-row").hidden = mode !== "export";
+    $("io-imp-row").hidden = mode !== "import";
+    if (mode === "export") {
+      $("io-title").textContent = "ייצוא סגל";
+      $("io-hint").textContent = "זה כל הסגל עם הסטטים. לוחצים העתק, ובאפליקציה השנייה: ייבוא סגל ← הדבק.";
+      $("io-text").value = JSON.stringify({ app: "captain", v: 1, players: players.map(function (q) { return { name: q.name, a: q.a, on: !!q.on }; }) });
+      $("io-text").readOnly = true;
+    } else {
+      $("io-title").textContent = "ייבוא סגל";
+      $("io-hint").textContent = "מדביקים את הטקסט שהועתק. הוסף ועדכן: שחקן עם אותו שם מתעדכן. החלף הכל: מוחק את הסגל שיש עכשיו.";
+      $("io-text").value = "";
+      $("io-text").readOnly = false;
+    }
+    $("iosheet").hidden = false;
+    document.body.classList.add("locked");
+  }
+  function ioClose() {
+    $("iosheet").hidden = true;
+    if ($("sheet").hidden && $("cmp").hidden && $("pinfo").hidden) { document.body.classList.remove("locked"); }
+  }
+  function ioParse(txt) {
+    var d;
+    try { d = JSON.parse(txt); } catch (e) { return { err: "הטקסט לא תקין, ודא שהעתקת את כולו." }; }
+    var arr = d && d.players ? d.players : null;
+    if (!arr) { return { err: "לא נמצאו שחקנים בטקסט." }; }
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var q = arr[i];
+      if (!q || typeof q.name !== "string" || !q.name.replace(/\s/g, "") || !q.a || q.a.length !== ATTRS.length) { continue; }
+      var a = [];
+      for (var j = 0; j < ATTRS.length; j++) {
+        var v = parseFloat(q.a[j]);
+        if (isNaN(v)) { v = 5; }
+        a.push(Math.round(clampN(v, 1, 10) * 10) / 10);
+      }
+      out.push({ name: q.name.replace(/^\s+|\s+$/g, "").slice(0, 30), a: a, on: q.on !== false });
+    }
+    if (!out.length) { return { err: "לא נמצא אף שחקן תקין." }; }
+    return { list: out };
+  }
+  function ioApply(replace) {
+    var r = ioParse($("io-text").value);
+    if (r.err) { $("io-err").className = "ioerr"; $("io-err").textContent = r.err; return; }
+    var added = 0, updated = 0;
+    if (replace) { players = []; nextId = 1; }
+    r.list.forEach(function (n) {
+      var ex = null;
+      players.forEach(function (q) { if (q.name === n.name) { ex = q; } });
+      if (ex) { ex.a = n.a; ex.on = n.on; updated++; }
+      else { players.push({ id: nextId++, name: n.name, a: n.a, on: n.on }); added++; }
+    });
+    changed();
+    $("io-err").className = "ioerr ok";
+    $("io-err").textContent = replace ? "הסגל הוחלף: " + added + " שחקנים." : "נוספו " + added + ", עודכנו " + updated + ".";
+    setTimeout(ioClose, 900);
+  }
+  $("io-export").addEventListener("click", function () { ioOpen("export"); });
+  $("io-import").addEventListener("click", function () { ioOpen("import"); });
+  $("io-close").addEventListener("click", ioClose);
+  $("iosheet").addEventListener("click", function (e) { if (e.target === $("iosheet")) { ioClose(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("iosheet").hidden) { ioClose(); } });
+  $("io-merge").addEventListener("click", function () { ioApply(false); });
+  $("io-replace").addEventListener("click", function () {
+    var b = $("io-replace");
+    if (b.getAttribute("data-sure") !== "1") {
+      b.setAttribute("data-sure", "1"); b.textContent = "בטוח? לחץ שוב";
+      setTimeout(function () { b.setAttribute("data-sure", "0"); b.textContent = "החלף הכל"; }, 3000);
+      return;
+    }
+    b.setAttribute("data-sure", "0"); b.textContent = "החלף הכל";
+    ioApply(true);
+  });
+  $("io-paste").addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) { $("io-text").value = t; $("io-err").textContent = ""; }, function () { $("io-err").className = "ioerr"; $("io-err").textContent = "הדפדפן לא נתן לקרוא, הדבק ידנית בתיבה."; });
+    } else { $("io-err").className = "ioerr"; $("io-err").textContent = "הדבק ידנית בתיבה."; }
+  });
+  try { if (window.self !== window.top) { $("io-download").hidden = true; } } catch (e2) { $("io-download").hidden = true; } // downloads are blocked inside the Claude viewer
+  $("io-download").addEventListener("click", function () {
+    try {
+      var url = URL.createObjectURL(new Blob([$("io-text").value], { type: "application/json" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = "captain-players.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    } catch (e) { $("io-err").className = "ioerr"; $("io-err").textContent = "ההורדה נחסמה, השתמש בהעתק."; }
+  });
+  $("io-copy").addEventListener("click", function () {
+    var ta = $("io-text");
+    function done(ok) { $("io-err").className = ok ? "ioerr ok" : "ioerr"; $("io-err").textContent = ok ? "הועתק. עכשיו ייבוא סגל באפליקציה השנייה." : "ההעתקה נחסמה, סמן את הטקסט והעתק ידנית."; }
+    ta.focus(); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    if (!ok && navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { done(false); }); return; }
+    done(ok);
+  });
   // ---- swipe (or arrows) inside the edit sheet: jump to the next / previous player, saving the current one ----
   var swDirty = false;
   function updateNav() {
