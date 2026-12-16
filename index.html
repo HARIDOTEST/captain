@@ -3863,7 +3863,18 @@
   function isGuest() {
     if (window.self !== window.top) { return false; }
     if (rosterHash) { return false; }
-    try { return !localStorage.getItem("football-split-v1") && !localStorage.getItem("football-split-admin"); } catch (e5) { return false; }
+    try {
+      if (localStorage.getItem("football-split-admin")) { return false; }
+      var raw = localStorage.getItem("football-split-v1");
+      if (!raw) { return true; }
+      var saved = JSON.parse(raw).players || [];
+      var onlySample = saved.every(function (q) {
+        return SAMPLE.some(function (z) { return z[0] === q.name && JSON.stringify(z[1]) === JSON.stringify(q.a); });
+      });
+      if (onlySample) { return true; }
+      localStorage.setItem("football-split-admin", "1");
+      return false;
+    } catch (e5) { return false; }
   }
   function showWelcome() {
     document.body.classList.add("viewer");
