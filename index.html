@@ -1645,7 +1645,7 @@
     var subs = Math.max(0, big - onPitch);
     p.appendChild(document.createTextNode(n + " שחקנים ← "));
     p.appendChild(el("b", "", k + " קבוצות של " + sizeTxt));
-    if (uneven && oddMode === "all" && subs === 0) { p.appendChild(document.createTextNode(" · כולם משחקים, " + big + " נגד " + small + " · הקבוצה הקטנה מקבלת שחקנים חזקים יותר")); return; }
+    if (uneven && oddMode === "all" && subs === 0) { p.appendChild(document.createTextNode(" · כולם משחקים, " + big + " נגד " + small + " · הקבוצה הגדולה היא החלשה והשחקן העודף הוא החלש ביותר")); return; }
     p.appendChild(document.createTextNode(subs > 0 ? " · " + format + " על המגרש, עד " + subs + " בספסל" : " · כולם על המגרש"));
   }
 
@@ -2360,6 +2360,36 @@
     return { order: shuffle(order), pos: 0, goals: 0 };
   }
 
+  // uneven headcount, everyone plays: the weakest players stay out of the balancing, the rest split evenly,
+  // then each extra joins the weaker team (the one that needs a boost), preferring the team whose gaps he fills
+  function solveOdd(list, k) {
+    var extra = list.length % k;
+    var sorted = list.slice().sort(function (x, y) { return x.ov - y.ov; });
+    var extras = sorted.slice(0, extra);
+    var core = sorted.slice(extra);
+    var teams = solve(core, k);
+    extras.sort(function (x, y) { return y.ov - x.ov; });
+    var gotExtra = {};
+    extras.forEach(function (ex) {
+      var cands = [], minAvg = 99;
+      teams.forEach(function (tm, ti) {
+        if (gotExtra[ti]) { return; }
+        var st = teamStats(tm);
+        cands.push({ ti: ti, avg: st.avg, attrs: st.attrs });
+        if (st.avg < minAvg) { minAvg = st.avg; }
+      });
+      var near = cands.filter(function (c) { return c.avg <= minAvg + 0.15; });
+      var best = near[0], bestScore = -1;
+      near.forEach(function (c) {
+        var sc = 0;
+        for (var i = 0; i < ATTRS.length; i++) { sc += Math.max(0, ex.a[i] - c.attrs[i]); }
+        if (sc > bestScore) { bestScore = sc; best = c; }
+      });
+      teams[best.ti].push(ex);
+      gotExtra[best.ti] = true;
+    });
+    return teams;
+  }
   function doSplit() {
     var list = [];
     players.forEach(function (p) {
@@ -2369,8 +2399,9 @@
     if (list.length < k * 2) {
       result = { error: "צריך לפחות " + (k * 2) + " שחקנים מסומנים בשביל " + k + " קבוצות. מסומנים כרגע " + list.length + "." };
     } else {
-      var teams = solve(list, k);
       var allPlay = oddMode === "all" && list.length % k !== 0;
+      var teams;
+      if (allPlay) { teams = solveOdd(list, k); } else { teams = solve(list, k); }
       result = { teams: teams, fmt: pl.f, all: allPlay, rot: teams.map(newRotation) };
     }
     renderResult();
