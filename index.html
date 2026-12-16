@@ -3338,6 +3338,7 @@
     cards.forEach(function (c) { host.appendChild(c); });
   }
   var sharedHash = location.hash.indexOf("#s=") === 0 ? location.hash.slice(3) : "";
+  var rosterHash = location.hash.indexOf("#r=") === 0 ? location.hash.slice(3) : "";
   var toastTimer = null;
   function toast(msg) {
     var t = $("toast");
@@ -3762,6 +3763,16 @@
     renderResult();
     cloudInit();
     if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function () { console.log("service worker unavailable"); }); }
+    if (rosterHash) {
+      unpackShare(rosterHash).then(function (d) {
+        if (!d || !d.players || !d.players.length) { throw new Error("bad roster link"); }
+        ioOpen("import");
+        $("io-text").value = JSON.stringify(d);
+        $("io-err").className = "ioerr ok";
+        $("io-err").textContent = "הגיע סגל עם " + d.players.length + " שחקנים. לוחצים החלף הכל כדי לטעון אותו.";
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e3) { console.log("history unavailable"); }
+      }).catch(function () { console.log("roster link unreadable"); });
+    }
   }
 </script>
 </body>
