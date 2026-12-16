@@ -2245,6 +2245,63 @@
   }
 
   // ---- roles: after the split, for whoever is not in goal right now ----
+  // ---- phases computed from the players' own stats (not from the formation or the style) ----
+  function phaseCalc(starters, keeper, gkPos) {
+    var info = starters.map(function (st) {
+      var a = st.p.a;
+      var A = (a[3] * 1.2 + a[4] + a[0] + a[2] * 0.8) / 4;
+      var D = (a[1] * 1.3 + a[6] + a[5] * 0.7 + a[7] * 0.5) / 3.5;
+      return { st: st, att: nv(A), def: nv(D), sp: nv(a[0]) };
+    });
+    var back = info.filter(function (q) { return q.st.role === "DEF" || q.st.role === "MID"; });
+    var oD = 0.5;
+    if (back.length) { oD = back.reduce(function (t, q) { return t + q.def; }, 0) / back.length; }
+    var tA = info.length ? info.reduce(function (t, q) { return t + q.att; }, 0) / info.length : 0.5;
+    var tD = info.length ? info.reduce(function (t, q) { return t + q.def; }, 0) / info.length : 0.5;
+    var weakBack = null;
+    info.forEach(function (q) { if (q.st.role === "DEF" && (!weakBack || q.att < weakBack.att)) { weakBack = q; } });
+    var out = info.map(function (q) {
+      var r = q.st.role, x = q.st.x, y = q.st.y, up, down, wa, wd;
+      var rUp = { DEF: 8, MID: 10, WNG: 10, ST: 3 }[r];
+      up = rUp * (0.55 + 0.95 * q.att) * (0.85 + 0.3 * tA);
+      if (q === weakBack && info.filter(function (z) { return z.st.role === "DEF"; }).length > 1) { up *= 0.45; }
+      if (r === "ST" || r === "WNG") {
+        var m = clampN(1.25 - 0.55 * q.att + 0.25 * q.def - 0.5 * (oD - 0.5), 0.45, 1.6);
+        down = (r === "ST" ? 34 : 22) * m;
+      } else {
+        down = { DEF: 6, MID: 12 }[r] * (0.7 + 0.6 * q.def) * (1.1 - 0.25 * (tD - 0.5));
+      }
+      wa = { DEF: 1.05, MID: 1.05, WNG: 1.1, ST: 1.0 }[r] * (0.95 + 0.15 * q.sp);
+      wd = { DEF: 0.9, MID: 0.86, WNG: 0.82, ST: 0.9 }[r] - 0.06 * (q.def - 0.5);
+      q.down = down;
+      return {
+        a: [Math.round(clampN(50 + (x - 50) * wa, 8, 92) * 10) / 10, Math.round(clampN(y - up, 10, 80) * 10) / 10],
+        d: [Math.round(clampN(50 + (x - 50) * wd, 8, 92) * 10) / 10, Math.round(clampN(y + down, 12, 80) * 10) / 10]
+      };
+    });
+    var gp = nv(keeper.a[2]);
+    var gk = {
+      a: [gkPos[1], Math.round(clampN(gkPos[2] - 3 - 6 * gp, 70, 90) * 10) / 10],
+      d: [gkPos[1], gkPos[2]]
+    };
+    // captions built from who is actually good at what
+    var lead = null, stayer = null, deepest = null;
+    info.forEach(function (q) {
+      if (q.st.role !== "DEF" && (!lead || q.att > lead.att)) { lead = q; }
+      if ((q.st.role === "ST" || q.st.role === "WNG") && (!stayer || q.down < stayer.down)) { stayer = q; }
+      if (q.st.role !== "ST" && (!deepest || q.def > deepest.def)) { deepest = q; }
+    });
+    var ta = [], td = [];
+    if (lead) { ta.push(lead.st.p.name + " מוביל את ההתקפה" + (lead.att > 0.7 ? " ועולה גבוה" : "")); }
+    if (gp > 0.6) { ta.push(keeper.name + " עולה לעזור בבנייה"); }
+    if (weakBack && info.filter(function (z) { return z.st.role === "DEF"; }).length > 1) { ta.push(weakBack.st.p.name + " נשאר אחורה לכסות"); }
+    if (!ta.length) { ta.push("הקבוצה עולה ביחד"); }
+    if (stayer && stayer.down < (stayer.st.role === "ST" ? 26 : 17)) { td.push(stayer.st.p.name + " נשאר גבוה להתפרצות"); }
+    else if (stayer) { td.push("גם " + stayer.st.p.name + " חוזר לעזור"); }
+    if (deepest) { td.push(deepest.st.p.name + " סוגר את האזור שלפני השער"); }
+    if (tD < 0.4) { td.push("ההגנה חלשה אז כולם נשארים קרובים"); }
+    return { st: out, gk: gk, txt: [ta.join(", "), td.join(", ")] };
+  }
   function lineup(team, keeperIdx, ti) {
     var cap = result.all ? result.fmt + 1 : result.fmt;
     var o = Math.max(2, Math.min(team.length, cap, 8)) - 1;
@@ -2290,7 +2347,8 @@
     var bench = [];
     for (var b = 0; b < team.length; b++) { if (!taken[b]) { bench.push(team[b]); } }
     bench.sort(function (x, y) { return y.ov - x.ov; });
-    return { formation: tpl.name, tactic: tac, keeper: team[keeperIdx], gkPos: tpl.slots[0], starters: starters, bench: bench };
+    var phs = phaseCalc(starters, team[keeperIdx], tpl.slots[0]);
+    return { formation: tpl.name, tactic: tac, keeper: team[keeperIdx], gkPos: tpl.slots[0], starters: starters, bench: bench, phs: phs };
   }
   function newRotation(team) {
     var order = [];
@@ -2408,12 +2466,12 @@
     var ktok = token("keeper", "GK", lu.keeper.name, lu.gkPos[1], lu.gkPos[2], 0);
     tapPlayer(ktok, lu.keeper, ti, "GK", lu.gkPos, ti);
     pitch.appendChild(ktok);
-    toks.push({ node: ktok, role: "GK", x: lu.gkPos[1], y: lu.gkPos[2] });
+    toks.push({ node: ktok, role: "GK", x: lu.gkPos[1], y: lu.gkPos[2], ph: lu.phs.gk });
     lu.starters.forEach(function (st, i) {
       var tk = token("", ROLES[st.role].code, st.p.name, st.x, st.y, (i + 1) * 0.06);
       tapPlayer(tk, st.p, ti, st.role, [st.x, st.y], ti);
       pitch.appendChild(tk);
-      toks.push({ node: tk, role: st.role, x: st.x, y: st.y });
+      toks.push({ node: tk, role: st.role, x: st.x, y: st.y, ph: lu.phs.st[i] });
     });
     pitch.setAttribute("aria-label", "מערך " + lu.formation + " של " + meta.name + ", בשער " + lu.keeper.name);
     var cap = el("p", "pcap");
@@ -2421,12 +2479,12 @@
     function setPhase(ph) {
       phaseSel[ti] = ph;
       toks.forEach(function (t) {
-        var np = phasePos(t.role, t.x, t.y, style, ph);
+        var np = ph === "base" ? [t.x, t.y] : t.ph[ph === "att" ? "a" : "d"];
         t.node.style.left = np[0] + "%";
         t.node.style.top = np[1] + "%";
       });
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute("aria-pressed", k === ph ? "true" : "false"); });
-      var tx = PHASE_TXT[style] || PHASE_TXT.direct;
+      var tx = lu.phs.txt;
       cap.textContent = ph === "att" ? "עם כדור: " + tx[0] : (ph === "def" ? "בלי כדור: " + tx[1] : "המערך ההתחלתי: " + lu.formation);
       pitch.classList.toggle("shifting", ph !== "base");
     }
@@ -3175,11 +3233,11 @@
         wk: pick(WEAK_TIPS[t.weak], t.seed, 2), op: t.hasOpp ? pick(EXPLOIT_TIPS[t.oweak], t.seed, 3) : "",
         ld: pick(S.lead, t.seed, 5).replace("מובילים: ", ""), tr: pick(S.trail, t.seed, 6).replace("מפגרים: ", ""),
         alt: alt, gen: pick(GENERAL_TIPS, t.seed, 4),
-        gk: [lu.keeper.name, lu.gkPos[1], lu.gkPos[2]],
-        pl: lu.starters.map(function (st) { return [st.p.name, st.role, st.x, st.y, roleWhy(st.p, st.role).job]; }),
+        gk: [lu.keeper.name, lu.gkPos[1], lu.gkPos[2]].concat(lu.phs.gk.a, lu.phs.gk.d),
+        pl: lu.starters.map(function (st, si) { return [st.p.name, st.role, st.x, st.y, roleWhy(st.p, st.role).job].concat(lu.phs.st[si].a, lu.phs.st[si].d); }),
         bn: lu.bench.map(function (q) { return [q.name, bestOutRole(q.fit)]; }),
         ro: rot.order.map(function (pi) { return team[pi].name; }), rp: rot.pos,
-        ph: PHASE_TXT[t.style] || PHASE_TXT.direct
+        ph: lu.phs.txt
       };
     });
     return { v: 1, t: teams };
@@ -3240,16 +3298,16 @@
     var toks = [];
     var kt = token("keeper", "GK", d.gk[0], d.gk[1], d.gk[2], 0);
     pitch.appendChild(kt);
-    toks.push({ node: kt, role: "GK", x: d.gk[1], y: d.gk[2] });
+    toks.push({ node: kt, role: "GK", x: d.gk[1], y: d.gk[2], ph: d.gk.length >= 7 ? { a: [d.gk[3], d.gk[4]], d: [d.gk[5], d.gk[6]] } : null });
     d.pl.forEach(function (q, i) {
       var tk = token("", ROLES[q[1]].code, q[0], q[2], q[3], (i + 1) * 0.06);
       pitch.appendChild(tk);
-      toks.push({ node: tk, role: q[1], x: q[2], y: q[3] });
+      toks.push({ node: tk, role: q[1], x: q[2], y: q[3], ph: q.length >= 9 ? { a: [q[5], q[6]], d: [q[7], q[8]] } : null });
     });
     var cap = el("p", "pcap"), btns = {};
     function setPhase(ph) {
       toks.forEach(function (t) {
-        var np = phasePos(t.role, t.x, t.y, d.st, ph);
+        var np = (ph !== "base" && t.ph) ? t.ph[ph === "att" ? "a" : "d"] : phasePos(t.role, t.x, t.y, d.st, ph);
         t.node.style.left = np[0] + "%"; t.node.style.top = np[1] + "%";
       });
       Object.keys(btns).forEach(function (k) { btns[k].setAttribute("aria-pressed", k === ph ? "true" : "false"); });
