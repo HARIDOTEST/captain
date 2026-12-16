@@ -3561,8 +3561,17 @@
   function ioApply(replace) {
     var r = ioParse($("io-text").value);
     if (r.err) { $("io-err").className = "ioerr"; $("io-err").textContent = r.err; return; }
-    var added = 0, updated = 0;
+    var added = 0, updated = 0, dropped = 0;
     if (replace) { players = []; nextId = 1; }
+    else {
+      // players still identical to the built-in sample are not real: drop them instead of mixing them with the new roster
+      players = players.filter(function (q) {
+        for (var i = 0; i < SAMPLE.length; i++) {
+          if (SAMPLE[i][0] === q.name && SAMPLE[i][1].join(",") === q.a.join(",")) { dropped++; return false; }
+        }
+        return true;
+      });
+    }
     r.list.forEach(function (n) {
       var ex = null;
       players.forEach(function (q) { if (q.name === n.name) { ex = q; } });
@@ -3571,7 +3580,7 @@
     });
     changed();
     $("io-err").className = "ioerr ok";
-    $("io-err").textContent = replace ? "הסגל הוחלף: " + added + " שחקנים." : "נוספו " + added + ", עודכנו " + updated + ".";
+    $("io-err").textContent = replace ? "הסגל הוחלף: " + added + " שחקנים." : "נוספו " + added + ", עודכנו " + updated + (dropped ? ", הוסרו " + dropped + " שחקני דוגמה." : ".");
     setTimeout(ioClose, 900);
   }
   $("io-export").addEventListener("click", function () { ioOpen("export"); });
