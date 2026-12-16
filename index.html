@@ -3924,6 +3924,7 @@
     renderResult();
     cloudInit();
     if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function () { console.log("service worker unavailable"); }); }
+    try { if (window.self === window.top) { var bd = el("span", "adminbadge", "מנהל"); document.querySelector(".brand").appendChild(bd); } } catch (e10) { console.log("no badge"); }
     if (rosterHash) {
       unpackShare(rosterHash).then(function (d) {
         if (!d || !d.players || !d.players.length) { throw new Error("bad roster link"); }
