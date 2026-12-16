@@ -3111,6 +3111,7 @@
 
   var shareUrl = "";
   function buildText() {
+    if (shareUrl) { return "*קפטן* - ההרכבים להיום\n" + shareUrl; }
     var out = ["*הרכבים להיום*", ""];
     result.teams.forEach(function (team, ti) {
       var rot = result.rot[ti];
