@@ -3874,7 +3874,15 @@
     unpackShare(sharedHash).then(function (d) {
       if (!d || !d.t || !d.t.length) { throw new Error("bad share"); }
       showViewer(d);
-    }).catch(function () { console.log("share link unreadable"); });
+    }).catch(function () {
+      console.log("share link unreadable");
+      document.body.classList.add("viewer");
+      var h = $("viewer"); h.hidden = false; h.textContent = "";
+      var bx = el("div", "vwelcome");
+      bx.appendChild(el("h2", "", "הקישור לא נפתח"));
+      bx.appendChild(el("p", "", "כנראה הקישור נחתך בדרך או שהדפדפן ישן מדי. בקש מהמנהל לשלוח שוב, ופתח אותו בכרום או בספארי ולא מתוך וואטסאפ."));
+      h.appendChild(bx);
+    });
   } else if (isGuest()) {
     showWelcome();
   } else {
