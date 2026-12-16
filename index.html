@@ -498,6 +498,10 @@
   #viewer .vnames { font-size:13px; line-height:1.7; opacity:.85; margin:10px 0; }
   #viewer .vpick { width:100%; margin-top:6px; background: var(--hi); color: var(--hi-ink); border-color: var(--hi); padding: 12px; font-size: 1rem; }
   #viewer .vback { display:block; margin:0 auto 12px; }
+  .adminbadge { display:inline-block; margin-inline-start:8px; padding:1px 8px; border-radius:99px; font-size:0.7rem; font-weight:700; background: var(--hi); color: var(--hi-ink); vertical-align: middle; }
+  #viewer .vcode { display:flex; gap:8px; justify-content:center; margin-top:32px; }
+  #viewer .vcode input { width:140px; padding:8px 10px; border-radius:10px; border:1px solid var(--line, #ccc); text-align:center; font:inherit; }
+  #viewer .vadmin { margin-top:0; }
   #viewer .vwelcome { max-width: 420px; margin: 40px auto; text-align: center; padding: 0 20px; }
   #viewer .vwelcome h2 { margin: 0 0 12px; }
   #viewer .vwelcome p { line-height: 1.7; }
@@ -3843,9 +3847,22 @@
     }
   });
 
+  var ADMIN_HASH = "c69a6b38a213c693b749533c91c3a4878f8abb235a4534ad0d2374a671beed58";
+  function checkAdmin(code) {
+    try {
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(code).trim().toLowerCase())).then(function (buf) {
+        var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+        if (hex === ADMIN_HASH) {
+          try { localStorage.setItem("football-split-admin", "1"); } catch (e7) { console.log("storage unavailable"); }
+          return true;
+        }
+        return false;
+      });
+    } catch (e8) { return Promise.resolve(false); }
+  }
   function isGuest() {
     if (window.self !== window.top) { return false; }
-    if (rosterHash || location.hash === "#admin") { return false; }
+    if (rosterHash) { return false; }
     try { return !localStorage.getItem("football-split-v1") && !localStorage.getItem("football-split-admin"); } catch (e5) { return false; }
   }
   function showWelcome() {
@@ -3861,13 +3878,20 @@
     box.appendChild(el("h2", "", "ההרכבים מגיעים בקישור"));
     box.appendChild(el("p", "", "המנהל שולח את ההרכבים בוואטסאפ. פותחים את הקישור משם, בוחרים את הקבוצה שלכם ורואים את המערך והטקטיקה."));
     box.appendChild(el("p", "vsmall", "אין פה מה להגדיר ואין צורך להתקין."));
-    var adm = el("button", "ghost vadmin", "אני המנהל");
+    var row = el("div", "vcode");
+    var inp = el("input"); inp.type = "password"; inp.placeholder = "קוד מנהל"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "קוד מנהל");
+    var adm = el("button", "ghost vadmin", "כניסה");
     adm.type = "button";
-    adm.addEventListener("click", function () {
-      try { localStorage.setItem("football-split-admin", "1"); } catch (e6) { console.log("storage unavailable"); }
-      location.reload();
-    });
-    box.appendChild(adm);
+    var msg = el("p", "vsmall", "");
+    function tryCode() {
+      checkAdmin(inp.value).then(function (ok) {
+        if (ok) { location.reload(); } else { msg.textContent = "הקוד לא נכון"; }
+      });
+    }
+    adm.addEventListener("click", tryCode);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { tryCode(); } });
+    row.appendChild(inp); row.appendChild(adm);
+    box.appendChild(row); box.appendChild(msg);
     host.appendChild(box);
   }
   if (sharedHash) {
@@ -3883,10 +3907,14 @@
       bx.appendChild(el("p", "", "כנראה הקישור נחתך בדרך או שהדפדפן ישן מדי. בקש מהמנהל לשלוח שוב, ופתח אותו בכרום או בספארי ולא מתוך וואטסאפ."));
       h.appendChild(bx);
     });
+  } else if (location.hash.indexOf("#admin=") === 0) {
+    var ac = decodeURIComponent(location.hash.slice(7));
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e9) { console.log("history unavailable"); }
+    checkAdmin(ac).then(function () { location.reload(); });
   } else if (isGuest()) {
     showWelcome();
   } else {
-    if (rosterHash || location.hash === "#admin") { try { localStorage.setItem("football-split-admin", "1"); } catch (e4) { console.log("storage unavailable"); } }
+    if (rosterHash) { try { localStorage.setItem("football-split-admin", "1"); } catch (e4) { console.log("storage unavailable"); } }
     load();
     buildSliders();
     var restored = loadResult();
