@@ -494,6 +494,10 @@
   .vtabs { display: flex; gap: 8px; margin-bottom: 12px; }
   .vtabs .pill { flex: 1; border-radius: 999px; min-height: 40px; padding: 4px 14px; font-weight: 700; border: 2px solid var(--bib); background: var(--field); color: var(--ink); }
   .vtabs .pill[aria-current="true"] { background: var(--bib); color: var(--bib-ink); }
+  #viewer .vhint { text-align:center; color:var(--muted,#9aa); font-size:14px; margin:4px 12px 14px; }
+  #viewer .vnames { font-size:13px; line-height:1.7; opacity:.85; margin:10px 0; }
+  #viewer .vpick { width:100%; margin-top:6px; background: var(--hi); color: var(--hi-ink); border-color: var(--hi); padding: 12px; font-size: 1rem; }
+  #viewer .vback { display:block; margin:0 auto 12px; }
   #viewer .sheet[hidden] { display: none; }
   #viewer .sheet { max-width: 560px; margin: 0 auto 24px; }
   .lineup.plain li { grid-template-columns: 46px minmax(0, 1fr); }
@@ -3318,24 +3322,42 @@
     top.appendChild(el("h1", "", "קפטן"));
     top.appendChild(el("span", "", "ההרכבים להיום · תצוגה בלבד"));
     host.appendChild(top);
-    var tabs = el("div", "vtabs"), cards = [];
-    data.t.forEach(function (d, i) {
-      var meta = TEAMS[d.c] || TEAMS[0];
-      var b = el("button", "pill", meta.name);
-      b.type = "button";
-      setBib(b, meta);
-      b.addEventListener("click", function () {
-        cards.forEach(function (c, j) { c.hidden = j !== i; });
-        Array.prototype.forEach.call(tabs.children, function (t, j) { t.setAttribute("aria-current", j === i ? "true" : "false"); });
+    var body = el("div", "vbody");
+    host.appendChild(body);
+    function pickView() {
+      body.textContent = "";
+      var hint = el("div", "vhint", "אלה שתי הקבוצות. לחץ על הקבוצה שלך כדי לראות את הטקטיקה והתפקידים שלה.");
+      body.appendChild(hint);
+      data.t.forEach(function (d, i) {
+        var meta = TEAMS[d.c] || TEAMS[0];
+        var card = el("article", "sheet");
+        setBib(card, meta);
+        var head = el("div", "shead");
+        var left = el("div");
+        left.appendChild(el("h3", "", meta.name));
+        left.appendChild(el("div", "sub", "מערך " + d.f + " · " + d.n + " שחקנים"));
+        head.appendChild(left);
+        card.appendChild(head);
+        card.appendChild(viewerPitch(d));
+        var names = [d.gk[0]];
+        d.pl.forEach(function (q) { names.push(q[0]); });
+        card.appendChild(el("div", "vnames", names.join(" · ")));
+        var go = el("button", "vpick", "אני ב" + meta.name);
+        go.type = "button";
+        go.addEventListener("click", function () { teamView(i); window.scrollTo(0, 0); });
+        card.appendChild(go);
+        body.appendChild(card);
       });
-      b.setAttribute("aria-current", i === 0 ? "true" : "false");
-      tabs.appendChild(b);
-      var card = viewerTeam(d);
-      card.hidden = i !== 0;
-      cards.push(card);
-    });
-    host.appendChild(tabs);
-    cards.forEach(function (c) { host.appendChild(c); });
+    }
+    function teamView(i) {
+      body.textContent = "";
+      var back = el("button", "vback", "החלף קבוצה");
+      back.type = "button";
+      back.addEventListener("click", function () { pickView(); window.scrollTo(0, 0); });
+      body.appendChild(back);
+      body.appendChild(viewerTeam(data.t[i]));
+    }
+    if (data.t.length === 1) { teamView(0); } else { pickView(); }
   }
   var sharedHash = location.hash.indexOf("#s=") === 0 ? location.hash.slice(3) : "";
   var rosterHash = location.hash.indexOf("#r=") === 0 ? location.hash.slice(3) : "";
