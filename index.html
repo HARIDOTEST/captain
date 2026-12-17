@@ -3252,24 +3252,127 @@
     if (typeof CompressionStream === "undefined") { return Promise.resolve("r" + b64enc(raw)); }
     return streamBytes(raw, new CompressionStream("deflate-raw")).then(function (z) { return "z" + b64enc(z); });
   }
+  // small inflate for browsers without DecompressionStream
+  var LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  var LEXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  var DEXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var CLORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  function huff(lens) {
+    var count = [], symbol = [], offs = [], i;
+    for (i = 0; i < 16; i++) { count.push(0); }
+    for (i = 0; i < lens.length; i++) { count[lens[i]]++; }
+    count[0] = 0;
+    offs.push(0); offs.push(0);
+    for (i = 1; i < 15; i++) { offs.push(offs[i] + count[i]); }
+    for (i = 0; i < lens.length; i++) { if (lens[i]) { symbol[offs[lens[i]]++] = i; } }
+    return { count: count, symbol: symbol };
+  }
+  function inflateRaw(src) {
+    var pos = 0, buf = 0, cnt = 0, out = [];
+    function bits(n) {
+      while (cnt < n) { if (pos >= src.length) { throw new Error("eof"); } buf |= src[pos++] << cnt; cnt += 8; }
+      var v = buf & ((1 << n) - 1);
+      buf >>>= n; cnt -= n;
+      return v;
+    }
+    function decode(h) {
+      var code = 0, first = 0, index = 0;
+      for (var len = 1; len < 16; len++) {
+        code |= bits(1);
+        var c = h.count[len];
+        if (code - c < first) { return h.symbol[index + (code - first)]; }
+        index += c; first += c; first <<= 1; code <<= 1;
+      }
+      throw new Error("bad code");
+    }
+    function codes(lh, dh) {
+      for (;;) {
+        var sym = decode(lh);
+        if (sym < 256) { out.push(sym); }
+        else if (sym === 256) { return; }
+        else {
+          sym -= 257;
+          var len = LBASE[sym] + bits(LEXT[sym]);
+          var ds = decode(dh), dist = DBASE[ds] + bits(DEXT[ds]);
+          if (dist > out.length) { throw new Error("bad dist"); }
+          for (var k = 0; k < len; k++) { out.push(out[out.length - dist]); }
+        }
+      }
+    }
+    var last, i;
+    do {
+      last = bits(1);
+      var type = bits(2);
+      if (type === 0) {
+        buf = 0; cnt = 0;
+        var ln = src[pos] | (src[pos + 1] << 8);
+        pos += 4;
+        for (i = 0; i < ln; i++) { out.push(src[pos++]); }
+      } else if (type === 1) {
+        var fl = [];
+        for (i = 0; i < 288; i++) { fl.push(i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8); }
+        var fd = [];
+        for (i = 0; i < 30; i++) { fd.push(5); }
+        codes(huff(fl), huff(fd));
+      } else if (type === 2) {
+        var nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4, lens = [];
+        for (i = 0; i < 19; i++) { lens[i] = 0; }
+        for (i = 0; i < ncode; i++) { lens[CLORD[i]] = bits(3); }
+        var ch = huff(lens), idx = 0, all = [];
+        while (idx < nlen + ndist) {
+          var s = decode(ch);
+          if (s < 16) { all[idx++] = s; }
+          else {
+            var prev = 0, rep;
+            if (s === 16) { prev = all[idx - 1]; rep = 3 + bits(2); }
+            else if (s === 17) { rep = 3 + bits(3); }
+            else { rep = 11 + bits(7); }
+            while (rep--) { all[idx++] = prev; }
+          }
+        }
+        codes(huff(all.slice(0, nlen)), huff(all.slice(nlen, nlen + ndist)));
+      } else { throw new Error("bad block"); }
+    } while (!last);
+    return new Uint8Array(out);
+  }
   function unpackShare(str) {
     var kind = str.charAt(0), bytes = b64dec(str.slice(1));
     var done = function (raw) { return JSON.parse(new TextDecoder().decode(raw)); };
     if (kind === "r") { return Promise.resolve(done(bytes)); }
+    if (typeof DecompressionStream === "undefined") {
+      try { return Promise.resolve(done(inflateRaw(bytes))); } catch (e) { return Promise.reject(e); }
+    }
     return streamBytes(bytes, new DecompressionStream("deflate-raw")).then(done);
+  }
+  function roleKey(pl, role) {
+    var keys = Object.keys(ROLE_WHY[role]).map(Number);
+    keys.sort(function (x, y) { return pl.a[y] - pl.a[x]; });
+    return keys[0];
+  }
+  function roleJob(name, role, k) { return pick(ROLE_WHY[role][k], seedOf(name)); }
+  // old links carry the finished sentences; new ones carry only a seed and the viewer rebuilds them from its own pools
+  function expandTeam(d) {
+    if (d.plan !== undefined) { return d; }
+    var S = STYLES[d.st] || STYLES.possession, sd = d.sd || 0;
+    d.plan = pick(S.plans, sd); d.kt = pick(S.keyTips, sd, 1);
+    d.wk = pick(WEAK_TIPS[d.wi], sd, 2);
+    d.op = d.oi >= 0 ? pick(EXPLOIT_TIPS[d.oi], sd, 3) : "";
+    d.ld = pick(S.lead, sd, 5).replace("מובילים: ", ""); d.tr = pick(S.trail, sd, 6).replace("מפגרים: ", "");
+    d.alt = d.al && STYLES[d.al] ? { n: STYLES[d.al].name, i: STYLES[d.al].icon, p: pick(STYLES[d.al].plans, sd, 7) } : null;
+    d.gen = pick(GENERAL_TIPS, sd, 4);
+    return d;
   }
   function sharePayload() {
     var teams = result.teams.map(function (team, ti) {
       var rot = result.rot[ti], lu = lineup(team, rot.order[rot.pos], ti), t = lu.tactic, S = STYLES[t.style];
-      var alt = t.alt && STYLES[t.alt] ? { n: STYLES[t.alt].name, i: STYLES[t.alt].icon, p: pick(STYLES[t.alt].plans, t.seed, 7) } : null;
+      function rd(v) { return Math.round(v); }
+      function rp(arr) { return arr.map(rd); }
       return {
         c: ti, f: lu.formation, n: team.length, st: t.style,
-        plan: pick(S.plans, t.seed), kp: t.key.name, kt: pick(S.keyTips, t.seed, 1),
-        wk: pick(WEAK_TIPS[t.weak], t.seed, 2), op: t.hasOpp ? pick(EXPLOIT_TIPS[t.oweak], t.seed, 3) : "",
-        ld: pick(S.lead, t.seed, 5).replace("מובילים: ", ""), tr: pick(S.trail, t.seed, 6).replace("מפגרים: ", ""),
-        alt: alt, gen: pick(GENERAL_TIPS, t.seed, 4),
-        gk: [lu.keeper.name, lu.gkPos[1], lu.gkPos[2]].concat(lu.phs.gk.a, lu.phs.gk.d),
-        pl: lu.starters.map(function (st, si) { return [st.p.name, st.role, st.x, st.y, roleWhy(st.p, st.role).job].concat(lu.phs.st[si].a, lu.phs.st[si].d); }),
+        sd: t.seed, wi: t.weak, oi: t.hasOpp ? t.oweak : -1, al: t.alt && STYLES[t.alt] ? t.alt : "", kp: t.key.name,
+        gk: [lu.keeper.name, rd(lu.gkPos[1]), rd(lu.gkPos[2])].concat(rp(lu.phs.gk.a), rp(lu.phs.gk.d)),
+        pl: lu.starters.map(function (st, si) { return [st.p.name, st.role, rd(st.x), rd(st.y), roleKey(st.p, st.role)].concat(rp(lu.phs.st[si].a), rp(lu.phs.st[si].d)); }),
         bn: lu.bench.map(function (q) { return [q.name, bestOutRole(q.fit)]; }),
         ro: rot.order.map(function (pi) { return team[pi].name; }), rp: rot.pos,
         ph: lu.phs.txt
@@ -3358,6 +3461,7 @@
     return wrap;
   }
   function viewerTeam(d) {
+    expandTeam(d);
     var meta = TEAMS[d.c] || TEAMS[0];
     var card = el("article", "sheet");
     setBib(card, meta);
@@ -3393,7 +3497,7 @@
       li.appendChild(el("span", "rolepill r-" + q[1], ROLES[q[1]].code));
       var box = el("div");
       box.appendChild(el("div", "nm", q[0]));
-      box.appendChild(el("div", "rw-t", "← " + q[4]));
+      box.appendChild(el("div", "rw-t", "← " + (typeof q[4] === "number" ? roleJob(q[0], q[1], q[4]) : q[4])));
       li.appendChild(box);
       lu.appendChild(li);
     });
