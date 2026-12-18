@@ -469,7 +469,7 @@
   .pihm { margin-top: 14px; }
   .pihm .rl { font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
   .pitch.mini { margin: 0 auto; width: min(100%, 280px); }
-  .pitch .heat { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(2.5px); mix-blend-mode: normal; pointer-events: none; }
+  .pitch .heat { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(1.6px); mix-blend-mode: normal; pointer-events: none; }
   .hmnotes { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
   .hmnotes li { padding: 5px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--hair); }
   .hmnotes li:first-child { font-weight: 700; }
@@ -1345,23 +1345,70 @@
     else if (st <= 4) { notes.push("יישאר קרוב לעמדה שלו (סיבולת " + fmtV(st) + ")"); }
     return { blobs: blobs, notes: notes, x: bx, y: by, role: r };
   }
+  // heat map: a smooth density field (sum of soft gaussians) painted with a cold-to-hot colour ramp, like the stats apps
+  var HEAT_STOPS = [
+    [0.04, 25, 70, 170, 0.0], [0.18, 35, 110, 205, 0.42], [0.38, 35, 185, 150, 0.62],
+    [0.58, 175, 222, 55, 0.78], [0.78, 255, 165, 35, 0.88], [1.0, 235, 45, 35, 0.95]
+  ];
+  function heatColor(v) {
+    var s = HEAT_STOPS;
+    if (v <= s[0][0]) { return [s[0][1], s[0][2], s[0][3], 0]; }
+    for (var i = 1; i < s.length; i++) {
+      if (v <= s[i][0]) {
+        var t = (v - s[i - 1][0]) / (s[i][0] - s[i - 1][0]);
+        return [s[i - 1][1] + (s[i][1] - s[i - 1][1]) * t, s[i - 1][2] + (s[i][2] - s[i - 1][2]) * t,
+          s[i - 1][3] + (s[i][3] - s[i - 1][3]) * t, s[i - 1][4] + (s[i][4] - s[i - 1][4]) * t];
+      }
+    }
+    return [s[s.length - 1][1], s[s.length - 1][2], s[s.length - 1][3], s[s.length - 1][4]];
+  }
+  function heatCanvas(m, name) {
+    var W = 120, H = 144, cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    cv.className = "heat";
+    cv.setAttribute("aria-hidden", "true");
+    var ctx = cv.getContext("2d");
+    if (!ctx) { return cv; }
+    // organic shape: every blob becomes a few offset sub-blobs, placed by a seed taken from the player's name
+    var seed = seedOf(name || "x") + 11, parts = [];
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    m.blobs.forEach(function (b) {
+      var sx = Math.max(3, b.rx / 1.55), sy = Math.max(3, (b.ry * 1.2) / 1.55);
+      parts.push({ x: b.x, y: b.y * 1.2, sx: sx * 0.8, sy: sy * 0.8, w: b.w * 0.5 });
+      for (var k = 0; k < 5; k++) {
+        parts.push({ x: b.x + (rnd() - 0.5) * b.rx * 1.1, y: b.y * 1.2 + (rnd() - 0.5) * b.ry * 1.3, sx: sx * (0.6 + rnd() * 0.4), sy: sy * (0.6 + rnd() * 0.4), w: b.w * 0.16 });
+      }
+    });
+    var field = new Float32Array(W * H), mx = 0, px, py, i, p;
+    for (py = 0; py < H; py++) {
+      for (px = 0; px < W; px++) {
+        var X = px * 100 / (W - 1), Y = py * 120 / (H - 1), v = 0;
+        for (i = 0; i < parts.length; i++) {
+          p = parts[i];
+          var dx = (X - p.x) / p.sx, dy = (Y - p.y) / p.sy, e = dx * dx + dy * dy;
+          if (e < 18) { v += p.w * Math.exp(-0.5 * e); }
+        }
+        field[py * W + px] = v;
+        if (v > mx) { mx = v; }
+      }
+    }
+    var img = ctx.createImageData(W, H), d = img.data, dark = 0.3;
+    for (i = 0; i < field.length; i++) {
+      var n = mx > 0 ? Math.pow(field[i] / mx, 0.85) : 0;
+      var c = heatColor(n), a = c[3], A = a + dark * (1 - a);
+      d[i * 4] = (c[0] * a + 6 * dark * (1 - a)) / A;
+      d[i * 4 + 1] = (c[1] * a + 18 * dark * (1 - a)) / A;
+      d[i * 4 + 2] = (c[2] * a + 12 * dark * (1 - a)) / A;
+      d[i * 4 + 3] = A * 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
   function drawHeat(tp, role, pos) {
     var m = heatModel(tp, role, pos);
     var pitch = el("div", "pitch mini");
     ["outer", "half", "circle", "spot", "box-t", "box-b"].forEach(function (c) { pitch.appendChild(el("div", "ln " + c)); });
-    var svg = sv("svg", { "class": "heat", viewBox: "0 0 100 120", preserveAspectRatio: "none", "aria-hidden": "true" });
-    var defs = sv("defs", {});
-    var g = sv("radialGradient", { id: "hg" });
-    g.appendChild(sv("stop", { offset: "0%", "stop-color": "#ff2d1a", "stop-opacity": "0.95" }));
-    g.appendChild(sv("stop", { offset: "45%", "stop-color": "#ff9a1f", "stop-opacity": "0.6" }));
-    g.appendChild(sv("stop", { offset: "100%", "stop-color": "#ffe14a", "stop-opacity": "0" }));
-    defs.appendChild(g);
-    svg.appendChild(defs);
-    m.blobs.forEach(function (b) {
-      svg.appendChild(sv("ellipse", { cx: b.x, cy: b.y * 1.2, rx: b.rx, ry: b.ry * 1.2, fill: "url(#hg)", opacity: clampN(Math.sqrt(b.w) * 0.95, 0.2, 1) }));
-    });
-    svg.appendChild(sv("circle", { cx: m.x, cy: m.y * 1.2, r: 2.2, fill: "#fff", stroke: "#121815", "stroke-width": 0.8 }));
-    pitch.appendChild(svg);
+    pitch.appendChild(heatCanvas(m, tp.name));
     return { pitch: pitch, notes: m.notes, role: m.role };
   }
 
@@ -1967,6 +2014,63 @@
   FORMS[5].buildup = [2, 2, 1];
   FORMS[6].buildup = [3, 2, 1];
   FORMS[7].buildup = [3, 3, 1];
+
+  // ---- six more play styles ----
+  STYLES.star = { name: "סביב הכוכב", icon: "⭐", w: [.1, 0, .1, .3, .3, 0, 0, .2], key: 4, plans: [
+    "בונים את כל ההתקפה סביב השחקן הכי טוב: כל מסירה מחפשת אותו, והשאר מפנים לו מקום.",
+    "נותנים לכוכב את הכדור בשטח, והשאר רצים סביבו ומושכים הגנה.",
+    "מי שהכי מסוכן מקבל חופש, ושניים אחריו מכסים אותו כשהכדור אבד.",
+    "הכוכב מחליט: או שהוא עובר, או שהוא משחרר לרץ שמאחוריו."
+  ], keyTips: ["כל כדור בסוף מגיע אליו", "תנו לו חופש, והשאר ירוצו בשבילו", "הוא מחליט: בעיטה או מסירה"],
+    lead: ["מובילים: הכוכב מחזיק כדור ולא ממהר", "מובילים: מורידים אותו לעזור וחוזרים למבנה", "מובילים: מנצלים אותו לשמור כדור ליד הדגל"],
+    trail: ["מפגרים: כל כדור אליו ושניים רצים סביבו", "מפגרים: מקדמים את הכוכב קרוב יותר לשער", "מפגרים: נותנים לו חופש מוחלט לנסות"] };
+  STYLES.playmaker = { name: "מספר 10 חופשי", icon: "🎩", w: [0, 0, .3, .2, .2, 0, 0, .3], key: 7, plans: [
+    "שחקן אחד חופשי מאחורי החלוץ: אין לו עמדה, הוא פשוט מופיע איפה שאין להם סימון.",
+    "הוא זז בין הקווים וכל כדור עובר דרכו, והשאר שומרים על המבנה סביבו.",
+    "מפנים לו מקום באמצע: הוא רואה את המסירה שבסוף פותחת את ההגנה.",
+    "הוא מקבל בין השורות ומחבר בין האמצע להתקפה."
+  ], keyTips: ["הוא המוח, תנו לו כדור בכל מצב", "הוא חופשי, אל תגבילו אותו", "הוא רואה את המסירה שאף אחד לא רואה"],
+    lead: ["מובילים: הוא מוריד קצב ומחזיק כדור", "מובילים: חוזר קצת אחורה ועוזר בבנייה", "מובילים: מסירות בטוחות והוא מנהל את השעון"],
+    trail: ["מפגרים: מקדמים אותו קרוב לחלוץ", "מפגרים: הוא מחפש מסירת מפתח כל כדור", "מפגרים: משחררים אותו לגמרי להמציא"] };
+  STYLES.targetman = { name: "חלוץ משענת", icon: "🗼", w: [0, 0, .15, .2, 0, .1, .4, .15], key: 6, plans: [
+    "כדור אחד גבוה לחלוץ החזק, הוא מחזיק, ושלושה רצים סביבו לקבל את השחרור.",
+    "מנצלים את הכוח: מגיע כדור, הוא מסתיר אותו, והשאר עולים אחריו.",
+    "החלוץ הוא נקודת ההחזקה, וכל השאר רצים לכדור השני.",
+    "משחררים אליו מאחור, והוא פותח את המגרש לקשרים שרצים."
+  ], keyTips: ["כדור אליו, הוא יחזיק וישחרר", "הוא לא נופל: תנו לו לעמוד בקרב", "הוא פותח מקום לכולם סביבו"],
+    lead: ["מובילים: כדור אליו וזמן רץ", "מובילים: מחזיקים אותו בפינה ומשאירים אותו שם", "מובילים: לא מתפתים, שולחים אליו ושומרים"],
+    trail: ["מפגרים: כדורים גבוהים וכדור שני", "מפגרים: מוסיפים חלוץ נוסף לידו", "מפגרים: כל כדור ארוך אליו ורצים"] };
+  STYLES.switchplay = { name: "החלפות צד", icon: "↔", w: [.2, 0, .3, 0, 0, .2, 0, .3], key: 7, plans: [
+    "מושכים אותם לצד אחד ואז מחליפים בכדור ארוך לצד השני, שם יש מקום.",
+    "מסירות מצד לצד עד שהם מתעייפים ואז החלפה מהירה לשחקן פנוי.",
+    "ההגנה שלהם רצה אחרי הכדור, ואנחנו מנצלים את הרווח בצד החלש.",
+    "מחזיקים רוחב: הכנפיים עומדות על הקו, והקשר מחלק את הכדור בין הצדדים."
+  ], keyTips: ["הוא מחליף צד עם כדור ארוך", "הוא רואה את הצד הפנוי", "הוא פורס את המגרש"],
+    lead: ["מובילים: מחליפים צד ומשאירים אותם רצים", "מובילים: מסירות רוחב קצרות והחזקת כדור", "מובילים: כדור אחד לצד, ואחד לצד, בלי סיכון"],
+    trail: ["מפגרים: מחליפים מהר ועולים בצד הפנוי", "מפגרים: כדור ארוך לצד השני ומיד חדירה", "מפגרים: מקצרים את ההחלפה ומעלים כנף"] };
+  STYLES.counterpress = { name: "לחץ מיידי", icon: "⚡", w: [.25, .15, 0, 0, 0, .35, .25, 0], key: 5, plans: [
+    "ברגע שאבדנו כדור, כל הקרובים לוחצים מיד, בלי לחזור, ומחזירים אותו.",
+    "הכדור אבד? שלושה שחקנים נצמדים אליו בחמש שניות לפני שהם מתארגנים.",
+    "לא חוזרים, לוחצים: האיבוד הוא ההזדמנות הכי טובה לחטוף.",
+    "חוטפים אותו קרוב לשער שלהם, כשהם עוד לא מוכנים."
+  ], keyTips: ["הוא הראשון ללחוץ אחרי איבוד", "הוא רץ בלי הפסקה אחרי הכדור", "הוא מחזיר את הכדור מיד"],
+    lead: ["מובילים: מורידים עצמה ושומרים על המרווחים", "מובילים: לוחצים רק בחצי שלהם", "מובילים: מחזיקים כדור ופחות לחץ"],
+    trail: ["מפגרים: לחץ מיידי של כולם על כל איבוד", "מפגרים: מעלים קו ולוחצים גם בהתחלה", "מפגרים: כל כדור שלהם הוא מקום ללחוץ"] };
+  STYLES.libero = { name: "ליברו חופשי", icon: "🛡", w: [.25, .35, .2, 0, 0, 0, .1, .1], key: 1, plans: [
+    "הבלם הכי טוב משחק מאחורי הקו, חופשי: מי שנפרץ, הוא סוגר.",
+    "שלושה מאחור, אחד מהם חופשי שסוחף את הכדורים לפני שהם מגיעים לשער.",
+    "הליברו קורא את המשחק ויוצא להתקפה רק כשבטוח, והשאר שומרים.",
+    "בלי סימון אישי לליברו: הוא מכסה כל מי שנפרץ ומחלק את הכדור קדימה."
+  ], keyTips: ["הוא חופשי מאחור ומנקה הכל", "הוא קורא את הכדורים לפני כולם", "הוא סוגר לכל מי שנפרץ"],
+    lead: ["מובילים: הוא נשאר מאחור וסוגר הכל", "מובילים: לא עולים, שומרים על הליברו מאחור", "מובילים: מורידים את הקו ונותנים לו להנהיג"],
+    trail: ["מפגרים: הליברו עולה כקשר נוסף", "מפגרים: מעלים אותו כשהכדור אצלנו", "מפגרים: משחררים אותו קדימה ומסתכנים"] };
+  STYLE_KEYS.push("star", "playmaker", "targetman", "switchplay", "counterpress", "libero");
+  FORMS[1].star = [0, 0, 1]; FORMS[2].star = [1, 0, 1]; FORMS[3].star = [1, 0, 2]; FORMS[4].star = [1, 1, 2]; FORMS[5].star = [2, 1, 2]; FORMS[6].star = [2, 2, 2]; FORMS[7].star = [2, 3, 2];
+  FORMS[1].playmaker = [0, 0, 1]; FORMS[2].playmaker = [1, 0, 1]; FORMS[3].playmaker = [1, 1, 1]; FORMS[4].playmaker = [1, 2, 1]; FORMS[5].playmaker = [2, 2, 1]; FORMS[6].playmaker = [2, 3, 1]; FORMS[7].playmaker = [3, 3, 1];
+  FORMS[1].targetman = [0, 0, 1]; FORMS[2].targetman = [1, 0, 1]; FORMS[3].targetman = [1, 0, 2]; FORMS[4].targetman = [1, 1, 2]; FORMS[5].targetman = [2, 1, 2]; FORMS[6].targetman = [2, 2, 2]; FORMS[7].targetman = [2, 2, 3];
+  FORMS[1].switchplay = [0, 0, 1]; FORMS[2].switchplay = [1, 0, 1]; FORMS[3].switchplay = [1, 1, 1]; FORMS[4].switchplay = [1, 2, 1]; FORMS[5].switchplay = [2, 2, 1]; FORMS[6].switchplay = [2, 3, 1]; FORMS[7].switchplay = [2, 4, 1];
+  FORMS[1].counterpress = [0, 0, 1]; FORMS[2].counterpress = [1, 0, 1]; FORMS[3].counterpress = [1, 0, 2]; FORMS[4].counterpress = [2, 0, 2]; FORMS[5].counterpress = [2, 1, 2]; FORMS[6].counterpress = [2, 2, 2]; FORMS[7].counterpress = [2, 3, 2];
+  FORMS[1].libero = [0, 0, 1]; FORMS[2].libero = [1, 0, 1]; FORMS[3].libero = [2, 0, 1]; FORMS[4].libero = [2, 1, 1]; FORMS[5].libero = [3, 1, 1]; FORMS[6].libero = [3, 2, 1]; FORMS[7].libero = [3, 3, 1];
   var WEAK_TIPS = [
   [
     "חסרה מהירות: אל תשאירו מרחבים מאחור",
@@ -2230,11 +2334,11 @@
   }
   function tacticSlots(o, style) {
     var f = FORMS[o][style], lines = [];
-    var mid = f[1] === 1 ? ["MID"] : f[1] === 2 ? (style === "possession" || style === "midfield" || style === "manmark" || style === "midblock" || style === "buildup" || style === "total" ? ["MID", "MID"] : ["WNG", "MID"]) :
+    var mid = f[1] === 1 ? ["MID"] : f[1] === 2 ? (style === "possession" || style === "midfield" || style === "manmark" || style === "midblock" || style === "buildup" || style === "total" || style === "playmaker" || style === "libero" ? ["MID", "MID"] : ["WNG", "MID"]) :
       f[1] === 3 ? (style === "midfield" ? ["MID", "MID", "MID"] : ["WNG", "MID", "WNG"]) : (style === "midfield" ? ["MID", "MID", "MID", "MID"] : ["WNG", "MID", "MID", "WNG"]);
     if ((style === "wings" || style === "dribble1v1") && f[1] === 1) { mid = ["WNG"]; }
     if ((style === "wings" || style === "dribble1v1") && f[1] === 2) { mid = ["WNG", "WNG"]; }
-    var front = f[2] === 1 ? ["ST"] : f[2] === 2 ? (style === "attack" || style === "direct" || style === "physical" ? ["ST", "ST"] : ["WNG", "ST"]) : ["WNG", "ST", "WNG"];
+    var front = f[2] === 1 ? ["ST"] : f[2] === 2 ? (style === "attack" || style === "direct" || style === "physical" || style === "targetman" ? ["ST", "ST"] : ["WNG", "ST"]) : ["WNG", "ST", "WNG"];
     if (f[0]) { var back = []; for (var b = 0; b < f[0]; b++) { back.push("DEF"); } lines.push(back); }
     if (f[1]) { lines.push(mid); }
     if (f[2]) { lines.push(front); }
