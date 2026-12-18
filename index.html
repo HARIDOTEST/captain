@@ -3597,11 +3597,11 @@
   }
   function buildSegs() {
     buildSeg("seg-format", [{ value: 0, label: "אוטו" }, { value: 4, label: "4×4" }, { value: 5, label: "5×5" }, { value: 6, label: "6×6" }, { value: 7, label: "7×7" }, { value: 8, label: "8×8" }], formatPref,
-      function (v) { formatPref = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+      function (v) { formatPref = v; buildSegs(); renderPlan(); });
     buildSeg("seg-teams", [{ value: 0, label: "אוטו" }, { value: 2, label: "2" }, { value: 3, label: "3" }, { value: 4, label: "4" }], teamPref,
-      function (v) { teamPref = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+      function (v) { teamPref = v; buildSegs(); renderPlan(); });
     buildSeg("seg-odd", [{ value: "bench", label: "לספסל" }, { value: "all", label: "כולם משחקים" }], oddMode,
-      function (v) { oddMode = v; buildSegs(); renderPlan(); if (result && result.teams) { doSplit(); } });
+      function (v) { oddMode = v; buildSegs(); renderPlan(); });
   }
 
 
