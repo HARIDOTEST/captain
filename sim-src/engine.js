@@ -189,33 +189,29 @@ var SIM = (function () {
   function dirOwnGoal(w, ds) { var g = toAbs(w, ds, 0.5, 0); return g; }
   function unit(x, y) { var d = hyp(x, y) || 1; return [x / d, y / d]; }
 
-  var RF = { DEF: 0.8, MID: 1, WNG: 1, ST: 0.7, GK: 0 }, VFLOOR = { DEF: 0.2, MID: 0.32, WNG: 0.4, ST: 0.46, GK: 0 };
+  // calm start only: players on the same line keep a readable lateral gap instead of stacking in the middle
+  function spreadLines(w, s) {
+    var bands = {}, list = w.side[s].filter(function (p) { return !p.gk; });
+    list.forEach(function (p) { var uv = toUV(w, s, p.tx, p.ty), k = Math.round(uv[1] / 0.1); (bands[k] = bands[k] || []).push({ p: p, u: uv[0], v: uv[1] }); });
+    Object.keys(bands).forEach(function (k) {
+      var g = bands[k], n = g.length; if (n < 2) { return; }
+      g.sort(function (x, y) { return x.u - y.u; });
+      var c = 0; g.forEach(function (x) { c += x.u / n; });
+      var sp = Math.min(0.78 / (n - 1), Math.max(0.24, (g[n - 1].u - g[0].u) / (n - 1)));
+      g.forEach(function (x, i) {
+        var u = clamp(c + (i - (n - 1) / 2) * sp, 0.08, 0.92), pt = toAbs(w, s, u, x.v);
+        x.p.tx = clamp(pt[0], 1, w.W - 1); x.p.ty = clamp(pt[1], 0.6, w.L - 0.6);
+      });
+    });
+  }
+  var RF = { DEF: 0.8, MID: 1, WNG: 1, ST: 0.7, GK: 0 }, VFLOOR = { DEF: 0.24, MID: 0.34, WNG: 0.4, ST: 0.46, GK: 0 };
   function defaults(w) {
     var as = w.att, ds = 1 - as, bx = w.ball.x, by = w.ball.y, i;
     var bua = toUV(w, as, bx, by), bud = toUV(w, ds, bx, by);
     var tempo = clamp((w.S[as].p.tempo || 1), 0.6, 1.3), adv = w.adv || 0;
     SOFT = !!(w.idle || (w.beat && w.beat.intro));
     var dak = SOFT ? 1.15 : 1.5;
-    // attackers: structure steps up as the build-up starts (adv), but never runs far ahead of the ball
-    var auv = [], maxV = 0;
-    for (i = 0; i < w.side[as].length; i++) {
-      var p = w.side[as][i];
-      var uv = shapeUV(p, "a", bua[0], bua[1], 0, 1);
-      if (!p.gk) { uv[1] = clamp(uv[1] + adv * RF[p.role], 0.07, 0.88); if (uv[1] > maxV) { maxV = uv[1]; } }
-      auv.push(uv);
-    }
-    // where the opposing back line stands (own-goal distance), so the two front lines never sit on top of each other
-    var dl = 9, dprm = w.S[ds].p, dneed = 0.1 + 0.22 * clamp(bud[1], 0, 1);
-    for (i = 0; i < w.side[ds].length; i++) {
-      var dq = w.side[ds][i];
-      if (!dq.gk) { var dv = shapeUV(dq, "d", bud[0], bud[1], (dprm.line || 0) * 2.3, dprm.w || 1, dak)[1]; if (dv < dl) { dl = dv; } }
-    }
-    dl = Math.max(dl, dneed);
-    var cap = SOFT ? Math.min(clamp(bua[1] + 0.45 + adv, 0.5, 0.9), Math.max(0.5, 1 - dl - 0.1)) : clamp(bua[1] + 0.45 + adv, 0.5, 0.9), shiftA = Math.max(0, maxV - cap);
-    for (i = 0; i < w.side[as].length; i++) {
-      var pa = w.side[as][i], ua = auv[i];
-      put(w, pa, toAbs(w, as, ua[0], pa.gk ? ua[1] : Math.max(VFLOOR[pa.role] || 0.07, ua[1] - shiftA)), clamp(0.74 * tempo, 0.55, 1));
-    }
+    // defenders first: the block follows the ball (and its own strategy shape)
     var prm = w.S[ds].p, line = prm.line || 0, wf = prm.w || 1;
     var defs = w.side[ds];
     for (i = 0; i < defs.length; i++) {
@@ -226,17 +222,43 @@ var SIM = (function () {
     var dpf = DPF[w.S[ds].dp];
     if (dpf) { dpf(w, ds, prm, bud); }
     if (w.S[ds].dp !== "mark" && !w.idle) { softMarks(w, ds); }
-    // defenders: with the ball far away the block holds a sensible depth instead of hugging its own goal line
-    var need = 0.1 + 0.22 * clamp(bud[1], 0, 1), minV = 9, uvd;
-    for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] < minV) { minV = uvd[1]; } } }
-    if (SOFT && minV < need) {
+    var dmin = 9, dmax = 0, uvd;
+    if (SOFT) {
+      // calm start: with the ball far away the block holds a sensible depth, and never spreads past the half line
+      var need = 0.1 + 0.22 * clamp(bud[1], 0, 1);
+      for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] < dmin) { dmin = uvd[1]; } } }
+      var up = dmin < need ? need - dmin : 0, a0 = dmin + up, b0 = 0, vv = [];
+      for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] + up > b0) { b0 = uvd[1] + up; } } }
+      // squeeze the depth of the block (keeping its order and spacing) instead of flattening it into one line
+      var hi = 0.52, lo = Math.min(a0, hi - 0.14), k0 = b0 > hi ? (hi - lo) / Math.max(0.01, b0 - a0) : 1;
       for (i = 0; i < defs.length; i++) {
         if (defs[i].gk) { continue; }
         uvd = toUV(w, ds, defs[i].tx, defs[i].ty);
-        var pp = toAbs(w, ds, uvd[0], Math.min(0.6, uvd[1] + (need - minV)));
+        var nv = b0 > hi ? lo + (uvd[1] + up - a0) * k0 : uvd[1] + up;
+        var pp = toAbs(w, ds, uvd[0], nv);
         defs[i].tx = clamp(pp[0], 1, w.W - 1); defs[i].ty = clamp(pp[1], 0.6, w.L - 0.6);
       }
+      dmax = 0;
+      for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] > dmax) { dmax = uvd[1]; } } }
     }
+    // attackers: structure steps up as the build-up starts (adv), but never runs far ahead of the ball
+    var auv = [], maxV = 0;
+    for (i = 0; i < w.side[as].length; i++) {
+      var p = w.side[as][i];
+      var uv = shapeUV(p, "a", bua[0], bua[1], 0, 1);
+      if (!p.gk) { uv[1] = clamp(uv[1] + adv * RF[p.role], 0.07, 0.88); if (uv[1] > maxV) { maxV = uv[1]; } }
+      auv.push(uv);
+    }
+    var cap = clamp(bua[1] + 0.45 + adv, 0.5, 0.9);
+    // calm start: the front line stays behind the most advanced opponent, so the two teams never sit on top of each other
+    if (SOFT) { cap = Math.min(cap, Math.max(0.3, 1 - dmax - 0.06)); }
+    var shiftA = Math.max(0, maxV - cap);
+    for (i = 0; i < w.side[as].length; i++) {
+      var pa = w.side[as][i], ua = auv[i], fl = Math.min(VFLOOR[pa.role] || 0.07, cap - 0.02);
+      if (pa.gk && SOFT) { ua = [ua[0], Math.min(ua[1], 0.1)]; }
+      put(w, pa, toAbs(w, as, ua[0], pa.gk ? ua[1] : Math.max(fl, ua[1] - shiftA)), clamp(0.74 * tempo, 0.55, 1));
+    }
+    if (SOFT) { spreadLines(w, as); spreadLines(w, ds); }
   }
   // the two most dangerous attackers always get their matched defender: far from the fast one, with cover for the dribbler, tight on the technically weak
   function softMarks(w, ds) {
@@ -385,7 +407,7 @@ var SIM = (function () {
     }
     for (i = 0; i < P.length; i++) {
       for (j = i + 1; j < P.length; j++) {
-        var a = P[i], b = P[j], ddx = b.x - a.x, ddy = b.y - a.y, dd = hyp(ddx, ddy), R = 2.05;
+        var a = P[i], b = P[j], ddx = b.x - a.x, ddy = b.y - a.y, dd = hyp(ddx, ddy), R = SOFT ? 3.2 : 2.05;
         if (dd < R) {
           if (dd < 0.01) { ddx = 0.01 * (i + 1); ddy = 0.01; dd = hyp(ddx, ddy); }
           var push = (R - dd) / R * 7.5 * dt, ux = ddx / dd, uy = ddy / dd;
