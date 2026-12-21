@@ -423,11 +423,12 @@ var SIM = (function () {
     w.paths.push({ x0: b.fx, y0: b.fy, x1: pt[0], y1: pt[1], t: w.t, kind: o.loft ? "loft" : "pass", s: from.side });
     if (w.paths.length > 4) { w.paths.shift(); }
     w.lastFrom = from;
+    (w.plog = w.plog || []).push({ f: from, loft: !!o.loft, fast: !!o.fast, free: !!o.free });
   }
   function startShot(w, p, tx, ty, o) {
     o = o || {};
     var b = w.ball;
-    b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.to = null; b.free = true;
+    w.shooter = p; b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.to = null; b.free = true;
     var d = dxy(b.fx, b.fy, tx, ty);
     b.dur = Math.max(0.35, d / (15 + 8 * p.s.shot)); b.k = 0; b.loft = !!o.loft; b.arc = o.arc || 1.2; b.kind = "shot"; b.endMode = o.end || "net";
     w.paths.push({ x0: b.fx, y0: b.fy, x1: tx, y1: ty, t: w.t, kind: "shot", s: p.side });
@@ -558,6 +559,9 @@ var SIM = (function () {
             if (o.out === "miss") {
               var off = (o.missSide || b.side) * (3.4 + 1.2 * (1 - p.s.shot)); b.gkX = w.W / 2 + b.side * 1.2;
               startShot(w, p, w.W / 2 + off, gy + dir * 3.2, { end: "loose", arc: 1.5, loft: !!o.loft });
+            } else if (o.out === "save") {
+              var ax = clamp(gk.x + (gk.x < w.W / 2 ? 0.7 : -0.7), w.W / 2 - 2, w.W / 2 + 2);
+              startShot(w, p, ax, gy - dir * 0.9, { end: "loose", arc: 0.8 }); w.ball.pick = gk; b.gkX = ax;
             } else if (o.out === "block" && o.blocker) {
               var bl = o.blocker, bx = bl.x, by = bl.y;
               startShot(w, p, bx, by, { end: "loose", arc: 0.6 }); w.ball.to = null; b.gkX = w.W / 2;
@@ -581,6 +585,7 @@ var SIM = (function () {
         if (o.out === "goal" || !o.out) { setEv(w, "goal", "גול!", w.W / 2, gy); }
         else if (o.out === "miss") { setEv(w, "miss", o.evTxt || "החטאה", w.ball.x, w.ball.y); }
         else if (o.out === "block") { setEv(w, "block", "נחסם", w.ball.x, w.ball.y); }
+        else if (o.out === "save") { setEv(w, "save", "הצלה", w.ball.x, w.ball.y); }
         w.done = true; w.doneT = w.t; w.queue = [];
       };
       return b;
@@ -769,7 +774,7 @@ var SIM = (function () {
     return function (w) {
       var o = w.ball.owner; if (!o || o.gk) { return null; }
       var c = maxBy(oth(w, o), function (p) { return p.s.shot - 0.012 * dxy(p.x, p.y, o.x, o.y) + 0.2 * vOf(w, p); });
-      if (!c || c.s.shot - o.s.shot < 0.25 || vOf(w, c) < 0.45) { return null; }
+      if (!c || c.s.shot - o.s.shot < 0.15 || o.s.shot >= 0.7 || vOf(w, c) < 0.45) { return null; }
       return sPass(function () { return c; }, function (w, f, t) { return ["מעביר ל" + nm(t) + ", הבועט הטוב יותר", nm(f) + " בועט " + f.raw[3] + " ו" + nm(t) + " בועט " + t.raw[3]]; }, { wind: 0.14 })(w);
     };
   }
@@ -792,6 +797,20 @@ var SIM = (function () {
       runs: [[f1, function (w) { var a = f1(w); return a ? U(w, a.side, a.x < w.W / 2 ? 0.8 : 0.2, 0.76) : null; }, 1],
         [f2, function (w) { var b = f2(w); return b ? U(w, b.side, 0.5, 0.7) : null; }, 1]]
     });
+  }
+  // a long ball only from someone who passes well; otherwise a short pass to the best passer with vision, who plays it
+  function sLong(toF, text, o) {
+    return function (w) {
+      var from = w.ball.owner; if (!from) { return null; }
+      if (from.s.pass >= 0.55) { return sPass(toF, text, o)(w); }
+      var cands = oth(w, from).filter(function (p) { return p.s.pass > from.s.pass; });
+      var d = maxBy(cands, function (p) { return p.s.pass + 0.5 * p.s.vis - 0.012 * dxy(p.x, p.y, from.x, from.y) + (p.role === "DEF" || p.role === "MID" ? 0.15 : 0); });
+      if (!d) { return sPass(toF, text, o)(w); }
+      w.queue.unshift(sPass(toF, text, o));
+      return sPass(function () { return d; }, function (w, f, t) {
+        return ["מסירה קצרה ל" + nm(t) + " במקום כדור ארוך", nm(f) + " עם מסירה " + f.raw[2] + " — לא משחק ארוך. " + nm(t) + " (מסירה " + t.raw[2] + ", ראיית משחק " + t.raw[7] + ") ימסור"];
+      }, { wind: 0.2 })(w);
+    };
   }
   var APS = {};
   APS.build = function () {
@@ -820,7 +839,7 @@ var SIM = (function () {
     return {
       start: function (w, s) { return deepDef(w, s); },
       pre: [
-        sPass(selFastest, function (w, f, t) { return ["כדור ארוך לריצה של " + nm(t), nm(t) + " הכי מהיר (" + t.raw[0] + ") — לא נותנים להם לחזור"]; },
+        sLong(selFastest, function (w, f, t) { return ["כדור ארוך לריצה של " + nm(t), nm(t) + " הכי מהיר (" + t.raw[0] + ") — לא נותנים להם לחזור"]; },
           { fast: true, thru: function (w, f, t) { return ahead(w, t, 0.3); }, wind: 0.22 }),
         sCarry(function (w) { return ahead(w, w.ball.owner, 0.22); }, function (w, p) { return [nm(p) + " בורח עם הכדור", "מתפרצים מהר לפני שהם מתארגנים"]; })
       ],
@@ -837,8 +856,8 @@ var SIM = (function () {
           { runs: [[function (w) { return selST(w, w.ball.owner); }, function (w) { return U(w, w.ball.owner.side, 0.5, 0.82); }, 0.95]] }),
         branch(function (w) {
           var p = w.ball.owner;
-          if (p && p.s.shot >= 0.6 && p.s.drib >= 0.5) {
-            return [sCarry(function (w) { return U(w, p.side, p.x < w.W / 2 ? 0.34 : 0.66, 0.8); }, function (w, q) { return [nm(q) + " חותך פנימה", "בעיטה " + q.raw[3] + " וכדרור " + q.raw[4] + " — עדיף לבעוט בעצמו מאשר להרים"]; }, { sp: 1 }),
+          if (p && ((p.s.shot >= 0.6 && p.s.drib >= 0.5) || (p.s.pass < 0.4 && p.s.shot >= 0.4))) {
+            return [sCarry(function (w) { return U(w, p.side, p.x < w.W / 2 ? 0.34 : 0.66, 0.8); }, function (w, q) { return [nm(q) + " חותך פנימה", q.s.pass < 0.4 ? "מסירה " + q.raw[2] + " — לא מרים לרחבה, בועט בעצמו" : "בעיטה " + q.raw[3] + " וכדרור " + q.raw[4] + " — עדיף לבעוט בעצמו מאשר להרים"]; }, { sp: 1 }),
               sShot(tShot, { out: "goal" })];
           }
           return [sPass(selST, function (w, f, t) { return ["הרמה לרחבה ל" + nm(t), nm(t) + " חזק פיזית (" + t.raw[6] + ") ובועט (" + t.raw[3] + ")"]; }, { loft: true, arc: 2.2, wind: 0.3 }), sShot(tShot, { out: "goal" })];
@@ -849,7 +868,7 @@ var SIM = (function () {
   APS.direct = function () {
     return {
       start: gkOwner,
-      pre: [sPass(selST, function (w, f, t) { return ["כדור ארוך ל" + nm(t), nm(t) + " חזק פיזית (" + t.raw[6] + ") — מחזיק את הכדור"]; }, { loft: true, arc: 2.6, wind: 0.3, fast: true }),
+      pre: [sLong(selST, function (w, f, t) { return ["כדור ארוך ל" + nm(t), nm(t) + " חזק פיזית (" + t.raw[6] + ") — מחזיק את הכדור"]; }, { loft: true, arc: 2.6, wind: 0.3, fast: true }),
         sHold(0.9, function (w, p) { return [nm(p) + " מחזיק עם הגב לשער", "ממתין שהחברים יעלו"]; }, { runs: [[function (w) { return selFastest(w, w.ball.owner); }, function (w) { return ahead(w, selFastest(w, w.ball.owner), 0.14); }, 0.9]] })],
       fin: [sPass(selNear, function (w, f, t) { return ["הנחה ל" + nm(t), nm(t) + " מגיע מאחור לבעיטה"]; }, { wind: 0.15 })].concat(FIN())
     };
@@ -900,7 +919,7 @@ var SIM = (function () {
         sPass(selNear, function (w, f, t) { return ["מסירה ל" + nm(t) + " לצד " + (t.x < w.W / 2 ? "שמאל" : "ימין"), crowd ? "מכניסים עומס לצד אחד — מושכים אליו את ההגנה" : "פורסים רוחב"]; }, { wind: 0.18 })]
         .concat(crowd ? [sPass(selNear, function (w, f, t) { return ["עוד מסירה קצרה ל" + nm(t), "מעלים עוד שחקן לאותו צד"]; }, { wind: 0.16 })] : []),
       fin: [
-        sPass(function (w, f) {
+        sLong(function (w, f) {
           var l = oth(w, f).filter(function (p) { return (p.x < w.W / 2) !== (f.x < w.W / 2); });
           if (!l.length) { l = oth(w, f); }
           return maxBy(l, function (a) { return edge(w, a) + 0.3 * vOf(w, a); });
@@ -927,7 +946,7 @@ var SIM = (function () {
       start: gkOwner,
       pre: [gkBuild(), sPass(function (w, f) { return maxBy(oth(w, f), function (p) { return p.s.vis + p.s.pass; }); }, function (w, f, t) { return ["מסירה ל" + nm(t) + " שעומד בין הקווים", nm(t) + " עם ראיית משחק " + t.raw[7]]; })],
       fin: [
-        sPass(function (w, f) { return maxBy(oth(w, f), function (p) { return p.s.spd + 0.3 * edge(w, p) + 0.2 * vOf(w, p); }); },
+        sLong(function (w, f) { return maxBy(oth(w, f), function (p) { return p.s.spd + 0.3 * edge(w, p) + 0.2 * vOf(w, p); }); },
           function (w, f, t) { return ["כדור עומק ל" + nm(t), nm(f) + " רואה את הריצה של " + nm(t) + " (מהירות " + t.raw[0] + ")"]; },
           { fast: true, wind: 0.28, thru: function (w, f, t) { return ahead(w, t, 0.26); } })
       ].concat(FIN())
@@ -964,6 +983,14 @@ var SIM = (function () {
   };
 
   // ---------------- defence endings: steps run from the attacker's current state ----------------
+  function gkQ(g) { return g.s.def * 0.45 + g.s.spd * 0.3 + g.s.vis * 0.25; }
+  // a miss is only allowed for a weak shooter; a strong one scores or the keeper saves, by the real numbers
+  function shotResult(w, p, gk, hard) {
+    var q = gkQ(gk) + (hard ? 0.18 : 0);
+    if (p.s.shot < 0.5) { return { out: "miss", evTxt: "החטאה, בעיטה " + p.raw[3] }; }
+    if (p.s.shot > q + 0.2) { return { out: "goal" }; }
+    return { out: "save" };
+  }
   var DE = {}, CUT = { press: 1, trigger: 1, counterpress: 2, trap: 2, zone: 2, physical: 2, mark: 2, block: 99, funnel: 99, offside: 99, libero: 99 };
   function presserFor(w, ds, n) { return function (w, h) { var pr = nearest(outs(w, ds), h.x, h.y, n || 2); return maxBy(pr, function (p) { return p.s.def + 0.5 * p.s.spd + 0.3 * p.s.str; }); }; }
   function helperMove(ds) {
@@ -1000,7 +1027,7 @@ var SIM = (function () {
       function (w, f, t, d) { return ["מסירה ל" + nm(t) + " — נקטעת", nm(d) + " צמוד ל" + nm(t) + " וקורא את המסירה (הגנה " + d.raw[1] + ")"]; }, "יירוט")];
   };
   DE.libero = function (w, ds) {
-    return [sPass(selFastest, function (w, f, t) { return ["כדור עומק ל" + nm(t), "מנסים לעבור את הקו"]; }, { fast: true, wind: 0.2, thru: function (w, f, t) { return ahead(w, t, 0.2); } }),
+    return [sLong(selFastest, function (w, f, t) { return ["כדור עומק ל" + nm(t), "מנסים לעבור את הקו"]; }, { fast: true, wind: 0.2, thru: function (w, f, t) { return ahead(w, t, 0.2); } }),
       sTackle(function (w) { return maxBy(byRole(w, ds, ["DEF"]), function (p) { return p.s.def + p.s.spd * 0.4; }); },
         function (w, h, d) { return ["הליברו " + nm(d) + " מנקה", nm(d) + " שומר על המרכז מאחור (הגנה " + d.raw[1] + ") ויוצא לכדור הפתוח"]; }, { evTxt: "ניקוי" })];
   };
@@ -1009,10 +1036,14 @@ var SIM = (function () {
       sCarry(function (w) { var p = w.ball.owner; return U(w, p.side, 0.5 + (uvOf(w, p)[0] - 0.5) * 0.5, 0.7); }, function (w, p) { return [nm(p) + " מתקדם ומחפש בעיטה", "בלוק נמוך — לא נותנים לו להיכנס, רק לבעוט מרחוק"]; }),
       sShot(function (w, p) {
         var bl = nearest(outs(w, ds), (p.x + w.W / 2) / 2, (p.y + (p.side === 0 ? 0 : w.L)) / 2, 1)[0];
-        w._bl = bl; return [nm(p) + " בועט מרחוק", bl ? nm(bl) + " (הגנה " + bl.raw[1] + ") בקו הבעיטה" : "בעיטה מרחוק"];
+        w._bl = bl; var gk = w.side[ds][0], r = w._out || {};
+        var why = r.out === "block" ? nm(bl) + " (הגנה " + bl.raw[1] + ") נכנס לקו הבעיטה" : (r.out === "miss" ? "בעיטה " + p.raw[3] + " בלבד — מחטיא" : (r.out === "goal" ? "בעיטה " + p.raw[3] + " חזקה מהשוער " + nm(gk) : "בעיטה " + p.raw[3] + ", השוער " + nm(gk) + " מספיק"));
+        return [nm(p) + " בועט מרחוק", why];
       }, function (w, p) {
-        var bl = w._bl, blocked = bl && (bl.s.def * 0.6 + bl.s.str * 0.2 + 0.25 > p.s.shot * 0.6 + w.rnd() * 0.35);
-        return blocked ? { out: "block", blocker: bl } : { out: "miss", evTxt: "בעיטה מרחוק — החטאה" };
+        var gk = w.side[ds][0], bl = nearest(outs(w, ds), (p.x + w.W / 2) / 2, (p.y + (p.side === 0 ? 0 : w.L)) / 2, 1)[0];
+        var blocked = bl && (bl.s.def * 0.6 + bl.s.str * 0.2 + 0.25 > p.s.shot * 0.6 + w.rnd() * 0.35);
+        var r = blocked ? { out: "block", blocker: bl } : shotResult(w, p, gk, false);
+        w._out = r; return r;
       })
     ];
   };
@@ -1023,8 +1054,9 @@ var SIM = (function () {
         { on: function (w, b, p) { var d = nearest(outs(w, ds), p.x, p.y, 1)[0]; if (d) { var g = dirOwnGoal(w, ds); d.tx = p.x + (p.x < w.W / 2 ? 1.9 : -1.9); d.ty = p.y + (g[1] - p.y) * 0.1; d.sp = 0.98; } } }),
       function (w) {
         var h = w.ball.owner; if (!h) { return null; }
-        if (h.s.shot >= 0.55) {
-          return sShot(function (w, p) { return [nm(p) + " בועט מזווית קשה", "הזווית צרה — בעיטה " + p.raw[3] + " לא מספיקה"]; }, { out: "miss", evTxt: "החטאה מזווית קשה", far: false })(w);
+        if (h.s.shot >= 0.35) {
+          var gk = w.side[ds][0], r = shotResult(w, h, gk, true); w._out = r;
+          return sShot(function (w, p) { return [nm(p) + " בועט מזווית קשה", r.out === "miss" ? "הזווית צרה ובעיטה " + p.raw[3] + " לא מספיקה — מחטיא" : (r.out === "goal" ? "בעיטה " + p.raw[3] + " חזקה מספיק גם מהזווית" : "הזווית צרה, " + nm(gk) + " סוגר את הפינה")]; }, r)(w);
         }
         return sCrossClear(function (w, h2) { return maxBy(byRole(w, ds, ["DEF"]), function (p) { return p.s.def + p.s.str * 0.5 - 0.02 * dxy(p.x, p.y, w.W / 2, dirOwnGoal(w, ds)[1]); }); },
           function (w, h2, cl) { return [nm(h2) + " מרים לרחבה", nm(cl) + " חזק באוויר (" + cl.raw[6] + ") ומנקה"]; })(w);
@@ -1033,7 +1065,7 @@ var SIM = (function () {
   };
   DE.offside = function (w, ds) {
     return [
-      sPass(selFastest, function (w, f, t) { return ["כדור עומק ל" + nm(t), "הקו שלנו עולה יחד"]; }, { fast: true, wind: 0.28, thru: function (w, f, t) { return U(w, t.side, uvOf(w, t)[0], clamp(vOf(w, t) + 0.2, 0.7, 0.9)); } }),
+      sLong(selFastest, function (w, f, t) { return ["כדור עומק ל" + nm(t), "הקו שלנו עולה יחד"]; }, { fast: true, wind: 0.28, thru: function (w, f, t) { return U(w, t.side, uvOf(w, t)[0], clamp(vOf(w, t) + 0.2, 0.7, 0.9)); } }),
       function (w) {
         var h = w.ball.owner; if (!h) { return null; }
         var b = { max: 1.2 };
