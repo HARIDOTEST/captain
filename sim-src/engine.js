@@ -379,7 +379,7 @@ var SIM = (function () {
     var b = w.ball;
     if (b.mode === "owned" && b.owner) {
       var o = b.owner, fl = hyp(o.fx || 0, o.fy || 0) || 1, sp = hyp(o.vx, o.vy);
-      var off = 0.62 + (sp > 1 ? 0.2 * Math.sin(o.run * 2.6) : 0);
+      var off = 0.66 + (sp > 1 ? 0.1 * Math.sin(o.run * 2.6) : 0);
       b.x = o.x + (o.fx || 0) / fl * off; b.y = o.y + (o.fy || 0) / fl * off; b.z = 0;
     } else if (b.mode === "fly") {
       if (b.to && !b.free) { b.tx = b.to.x + b.to.vx * 0.25; b.ty = b.to.y + b.to.vy * 0.25; }
@@ -1072,14 +1072,14 @@ var SIM = (function () {
   }
   function buildScene(w, mode) {
     var as = mode === "att" ? 0 : 1, ds = 1 - as, ap = w.S[as].ap;
-    if (mode === "def" && ap === "pressWin") { ap = "build"; }
+    if (ap === "pressWin") { ap = "build"; }
     var pat = APS[ap](w, as), q = [sIntro(mode)];
     if (mode === "att") { q = q.concat(pat.pre, pat.fin); }
     else {
       var cut = Math.min(pat.pre.length, CUT[w.S[ds].dp] === undefined ? 2 : CUT[w.S[ds].dp]);
       q = q.concat(pat.pre.slice(0, cut), DE[w.S[ds].dp](w, ds));
     }
-    return { q: q, start: ap === "pressWin" ? (function (w) { return w.side[1][0]; }) : pat.start, as: ap === "pressWin" ? 1 : as };
+    return { q: q, start: gkOwner, as: as };
   }
   function resetBall(w, owner) {
     var b = w.ball;
@@ -1093,7 +1093,7 @@ var SIM = (function () {
   function begin(w, mode, scene, instant) {
     var sc;
     if (scene) { sc = buildScene(w, mode); }
-    else { var as0 = mode === "att" ? 0 : 1, ap0 = w.S[as0].ap === "pressWin" ? "build" : w.S[as0].ap; sc = { q: [], as: as0, start: APS[ap0](w, as0).start }; }
+    else { sc = { q: [], as: mode === "att" ? 0 : 1, start: gkOwner }; }
     var st = sc.start(w, sc.as);
     w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
     w.queue = scene ? sc.q : []; w.idle = !scene;

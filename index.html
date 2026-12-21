@@ -3578,6 +3578,7 @@ body.sim-open { overflow: hidden; }
 
 
 
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -3959,7 +3960,7 @@ var SIM = (function () {
     var b = w.ball;
     if (b.mode === "owned" && b.owner) {
       var o = b.owner, fl = hyp(o.fx || 0, o.fy || 0) || 1, sp = hyp(o.vx, o.vy);
-      var off = 0.62 + (sp > 1 ? 0.2 * Math.sin(o.run * 2.6) : 0);
+      var off = 0.66 + (sp > 1 ? 0.1 * Math.sin(o.run * 2.6) : 0);
       b.x = o.x + (o.fx || 0) / fl * off; b.y = o.y + (o.fy || 0) / fl * off; b.z = 0;
     } else if (b.mode === "fly") {
       if (b.to && !b.free) { b.tx = b.to.x + b.to.vx * 0.25; b.ty = b.to.y + b.to.vy * 0.25; }
@@ -4652,14 +4653,14 @@ var SIM = (function () {
   }
   function buildScene(w, mode) {
     var as = mode === "att" ? 0 : 1, ds = 1 - as, ap = w.S[as].ap;
-    if (mode === "def" && ap === "pressWin") { ap = "build"; }
+    if (ap === "pressWin") { ap = "build"; }
     var pat = APS[ap](w, as), q = [sIntro(mode)];
     if (mode === "att") { q = q.concat(pat.pre, pat.fin); }
     else {
       var cut = Math.min(pat.pre.length, CUT[w.S[ds].dp] === undefined ? 2 : CUT[w.S[ds].dp]);
       q = q.concat(pat.pre.slice(0, cut), DE[w.S[ds].dp](w, ds));
     }
-    return { q: q, start: ap === "pressWin" ? (function (w) { return w.side[1][0]; }) : pat.start, as: ap === "pressWin" ? 1 : as };
+    return { q: q, start: gkOwner, as: as };
   }
   function resetBall(w, owner) {
     var b = w.ball;
@@ -4673,7 +4674,7 @@ var SIM = (function () {
   function begin(w, mode, scene, instant) {
     var sc;
     if (scene) { sc = buildScene(w, mode); }
-    else { var as0 = mode === "att" ? 0 : 1, ap0 = w.S[as0].ap === "pressWin" ? "build" : w.S[as0].ap; sc = { q: [], as: as0, start: APS[ap0](w, as0).start }; }
+    else { sc = { q: [], as: mode === "att" ? 0 : 1, start: gkOwner }; }
     var st = sc.start(w, sc.as);
     w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
     w.queue = scene ? sc.q : []; w.idle = !scene;
@@ -4961,6 +4962,18 @@ var simUI = (function () {
         });
       }
     }
+    if (v.marks || S.state === "play") {
+      var dsd = 1 - v.att, lst = v.players.filter(function (q) { return q.p.side === dsd && !q.p.gk; });
+      if (lst.length) {
+        var deep = lst.slice().sort(function (a, b) { return dsd === 0 ? b.y - a.y : a.y - b.y; }).slice(0, Math.max(1, Math.ceil(lst.length / 2)));
+        var ly = deep.reduce(function (t, q) { return t + q.y; }, 0) / deep.length, vv = dsd === 0 ? 1 - ly / w.L : ly / w.L;
+        c.save(); c.setLineDash([7, 6]); c.strokeStyle = CSS.accent; c.globalAlpha = 0.55; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(X(0), Y(ly)); c.lineTo(X(w.W), Y(ly)); c.stroke(); c.setLineDash([]); c.globalAlpha = 0.9;
+        c.fillStyle = CSS.accent; c.font = "700 10.5px Heebo, Arial, sans-serif"; c.textAlign = "right"; c.textBaseline = "bottom";
+        c.fillText("קו הגנה " + (vv < 0.28 ? "נמוך" : (vv > 0.46 ? "גבוה" : "אמצע")), X(w.W) - 4, Y(ly) - 2);
+        c.restore();
+      }
+    }
     var pc = {}; v.players.forEach(function (q) { pc[q.p.id] = q; });
     v.runs.forEach(function (r) {
       var q = pc[r.id], col = q && q.p.side === 0 ? S.mine.color : S.opp.color;
@@ -5022,6 +5035,7 @@ var simUI = (function () {
     S.bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, prog)) + ")";
     var res = "";
     if (S.state !== "idle" && w.ev && (w.done || w.t - w.ev.t < 1.8)) { res = w.ev.txt; }
+    else if (S.state !== "idle" && S.total > 2 && !w.done) { res = "שלב " + Math.max(1, Math.min(S.total, S.total - w.queue.length)) + "/" + S.total; }
     if (res !== S.resTxt) { S.resTxt = res; S.res.textContent = res; S.res.hidden = !res; }
     S.canvas.setAttribute("aria-label", "מגרש: " + S.mine.name + " מול " + S.opp.name + ". " + txt);
   }

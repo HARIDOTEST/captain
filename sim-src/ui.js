@@ -201,6 +201,18 @@ var simUI = (function () {
         });
       }
     }
+    if (v.marks || S.state === "play") {
+      var dsd = 1 - v.att, lst = v.players.filter(function (q) { return q.p.side === dsd && !q.p.gk; });
+      if (lst.length) {
+        var deep = lst.slice().sort(function (a, b) { return dsd === 0 ? b.y - a.y : a.y - b.y; }).slice(0, Math.max(1, Math.ceil(lst.length / 2)));
+        var ly = deep.reduce(function (t, q) { return t + q.y; }, 0) / deep.length, vv = dsd === 0 ? 1 - ly / w.L : ly / w.L;
+        c.save(); c.setLineDash([7, 6]); c.strokeStyle = CSS.accent; c.globalAlpha = 0.55; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(X(0), Y(ly)); c.lineTo(X(w.W), Y(ly)); c.stroke(); c.setLineDash([]); c.globalAlpha = 0.9;
+        c.fillStyle = CSS.accent; c.font = "700 10.5px Heebo, Arial, sans-serif"; c.textAlign = "right"; c.textBaseline = "bottom";
+        c.fillText("קו הגנה " + (vv < 0.28 ? "נמוך" : (vv > 0.46 ? "גבוה" : "אמצע")), X(w.W) - 4, Y(ly) - 2);
+        c.restore();
+      }
+    }
     var pc = {}; v.players.forEach(function (q) { pc[q.p.id] = q; });
     v.runs.forEach(function (r) {
       var q = pc[r.id], col = q && q.p.side === 0 ? S.mine.color : S.opp.color;
@@ -262,6 +274,7 @@ var simUI = (function () {
     S.bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, prog)) + ")";
     var res = "";
     if (S.state !== "idle" && w.ev && (w.done || w.t - w.ev.t < 1.8)) { res = w.ev.txt; }
+    else if (S.state !== "idle" && S.total > 2 && !w.done) { res = "שלב " + Math.max(1, Math.min(S.total, S.total - w.queue.length)) + "/" + S.total; }
     if (res !== S.resTxt) { S.resTxt = res; S.res.textContent = res; S.res.hidden = !res; }
     S.canvas.setAttribute("aria-label", "מגרש: " + S.mine.name + " מול " + S.opp.name + ". " + txt);
   }
