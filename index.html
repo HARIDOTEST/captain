@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Cdefs%3E%3CclipPath id=%27c%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2712%27/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%27url(%23c)%27%3E%3Crect width=%2748%27 height=%2748%27 fill=%27%232f7de1%27/%3E%3Cpath d=%27M0 0H48L0 48Z%27 fill=%27%23f05a0e%27/%3E%3C/g%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%2713%27 fill=%27%23fff%27/%3E%3Cpath d=%27M24 15.5l6.5 4.7-2.5 7.6h-8l-2.5-7.6z%27 fill=%27%23121815%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="Captain (קפטן): a phone-friendly Hebrew football team splitter. Players appear as cards with a rating and a small radar chart; you tap a card to mark who is coming and add or edit players in a slide-up sheet with smooth 1 to 10 sliders for speed, defense, passing, shooting, dribbling, stamina, strength and vision. A bottom bar splits everyone into balanced teams, growing the format from 4 to 8 a side, and each team gets a formation on a green pitch, player roles, a random goalkeeper rotation with a next-keeper button for every goal, a bench, a head-to-head comparison and WhatsApp sharing. Also known as team picker, lineup builder or team balancer.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0e1411">
+<meta name="theme-color" content="#090c0a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="קפטן">
@@ -16,7 +16,7 @@
 <meta property="og:title" content="קפטן"><meta property="og:description" content="ההרכבים, הטקטיקה והטיפים להיום"><meta property="og:image" content="https://haridotest.github.io/captain/icon-512.png"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=Rubik:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   /* layout idea: flat app bar, roster as compact rows with a mini skill bar chart, floating action bar, slide-up editor, swipeable team cards where the pitch is the only loud element */
   :root {
@@ -597,6 +597,131 @@
     .go.spin .ball { animation: none; }
     button, .pcard, .toast { transition: none; }
   }
+
+  /* ---- v3: dark-first, sports-analytics look (tokens, type, surfaces, SVG icons) ---- */
+  :root:root:root {
+    --paper: #090c0a; --field: #111612; --field-2: #171e19; --field-3: #1f2923;
+    --ink: #eef3ef; --muted: #9aa79f; --hair: rgba(255, 255, 255, 0.09); --hair-2: rgba(255, 255, 255, 0.17);
+    --grass: #0f4a27; --grass-2: #0c4122; --pline: rgba(255, 255, 255, 0.55);
+    --accent: #c6f432; --accent-ink: #0a1203; --accent-soft: rgba(198, 244, 50, 0.1);
+    --hi: #ffd43b; --hi-ink: #1d1600; --flag: #ff6369;
+    --dock: rgba(17, 22, 18, 0.82); --dock-ink: #eef3ef;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px rgba(0, 0, 0, 0.32);
+    --font-display: "Rubik", "IBM Plex Sans Hebrew", Arial, sans-serif;
+    --font-body: "Rubik", "IBM Plex Sans Hebrew", Arial, sans-serif;
+    --font-num: "Barlow Condensed", "Oswald", "Arial Narrow", Arial, sans-serif;
+    --i-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6'/%3E%3C/svg%3E");
+    --i-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+    --i-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    --i-swap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h13l-4-4M17 17H4l4 4'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+  body { background: radial-gradient(900px 380px at 50% -140px, rgba(198, 244, 50, 0.07), transparent 70%), var(--paper); background-attachment: fixed; line-height: 1.5; letter-spacing: 0; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  .mast .logo { width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 0 0 1px var(--hair-2), 0 6px 18px rgba(0, 0, 0, 0.45); }
+  .mast h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+  .mast .tag { font-size: 0.76rem; letter-spacing: 0.01em; }
+  .strip > div { background: transparent; border: 1px solid var(--hair); border-radius: 999px; padding: 3px 11px; }
+  .adminbadge { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(198, 244, 50, 0.35); font-weight: 600; letter-spacing: 0.02em; }
+
+  .sh h2 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+  .sh h2::before { content: ""; display: inline-block; width: 4px; height: 0.95em; border-radius: 2px; background: var(--accent); margin-inline-end: 9px; vertical-align: -0.12em; }
+  .card, .controlcard { background: var(--field); border: 1px solid var(--hair); border-radius: 16px; box-shadow: var(--shadow); }
+
+  button { background: var(--field-2); border: 1px solid var(--hair); border-radius: 12px; min-height: 44px; transition: background 0.15s, border-color 0.15s, transform 0.1s, filter 0.15s; }
+  button:hover { background: var(--field-3); border-color: var(--hair-2); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.primary:hover { background: var(--accent); filter: brightness(1.07); }
+  button.ghost { background: transparent; border-color: transparent; }
+  button.ghost:hover { background: rgba(255, 255, 255, 0.05); }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, .pcard:focus-visible, .sheets:focus-visible, .tappable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chipbtn { min-height: 40px; padding: 4px 14px; border-radius: 999px; font-size: 0.84rem; }
+  .rbar { gap: 8px; }
+
+  .pcard { background: var(--field); border: 1px solid var(--hair); border-radius: 16px; box-shadow: none; padding: 11px 13px; transition: background 0.15s, border-color 0.15s, opacity 0.2s, transform 0.1s; }
+  .pcard:hover { background: var(--field-2); border-color: var(--hair-2); }
+  .pcard.on { border-color: rgba(198, 244, 50, 0.42); background: linear-gradient(90deg, var(--accent-soft), transparent 55%), var(--field); }
+  .pcard.off { opacity: 0.5; }
+  .pcard .check { width: 26px; height: 26px; border: 1.5px solid var(--hair-2); background: transparent; color: transparent; font-size: 0; }
+  .pcard .check::before { content: ""; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+  .pcard.on .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  body.delmode .pcard .check::before { -webkit-mask-image: var(--i-x); mask-image: var(--i-x); }
+  body.delmode .pcard.pick .check { background: var(--flag); border-color: var(--flag); color: #fff; }
+  body.delmode .pcard.pick { border-color: rgba(255, 99, 105, 0.6); }
+  .pcard .nm { font-weight: 600; font-size: 1rem; }
+  .pcard .ovr, .pcard .sstat b { font-weight: 700; border-radius: 9px; }
+  .pcard .edit { background: transparent; border-color: var(--hair); }
+  .addcard { border: 1px dashed var(--hair-2); background: transparent; }
+  .addcard .plus { color: var(--accent); }
+
+  .seg { background: #070908; border: 1px solid var(--hair); border-radius: 12px; padding: 3px; }
+  .seg button { background: transparent; border: none; border-radius: 9px; min-height: 36px; color: var(--muted); font-weight: 600; }
+  .seg button:hover { color: var(--ink); background: transparent; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #0a0d0b; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+  .ctl > span { font-weight: 500; letter-spacing: 0.02em; }
+
+  #pick-del::before, #del-go::before, #delete::before, #cmp-from-edit span::before { content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-inline-end: 6px; vertical-align: -0.17em; background: currentColor; -webkit-mask: var(--i-trash) center / contain no-repeat; mask: var(--i-trash) center / contain no-repeat; }
+  #cmp-from-edit span { font-size: 0; margin: 0; }
+  #cmp-from-edit span::before { -webkit-mask-image: var(--i-swap); mask-image: var(--i-swap); font-size: 1rem; margin-inline-end: 8px; }
+  .close { font-size: 0; position: relative; background: var(--field-2); }
+  .close::before { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--i-x) center / contain no-repeat; mask: var(--i-x) center / contain no-repeat; }
+
+  .dock { background: var(--dock); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--hair-2); border-radius: 22px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+  .dock .info b { font-weight: 700; font-size: 1.3rem; }
+  .dock .add { background: rgba(255, 255, 255, 0.07); color: var(--ink); border-color: var(--hair); }
+  .dock .go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .dock .go.kill { background: var(--flag); border-color: var(--flag); color: #fff; }
+  .ball { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .ball::after { background: var(--accent); }
+
+  .verdict { background: var(--field); border: 1px solid var(--hair); box-shadow: var(--shadow); }
+  .tabs .pill { background: var(--field-2); }
+  .sheet { background: radial-gradient(120% 46% at 50% 0%, color-mix(in srgb, var(--bib) 20%, transparent), transparent 72%), var(--field); border: 1px solid var(--hair); border-top: 3px solid var(--bib); border-radius: 20px; box-shadow: var(--shadow); }
+  .shead h3 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+  .shead .num { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--hair); }
+  .pitch { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -50px 70px rgba(0, 0, 0, 0.28); }
+  .pitch .ln { border-width: 1.5px; }
+  .tok i { border: 2px solid rgba(255, 255, 255, 0.92); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5); font-weight: 700; }
+  .tok span { font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.55); }
+  .tactic, .gkbox { background: var(--field-2); border: 1px solid var(--hair); border-radius: 14px; }
+  .tactic .ttips li { background: var(--field); border: 1px solid var(--hair); }
+  .tactic .tform { font-weight: 700; letter-spacing: 0.04em; }
+  .tg.key { background: var(--accent-soft); color: var(--accent); }
+  .gkorder li { background: var(--field); border-color: var(--hair); }
+  .gkorder li.cur { background: var(--hi); color: var(--hi-ink); }
+  .gkbtns .goal { background: var(--hi); border-color: var(--hi); color: var(--hi-ink); border-radius: 12px; }
+  .rolepill { font-weight: 700; border-radius: 7px; border: 1px solid transparent; }
+  .r-GK { background: rgba(255, 212, 59, 0.16); color: #ffd43b; border-color: rgba(255, 212, 59, 0.35); }
+  .r-DEF { background: rgba(62, 139, 255, 0.16); color: #7db4ff; border-color: rgba(62, 139, 255, 0.4); }
+  .r-MID { background: rgba(46, 204, 113, 0.15); color: #5fe39a; border-color: rgba(46, 204, 113, 0.38); }
+  .r-WNG { background: rgba(167, 139, 250, 0.16); color: #bba8ff; border-color: rgba(167, 139, 250, 0.4); }
+  .r-ST { background: rgba(255, 99, 105, 0.15); color: #ff8a8f; border-color: rgba(255, 99, 105, 0.4); }
+  .lineup li { border-bottom-color: var(--hair); }
+
+  .overlay { background: rgba(0, 0, 0, 0.62); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .panel { background: var(--field); border: 1px solid var(--hair); border-bottom: none; box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5); }
+  .grab { background: var(--hair-2); }
+  input[type="text"], .sortbar select, #io-text { background: var(--paper); border: 1px solid var(--hair-2); border-radius: 12px; }
+  input[type="text"]:focus, .sortbar select:focus, #io-text:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .preview, .pihero, .pirole, .hmnotes li, .pitips li { background: var(--field-2); border-color: var(--hair); }
+  .srow .step { background: var(--field-2); border-color: var(--hair-2); }
+  input[type="range"]::-webkit-slider-thumb { border-color: var(--paper); box-shadow: 0 0 0 1.5px var(--hair-2), 0 2px 6px rgba(0, 0, 0, 0.5); }
+  input[type="range"]::-moz-range-thumb { border-color: var(--paper); }
+  .pfoot { background: var(--field); border-top-color: var(--hair); }
+  .toast { background: var(--ink); color: var(--paper); font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+  #viewer .vpick { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; border-radius: 12px; }
+  #viewer .vcode input { background: var(--paper); border: 1px solid var(--hair-2); color: var(--ink); }
+  .vtop h1 { font-weight: 800; letter-spacing: -0.02em; }
+
+  .pcard.on { border-color: rgba(198, 244, 50, 0.32); background: linear-gradient(90deg, rgba(198, 244, 50, 0.055), transparent 60%), var(--field); }
+  .rbar .hint { flex: 1 0 100%; margin: 0 0 2px; }
+  .rbar { row-gap: 8px; }
+  .rbar .chipbtn.ghost { padding-inline: 10px; color: var(--muted); }
+  .rbar .chipbtn.ghost.danger { color: var(--flag); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
 </style>
 </head>
 <body>
@@ -620,7 +745,7 @@
       <span class="hint" id="rhint">נגיעה בכרטיס מסמנת אם השחקן מגיע</span>
       <button type="button" class="chipbtn nodel" id="all-on">כולם מגיעים</button>
       <button type="button" class="chipbtn nodel" id="all-off">אף אחד</button>
-      <button type="button" class="chipbtn ghost danger" id="pick-del">🗑 מחק שחקנים</button>
+      <button type="button" class="chipbtn ghost danger" id="pick-del">מחק שחקנים</button>
       <button type="button" class="chipbtn ghost nodel" id="io-export">ייצוא סגל</button>
       <button type="button" class="chipbtn ghost nodel" id="io-import">ייבוא סגל</button>
       <button type="button" class="chipbtn ghost danger nodel" id="clear-all">נקה סגל</button>
@@ -666,7 +791,7 @@
 <nav class="dock delbar" id="delbar" aria-label="מחיקת שחקנים" hidden>
   <div class="info"><b id="del-n">0</b><span>נבחרו למחיקה</span></div>
   <button type="button" class="add" id="del-cancel">ביטול</button>
-  <button type="button" class="go kill" id="del-go">🗑 מחק</button>
+  <button type="button" class="go kill" id="del-go">מחק</button>
 </nav>
 
 <div class="overlay" id="sheet" hidden>
@@ -674,7 +799,7 @@
     <div class="grab" aria-hidden="true"></div>
     <div class="phead">
       <h3 id="form-title">שחקן חדש</h3>
-      <button type="button" class="close" id="close" aria-label="סגור בלי לשמור">✕</button>
+      <button type="button" class="close" id="close" aria-label="סגור בלי לשמור"></button>
     </div>
     <div class="pnav" id="pnav" hidden>
       <button type="button" id="pn-prev" aria-label="השחקן הקודם">הקודם</button>
@@ -691,13 +816,13 @@
       <div class="pov"><span>דירוג כללי</span><b id="overall">5.0</b><span>ממוצע 8 התכונות</span></div>
     </div>
     <div class="sliders" id="sliders"></div>
-    <button type="button" class="cmpbtn" id="cmp-from-edit" hidden><span aria-hidden="true">⇄</span> השווה לשחקן אחר</button>
+    <button type="button" class="cmpbtn" id="cmp-from-edit" hidden><span aria-hidden="true"></span> השווה לשחקן אחר</button>
     <p class="err" id="err" role="alert"></p>
     </div>
     <div class="pfoot">
       <button type="button" class="primary" id="save">הוסף לסגל</button>
       <button type="button" class="cancel" id="cancel">ביטול</button>
-      <button type="button" class="ghost danger" id="delete" hidden>🗑 מחק</button>
+      <button type="button" class="ghost danger" id="delete" hidden>מחק</button>
     </div>
   </div>
 </div>
@@ -706,7 +831,7 @@
     <div class="grab" aria-hidden="true"></div>
     <div class="phead">
       <h3 id="io-title"></h3>
-      <button type="button" class="close" id="io-close" aria-label="סגור">✕</button>
+      <button type="button" class="close" id="io-close" aria-label="סגור"></button>
     </div>
     <p class="iohint" id="io-hint"></p>
     <textarea id="io-text" dir="ltr" spellcheck="false" aria-label="נתוני השחקנים"></textarea>
@@ -727,7 +852,7 @@
     <div class="grab" aria-hidden="true"></div>
     <div class="phead">
       <div class="pihead"><span class="av" id="pi-av"></span><div><h3 id="pi-name"></h3><span class="sub" id="pi-sub"></span></div></div>
-      <button type="button" class="close" id="pi-close" aria-label="סגור">✕</button>
+      <button type="button" class="close" id="pi-close" aria-label="סגור"></button>
     </div>
     <div id="pi-body"></div>
     <div class="pfoot">
@@ -741,7 +866,7 @@
     <div class="grab" aria-hidden="true"></div>
     <div class="phead">
       <h3 id="cmp-title">השוואה צד לצד</h3>
-      <button type="button" class="close" id="cmp-close" aria-label="סגור בלי לשמור">✕</button>
+      <button type="button" class="close" id="cmp-close" aria-label="סגור בלי לשמור"></button>
     </div>
     <div class="vsrow">
       <div class="vcard a"><span class="av" id="cmp-ava"></span><b id="cmp-na"></b><i id="cmp-ova">0</i></div>
@@ -1049,7 +1174,7 @@
     $("delete").hidden = !p;
     $("cmp-from-edit").hidden = !p || players.length < 2;
     updateNav();
-    $("delete").textContent = "🗑 מחק";
+    $("delete").textContent = "מחק";
     $("delete").setAttribute("data-sure", "0");
     $("err").textContent = "";
     updateFormStats();
@@ -1108,7 +1233,7 @@
     delMode = on; delSel = {};
     document.body.classList.toggle("delmode", on);
     $("rhint").textContent = on ? "סמן את השחקנים שאתה רוצה למחוק" : "נגיעה בכרטיס מסמנת אם השחקן מגיע";
-    $("pick-del").textContent = on ? "סיום" : "🗑 מחק שחקנים";
+    $("pick-del").textContent = on ? "סיום" : "מחק שחקנים";
     document.querySelector(".dock:not(.delbar)").hidden = on;
     $("delbar").hidden = !on;
     renderRoster();
@@ -1118,7 +1243,7 @@
     var n = Object.keys(delSel).length;
     $("del-n").textContent = n;
     $("del-go").disabled = n === 0;
-    $("del-go").textContent = n ? "🗑 מחק " + (n === 1 ? "שחקן" : n + " שחקנים") : "🗑 מחק";
+    $("del-go").textContent = n ? "מחק " + (n === 1 ? "שחקן" : n + " שחקנים") : "מחק";
   }
   function deletePicked() {
     var n = Object.keys(delSel).length;
@@ -1567,7 +1692,7 @@
     var b = $("sort-dir");
     b.hidden = sortKey === "add";
     if (sortKey === "name") { b.textContent = sortDesc ? "א ← ת" : "ת ← א"; }
-    else { b.textContent = sortDesc ? "⬇ גבוה לנמוך" : "⬆ נמוך לגבוה"; }
+    else { b.textContent = sortDesc ? "גבוה לנמוך" : "נמוך לגבוה"; }
   }
   function saveSort() { try { localStorage.setItem("football-split-sort", JSON.stringify({ k: sortKey, d: sortDesc })); } catch (e1) { console.log("sort pref not saved"); } }
 
@@ -1583,7 +1708,7 @@
       card.setAttribute("role", "button");
       card.setAttribute("aria-pressed", p.on ? "true" : "false");
       card.setAttribute("aria-label", p.name + ", דירוג " + f1(ov) + (p.on ? ", מגיע" : ", לא מגיע"));
-      card.appendChild(el("span", "check", delMode ? "✕" : "✓"));
+      card.appendChild(el("span", "check", ""));
       var main = el("div", "pmain");
       main.appendChild(el("div", "nm", p.name));
       var mini = el("div", "mini");
@@ -3004,7 +3129,7 @@
     if (t.alt && STYLES[t.alt]) {
       var lialt = el("li");
       lialt.appendChild(el("span", "tg gen", "תוכנית ב׳"));
-      lialt.appendChild(document.createTextNode(STYLES[t.alt].icon + " " + STYLES[t.alt].name + ": " + pick(STYLES[t.alt].plans, t.seed, 7)));
+      lialt.appendChild(document.createTextNode(STYLES[t.alt].name + ": " + pick(STYLES[t.alt].plans, t.seed, 7)));
       ul.appendChild(lialt);
     }
     var ligen = el("li");
@@ -3260,7 +3385,7 @@
     var rs = el("button", "", "חלוקה אחרת");
     rs.type = "button";
     rs.addEventListener("click", function () { doSplit(); toast("חלוקה חדשה"); });
-    var cx = el("button", "ghost danger", "✕ בטל חלוקה");
+    var cx = el("button", "ghost danger", "בטל חלוקה");
     cx.type = "button";
     cx.addEventListener("click", cancelSplit);
     acts.appendChild(wa); acts.appendChild(cp); acts.appendChild(rs); acts.appendChild(cx);
@@ -3527,7 +3652,7 @@
     row("opp", "אצלם", d.op);
     row("gen", "בהובלה", d.ld);
     row("gen", "בפיגור", d.tr);
-    if (d.alt) { row("gen", "תוכנית ב׳", d.alt.i + " " + d.alt.n + ": " + d.alt.p); }
+    if (d.alt) { row("gen", "תוכנית ב׳", d.alt.n + ": " + d.alt.p); }
     row("gen", "טיפ", d.gen);
     box.appendChild(ul);
     return box;
