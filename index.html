@@ -1063,6 +1063,43 @@ body.sim-open { overflow: hidden; }
 .simmiss p { padding: 28px 16px; line-height: 1.7; font-size: 1.02rem; }
 @media (max-height: 640px) { .simcap { min-height: 84px; padding-top: 10px; } .simcap .cw { font-size: 0.82rem; } .simstrat { min-height: 50px; padding-block: 5px; } }
 @media (prefers-reduced-motion: reduce) { .simov, .simlist, .simcap.swap .ct, .simcap.swap .cw { animation: none; } .simcap .cp { transition: none; } }
+.simrow.mk { border-style: dashed; border-color: var(--accent); background: transparent; }
+.simrow.mk b { color: var(--accent); }
+.simrowc { display: grid; gap: 4px; }
+.simedit { min-height: 44px; background: transparent; border: 1px solid var(--hair-2); font-size: 0.85rem; font-weight: 700; color: var(--accent); }
+.bbody { gap: 14px; padding-bottom: 36px; }
+.bbody .bl, .bbody .bg { display: grid; gap: 6px; }
+.bbody .bt { font-weight: 800; font-size: 0.92rem; }
+.bbody .bd { font-size: 0.8rem; color: var(--muted); line-height: 1.4; min-height: 2.2em; }
+.bbody .br { display: grid; gap: 4px; }
+.bbody .bn { font-size: 0.82rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 0.88rem; font-weight: 600; background: var(--field); border: 1px solid var(--hair-2); border-radius: var(--r-tag); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; }
+.fit { display: grid; gap: 8px; padding: 12px; background: var(--field); border: 1px solid var(--hair-2); border-inline-start: 4px solid var(--hair-2); --fc: var(--muted); }
+.fit.hi { --fc: var(--accent); } .fit.ok { --fc: #7fd18b; } .fit.mid { --fc: var(--hi, #ffd43b); } .fit.lo { --fc: var(--flag, #ff8478); }
+.fit { border-inline-start-color: var(--fc); }
+.fit .f1 { display: flex; align-items: center; gap: 12px; }
+.fit .fs { font-family: var(--font-num); font-size: 2.6rem; line-height: 1; color: var(--fc); min-width: 2.4ch; }
+.fit .ft { display: grid; gap: 2px; }
+.fit .ftier { font-size: 1.05rem; font-weight: 800; }
+.fit .fsub { font-size: 0.82rem; color: var(--muted); }
+.fit .fbar { height: 4px; background: var(--hair); }
+.fit .fbar i { display: block; height: 100%; background: var(--fc); transform-origin: right; transition: transform var(--t-mid) var(--ease); }
+.fit .fsum { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+.fit .flist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fit .flist li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.84rem; line-height: 1.4; }
+.fit .flist svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fit .flist .ok svg { stroke: var(--accent); } .fit .flist .no svg { stroke: var(--flag, #ff8478); }
+.fit .flist .no { color: var(--ink); } .fit .flist .ok { color: var(--muted); }
+.fit .ftips { display: grid; gap: 6px; }
+.tipbtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; text-align: start; font-size: 0.84rem; font-weight: 500; background: transparent; border: 1px dashed var(--accent); }
+.tipbtn em { margin-inline-start: auto; font-style: normal; font-weight: 800; color: var(--accent); flex: none; }
+.fit .fnote { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.bact { display: grid; gap: 8px; }
+.bact button { min-height: 48px; }
+.bact .danger { background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); }
+@media (prefers-reduced-motion: reduce) { .fit .fbar i { transition: none; } }
 /* SIM:CSS END */
 </style>
 </head>
@@ -3580,6 +3617,9 @@ body.sim-open { overflow: hidden; }
 
 
 
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -4788,8 +4828,116 @@ var SIM = (function () {
     return res;
   }
 
+
+  // ---------------- custom tactic builder ----------------
+  // attack options: w = attribute weights (same order as AN), need = checks against the real roster
+  // check: { i: attribute, who: best|avg|line|gk, min: 1..10, lbl: what the role is called }
+  var AO = {
+    build: { n: "בנייה מאחור", d: "מהשוער דרך הבלמים והאמצע", w: [0, 0.15, 0.4, 0, 0.15, 0, 0, 0.3], need: [{ i: 2, who: "best", min: 6, lbl: "מוסר שמוביל את הבנייה" }, { i: 2, who: "gk", min: 5, lbl: "שוער שמתחיל משחק" }] },
+    tri: { n: "משולשים והחזקה", d: "מסירות קצרות בסבלנות סביב המוסר הכי טוב", w: [0, 0, 0.4, 0, 0.2, 0, 0, 0.4], need: [{ i: 2, who: "avg", min: 5.5, lbl: "מסירות של כל הקבוצה" }, { i: 7, who: "best", min: 6, lbl: "קורא משחק" }] },
+    counter: { n: "מתפרצות", d: "כדור ארוך מהיר לרץ המהיר ביותר ופיניש", w: [0.45, 0.15, 0, 0.3, 0, 0.1, 0, 0], need: [{ i: 0, who: "best", min: 7, lbl: "רץ מהיר לפתוח עליו" }, { i: 3, who: "best", min: 6, lbl: "מסיים מצבים" }, { i: 2, who: "best", min: 6, lbl: "מי שמוסר ארוך" }] },
+    wings: { n: "משחק אגפים", d: "הכדור לכנף, ריצת תמיכה, מרכוז לרחבה", w: [0.3, 0, 0.2, 0.2, 0.3, 0, 0, 0], need: [{ i: 4, who: "best", min: 6, lbl: "כנף שעוקף" }, { i: 2, who: "best", min: 5.5, lbl: "מי שמרכז" }] },
+    direct: { n: "כדור ישיר", d: "כדור ארוך לחלוץ החזק, הורדה ובעיטה", w: [0.2, 0, 0, 0.3, 0, 0.15, 0.35, 0], need: [{ i: 6, who: "best", min: 6.5, lbl: "חלוץ חזק למשענת" }, { i: 3, who: "best", min: 6, lbl: "מסיים מצבים" }] },
+    long: { n: "בעיטות מבחוץ", d: "מושכים הגנה הצידה ובועטים מבחוץ", w: [0, 0, 0.1, 0.6, 0, 0, 0.1, 0.2], need: [{ i: 3, who: "best", min: 7, lbl: "בועט חזק" }, { i: 7, who: "best", min: 5, lbl: "מי שמוצא את הזווית" }] },
+    iso: { n: "אחד על אחד", d: "מפנים צד ונותנים לדריבלן לקחת את המגן", w: [0.25, 0, 0, 0.15, 0.45, 0, 0.15, 0], need: [{ i: 4, who: "best", min: 7, lbl: "דריבלן" }] },
+    overload: { n: "עומס בצד והעברה", d: "מצטופפים בצד אחד ואז אלכסוני לצד הרחוק", w: [0.1, 0, 0.35, 0, 0.2, 0.15, 0, 0.2], need: [{ i: 2, who: "best", min: 6.5, lbl: "מי שמחליף צד" }, { i: 5, who: "avg", min: 5, lbl: "סיבולת לריצות לצד" }] },
+    wall: { n: "קיר ופריצה", d: "מסירה וריצה, וחוזרים עם כדור", w: [0.1, 0, 0.4, 0, 0.25, 0, 0, 0.25], need: [{ i: 2, who: "avg", min: 5.5, lbl: "מסירות של כולם" }, { i: 4, who: "best", min: 5.5, lbl: "מי שפורץ" }] },
+    through: { n: "כדור עומק", d: "מסירה חכמה בין הבלמים לריצה אלכסונית", w: [0.3, 0, 0.3, 0.1, 0, 0, 0, 0.3], need: [{ i: 7, who: "best", min: 6.5, lbl: "ראיית משחק למסירת עומק" }, { i: 0, who: "best", min: 6.5, lbl: "רץ לעומק" }] },
+    stepup: { n: "בלם עולה", d: "הבלם עולה עם הכדור כשחקן נוסף", w: [0, 0.25, 0.3, 0, 0, 0, 0.2, 0.25], need: [{ i: 2, who: "line", min: 5.5, lbl: "בלמים שיודעים למסור" }] },
+    decoy: { n: "ריצות מסיחות", d: "הכוכב רץ לצד ומושך שומר, הנכנס אחריו מקבל חלל", w: [0.3, 0, 0, 0.2, 0.2, 0, 0, 0.3], need: [{ i: 7, who: "best", min: 6, lbl: "קורא משחק" }, { i: 0, who: "best", min: 6, lbl: "מהיר" }] }
+  };
+  var DO = {
+    press: { n: "לחץ גבוה", d: "שני שחקנים סוגרים את הכדור וכולם עולים", w: [0.2, 0, 0, 0, 0, 0.5, 0.3, 0], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 6, who: "avg", min: 5, lbl: "כוח לתקל" }] },
+    counterpress: { n: "לחץ מיידי", d: "מיד אחרי איבוד שלושה שחקנים סוגרים", w: [0.25, 0.15, 0, 0, 0, 0.35, 0.25, 0], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 0, who: "avg", min: 5.5, lbl: "מהירות לסגור" }] },
+    block: { n: "בלוק נמוך", d: "שתי שורות צפופות קרוב לשער", w: [0, 0.5, 0, 0, 0, 0, 0.3, 0.2], need: [{ i: 1, who: "line", min: 6, lbl: "בלמים חזקים בהגנה" }, { i: 6, who: "avg", min: 5, lbl: "כוח פיזי" }] },
+    zone: { n: "הגנה אזורית", d: "קווים שזזים עם הכדור, הקרוב יוצא", w: [0, 0.25, 0.2, 0, 0, 0.25, 0.15, 0.15], need: [{ i: 7, who: "avg", min: 5.5, lbl: "קריאת משחק של הקבוצה" }, { i: 1, who: "avg", min: 5.5, lbl: "הגנה של הקבוצה" }] },
+    funnel: { n: "הכוונה לקו", d: "דוחפים את המחזיק לקו הצד ושם סוגרים", w: [0.2, 0.3, 0, 0, 0, 0.25, 0, 0.25], need: [{ i: 1, who: "line", min: 6, lbl: "בלמים שמכוונים" }, { i: 7, who: "best", min: 5.5, lbl: "מי שקורא את הכיוון" }] },
+    trap: { n: "מלכודת באמצע", d: "סוגרים משולש על הכדור באמצע המגרש", w: [0.1, 0.25, 0, 0, 0, 0.2, 0.2, 0.25], need: [{ i: 1, who: "avg", min: 5.5, lbl: "הגנה של הקבוצה" }, { i: 7, who: "avg", min: 5.5, lbl: "קריאת משחק" }] },
+    mark: { n: "שמירה צמודה", d: "כל מגן צמוד לשחקן שלו", w: [0.25, 0.3, 0, 0, 0, 0.25, 0.2, 0], need: [{ i: 0, who: "line", min: 5.5, lbl: "מגנים מהירים" }, { i: 1, who: "line", min: 6, lbl: "מגנים טובים" }, { i: 5, who: "avg", min: 5.5, lbl: "סיבולת" }] },
+    offside: { n: "קו נבדל", d: "כל הקו עולה יחד ותופס נבדל", w: [0.3, 0.3, 0, 0, 0, 0.15, 0, 0.25], need: [{ i: 0, who: "line", min: 6, lbl: "קו הגנה מהיר" }, { i: 7, who: "line", min: 6, lbl: "בלמים שקוראים משחק" }] },
+    physical: { n: "הגנה פיזית", d: "תיקולים חזקים בגוף", w: [0, 0.2, 0, 0.1, 0, 0.2, 0.5, 0], need: [{ i: 6, who: "avg", min: 6, lbl: "כוח פיזי" }] },
+    libero: { n: "ליברו חופשי", d: "ליברו מאחורי הקו מנקה כל כדור עומק", w: [0.25, 0.35, 0.2, 0, 0, 0, 0.1, 0.1], need: [{ i: 1, who: "best", min: 7, lbl: "ליברו שקורא הגנה" }, { i: 0, who: "best", min: 6, lbl: "ליברו מהיר" }] },
+    trigger: { n: "לחץ על טריגר", d: "בלוק אמצעי שלוחץ רק אחרי מסירה אחורה או נגיעה כבדה", w: [0.3, 0.1, 0, 0, 0, 0.4, 0, 0.2], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 7, who: "best", min: 6, lbl: "מי שמזהה את הטריגר" }] }
+  };
+  var AKEYS = ["build", "tri", "counter", "wings", "direct", "long", "iso", "overload", "wall", "through", "stepup", "decoy"];
+  var DKEYS = ["press", "counterpress", "block", "zone", "funnel", "trap", "mark", "offside", "physical", "libero", "trigger"];
+  var LINE_V = { low: -0.08, mid: 0, high: 0.1 }, TEMPO_V = { slow: 0.85, norm: 1, fast: 1.15 }, WIDE_V = { narrow: 0.78, norm: 0, wide: 1.1 };
+  function normW(w) { var t = 0, i; for (i = 0; i < 8; i++) { t += w[i]; } return w.map(function (x) { return t > 0 ? x / t : 0; }); }
+  function bestOf(T, i) {
+    var b = null; T.starters.forEach(function (q) { if (!b || q.p.a[i] > b.p.a[i]) { b = q; } }); return b ? b.p : T.keeper.p;
+  }
+  // one check against the real roster -> { ok, txt }
+  function runCheck(T, c) {
+    var v, who, ok, txt;
+    if (c.who === "best") { var b = bestOf(T, c.i); v = b.a[c.i]; who = b.name; ok = v >= c.min;
+      txt = ok ? c.lbl + ": " + who + " (" + AN[c.i] + " " + fmt(v) + ")" : "חסר " + c.lbl + ": הכי גבוה " + who + " עם " + AN[c.i] + " " + fmt(v) + " (צריך " + fmt(c.min) + " ומעלה)"; }
+    else if (c.who === "gk") { v = T.keeper.p.a[c.i]; ok = v >= c.min;
+      txt = ok ? c.lbl + ": " + T.keeper.p.name + " (" + AN[c.i] + " " + fmt(v) + ")" : "השוער " + T.keeper.p.name + " עם " + AN[c.i] + " " + fmt(v) + " בלבד, " + c.lbl + " צריך " + fmt(c.min) + " ומעלה"; }
+    else {
+      var list = c.who === "line" ? T.starters.filter(function (q) { return q.role === "DEF"; }) : [];
+      if (!list.length) { list = T.starters; }
+      v = 0; list.forEach(function (q) { v += q.p.a[c.i] / list.length; }); ok = v >= c.min;
+      var scope = c.who === "line" ? "בהגנה" : "בקבוצה";
+      txt = ok ? c.lbl + ": ממוצע " + AN[c.i] + " " + scope + " " + fmt(v) : c.lbl + ": ממוצע " + AN[c.i] + " " + scope + " " + fmt(v) + " בלבד (צריך " + fmt(c.min) + " ומעלה)";
+    }
+    return { ok: ok, txt: txt, gap: ok ? 0 : c.min - v };
+  }
+  function sideScore(T, O, w, checks) {
+    var m = means(T), o = means(O), nw = normW(w), mine = 0, opp = 0, i;
+    for (i = 0; i < 8; i++) { mine += nw[i] * m[i]; opp += nw[i] * o[i]; }
+    var items = checks.map(function (c) { return runCheck(T, c); }), pass = 0;
+    items.forEach(function (x) { if (x.ok) { pass++; } });
+    var A = clamp((mine - 3) / 5, 0, 1), E = clamp(0.5 + (mine - opp) / 6, 0, 1), C = items.length ? pass / items.length : 1;
+    return { score: Math.round(100 * (0.4 * A + 0.2 * E + 0.4 * C)), items: items, mine: mine, opp: opp };
+  }
+  function addNeed(list, c) { if (!list.some(function (x) { return x.i === c.i && x.who === c.who && x.min >= c.min; })) { list.push(c); } }
+  function specChecks(spec) {
+    var a = AO[spec.ap].need.slice(), d = DO[spec.dp].need.slice();
+    if (spec.line === "high") { addNeed(d, { i: 0, who: "line", min: 6, lbl: "קו גבוה דורש הגנה מהירה" }); }
+    if (spec.line === "low") { addNeed(a, { i: 0, who: "best", min: 6, lbl: "קו נמוך דורש רץ שיוצא מהר להתקפה" }); }
+    if (spec.tempo === "fast") { addNeed(a, { i: 5, who: "avg", min: 6, lbl: "קצב גבוה דורש סיבולת" }); }
+    if (spec.tempo === "slow") { addNeed(a, { i: 2, who: "avg", min: 5, lbl: "קצב איטי דורש מסירות נקיות" }); }
+    return { a: a, d: d };
+  }
+  function specW(spec) {
+    var a = normW(AO[spec.ap].w), d = normW(DO[spec.dp].w), w = [], i;
+    for (i = 0; i < 8; i++) { w.push(0.5 * a[i] + 0.5 * d[i]); }
+    if (spec.line === "high") { w[0] += 0.06; w[5] += 0.04; } if (spec.line === "low") { w[1] += 0.06; w[6] += 0.04; }
+    if (spec.tempo === "fast") { w[5] += 0.06; w[0] += 0.04; } if (spec.tempo === "slow") { w[2] += 0.06; w[7] += 0.04; }
+    return normW(w);
+  }
+  // fit of a built tactic to the team: score 0..100, per-side scores, stat-based reasons, better alternatives
+  function evaluate(T, O, spec) {
+    var ck = specChecks(spec), at = sideScore(T, O, normW(AO[spec.ap].w), ck.a), df = sideScore(T, O, normW(DO[spec.dp].w), ck.d);
+    var score = Math.round((at.score + df.score) / 2), tier = score >= 75 ? "מתאים מאוד" : score >= 58 ? "מתאים" : score >= 42 ? "בינוני" : "לא מתאים";
+    var items = at.items.map(function (x) { return { ok: x.ok, txt: x.txt, side: "att" }; }).concat(df.items.map(function (x) { return { ok: x.ok, txt: x.txt, side: "def" }; }));
+    var alt = [];
+    AKEYS.forEach(function (k) { if (k !== spec.ap) { var sc = sideScore(T, O, normW(AO[k].w), AO[k].need).score; alt.push({ kind: "att", key: k, n: AO[k].n, gain: sc - at.score }); } });
+    DKEYS.forEach(function (k) { if (k !== spec.dp) { var sc = sideScore(T, O, normW(DO[k].w), DO[k].need).score; alt.push({ kind: "def", key: k, n: DO[k].n, gain: sc - df.score }); } });
+    var altA = alt.filter(function (x) { return x.kind === "att"; }).sort(function (x, y) { return y.gain - x.gain; })[0];
+    var altD = alt.filter(function (x) { return x.kind === "def"; }).sort(function (x, y) { return y.gain - x.gain; })[0];
+    var tips = [];
+    if (altA && altA.gain >= 8) { tips.push({ kind: "att", key: altA.key, txt: "בהתקפה הסגל שלכם מתאים יותר ל\"" + altA.n + "\" (ציון " + Math.min(100, at.score + altA.gain) + " במקום " + at.score + ")" }); }
+    if (altD && altD.gain >= 8) { tips.push({ kind: "def", key: altD.key, txt: "בהגנה הסגל שלכם מתאים יותר ל\"" + altD.n + "\" (ציון " + Math.min(100, df.score + altD.gain) + " במקום " + df.score + ")" }); }
+    var bad = items.filter(function (x) { return !x.ok; }), good = items.filter(function (x) { return x.ok; });
+    var sum = !bad.length ? "כל הדרישות של הטקטיקה מכוסות בסגל שלכם." : bad.length === items.length ? "הסגל לא מכסה אף דרישה של הטקטיקה, כדאי לשקול משהו אחר." : "מכסים " + good.length + " מתוך " + items.length + " דרישות. הנקודה הכי חלשה: " + bad.sort(function (x, y) { return y.gap - x.gap; })[0].txt + ".";
+    return { score: score, tier: tier, att: at.score, def: df.score, items: items, tips: tips, sum: sum, edge: Math.round(((at.mine - at.opp) + (df.mine - df.opp)) * 5) / 10 };
+  }
+  var customN = 0;
+  function addCustom(spec, name, key) {
+    var k = key || "c" + (++customN);
+    if (key) { var nn = parseInt(String(key).slice(1), 10); if (nn > customN) { customN = nn; } }
+    var p = { tempo: TEMPO_V[spec.tempo] || 1 };
+    if (spec.line && spec.line !== "mid") { p.line = LINE_V[spec.line]; }
+    if (spec.wide && spec.wide !== "norm") { p.w = WIDE_V[spec.wide]; }
+    CAT[k] = { n: name, ap: spec.ap, dp: spec.dp, p: p, w: specW(spec), custom: true, spec: JSON.parse(JSON.stringify(spec)) };
+    DESC[k] = [AO[spec.ap].d, DO[spec.dp].d];
+    return k;
+  }
+  function removeCustom(key) { if (CAT[key] && CAT[key].custom) { delete CAT[key]; delete DESC[key]; } }
+
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */
 /* SIM:UI BEGIN - tactical simulator screen: canvas drawing, controls, strategy list. Uses SIM (engine) and app helpers. */
@@ -5112,15 +5260,151 @@ var simUI = (function () {
   function renderStratBar() {
     var k = stratOf(S.ti), rec = recFor(S.ti), top = rec[0].key === k, row = rec.filter(function (r) { return r.key === k; })[0];
     S.stratName.textContent = SIM.CAT[k].n;
-    S.stratTag.textContent = top ? "מומלץ" : (SIM.CAT[k].isNew ? "חדש" : "");
+    var cf = SIM.CAT[k].custom ? fitOf(S.ti, k) : null;
+    S.stratTag.textContent = cf ? "שלי" : (top ? "מומלץ" : (SIM.CAT[k].isNew ? "חדש" : ""));
     S.stratTag.hidden = !S.stratTag.textContent;
-    S.stratWhy.textContent = (top ? "מומלץ: " : "") + (row ? row.why : "");
+    S.stratWhy.textContent = cf ? "ציון התאמה " + cf.score + " (" + cf.tier + "). " + cf.sum : (top ? "מומלץ: " : "") + (row ? row.why : "");
     var op = oppOf(S.ti);
     S.oppLine.textContent = "מולם: " + S.td[op].name + " משחקים \"" + SIM.CAT[stratOf(op)].n + "\"";
+  }
+
+  // ---- custom tactics: saved on this device, scored against the real roster ----
+  var CKEY = "captain-sim-custom", customs = [], customsLoaded = false, B = null;
+  function loadCustoms() {
+    if (customsLoaded) { return; }
+    customsLoaded = true;
+    try {
+      var raw = JSON.parse(localStorage.getItem(CKEY) || "[]");
+      raw.forEach(function (c) {
+        if (c && c.spec && /^c\d+$/.test(String(c.k)) && SIM.AO[c.spec.ap] && SIM.DO[c.spec.dp]) {
+          var nm = String(c.name || "טקטיקה שלי").slice(0, 30);
+          SIM.addCustom(c.spec, nm, c.k); customs.push({ k: c.k, name: nm, spec: c.spec });
+        }
+      });
+    } catch (e) { console.log("custom tactics unreadable"); }
+  }
+  function saveCustoms() { try { localStorage.setItem(CKEY, JSON.stringify(customs)); } catch (e) { console.log("storage unavailable"); } }
+  function fitOf(ti, key) { var c = SIM.CAT[key]; return c && c.spec ? SIM.evaluate(S.td[ti], S.td[oppOf(ti)], c.spec) : null; }
+
+  function chips(parent, label, items, cur, onPick) {
+    var g = el("div", "chips"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
+    var arr = items.map(function (it) {
+      var b = el("button", "chip", it[1]); b.type = "button"; b.dataset.v = it[0]; b.setAttribute("aria-pressed", it[0] === cur ? "true" : "false");
+      b.addEventListener("click", function () { onPick(it[0]); });
+      g.appendChild(b); return b;
+    });
+    parent.appendChild(g); return arr;
+  }
+  function setOn(arr, v) { arr.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"); }); }
+  function curSpec() { return { ap: B.ap, dp: B.dp, line: B.line, tempo: B.tempo, wide: B.wide }; }
+
+  function refreshFit() {
+    var spec = curSpec(), ev = SIM.evaluate(S.td[S.ti], S.td[oppOf(S.ti)], spec);
+    B.ev = ev;
+    B.fScore.textContent = String(ev.score); B.fTier.textContent = ev.tier;
+    B.fCard.className = "fit " + (ev.score >= 75 ? "hi" : ev.score >= 58 ? "ok" : ev.score >= 42 ? "mid" : "lo");
+    B.fSub.textContent = "עם כדור " + ev.att + "  ·  בלי כדור " + ev.def;
+    B.fSum.textContent = ev.sum;
+    B.fBar.style.transform = "scaleX(" + (ev.score / 100) + ")";
+    B.fList.textContent = "";
+    ev.items.forEach(function (x) {
+      var li = el("li", x.ok ? "ok" : "no");
+      li.appendChild(icon(x.ok ? "<path d='M5 12.5l4.5 4.5L19 7'/>" : "<path d='M6 6l12 12M18 6L6 18'/>"));
+      li.appendChild(el("span", "", (x.side === "att" ? "עם כדור: " : "בלי כדור: ") + x.txt));
+      B.fList.appendChild(li);
+    });
+    B.fTips.textContent = "";
+    ev.tips.forEach(function (t) {
+      var b = el("button", "tipbtn"); b.type = "button";
+      b.appendChild(el("span", "", t.txt)); b.appendChild(el("em", "", "להחליף"));
+      b.addEventListener("click", function () {
+        if (t.kind === "att") { B.ap = t.key; setOn(B.chA, t.key); } else { B.dp = t.key; setOn(B.chD, t.key); }
+        refreshDesc(); refreshFit();
+      });
+      B.fTips.appendChild(b);
+    });
+    B.fTips.hidden = !ev.tips.length;
+    B.save.disabled = false;
+  }
+  function refreshDesc() { B.adesc.textContent = "עם כדור: " + SIM.AO[B.ap].d; B.ddesc.textContent = "בלי כדור: " + SIM.DO[B.dp].d; }
+  function openBuilder(key) {
+    var c = key ? customs.filter(function (x) { return x.k === key; })[0] : null, sp = c ? c.spec : null;
+    B = { key: c ? c.k : null, ap: sp ? sp.ap : "counter", dp: sp ? sp.dp : "zone", line: sp ? sp.line || "mid" : "mid", tempo: sp ? sp.tempo || "norm" : "norm", wide: sp ? sp.wide || "norm" : "norm" };
+    var body = S.bBody; body.textContent = "";
+    var nl = el("label", "bl"); nl.appendChild(el("span", "bt", "שם הטקטיקה"));
+    var ni = document.createElement("input"); ni.type = "text"; ni.maxLength = 30; ni.placeholder = "למשל: מתפרצות על המהיר"; ni.value = c ? c.name : "";
+    nl.appendChild(ni); body.appendChild(nl); B.name = ni;
+
+    var ga = el("div", "bg"); ga.appendChild(el("span", "bt", "עם כדור: איך תוקפים"));
+    B.chA = chips(ga, "שיטת התקפה", SIM.AKEYS.map(function (k) { return [k, SIM.AO[k].n]; }), B.ap, function (v) { B.ap = v; setOn(B.chA, v); refreshDesc(); refreshFit(); });
+    B.adesc = el("span", "bd"); ga.appendChild(B.adesc); body.appendChild(ga);
+    var gd = el("div", "bg"); gd.appendChild(el("span", "bt", "בלי כדור: איך מגנים"));
+    B.chD = chips(gd, "שיטת הגנה", SIM.DKEYS.map(function (k) { return [k, SIM.DO[k].n]; }), B.dp, function (v) { B.dp = v; setOn(B.chD, v); refreshDesc(); refreshFit(); });
+    B.ddesc = el("span", "bd"); gd.appendChild(B.ddesc); body.appendChild(gd);
+
+    var gp = el("div", "bg"); gp.appendChild(el("span", "bt", "כוונון"));
+    var rowL = el("div", "br"); rowL.appendChild(el("span", "bn", "קו הגנה"));
+    B.chL = chips(rowL, "קו הגנה", [["low", "נמוך"], ["mid", "אמצע"], ["high", "גבוה"]], B.line, function (v) { B.line = v; setOn(B.chL, v); refreshFit(); });
+    var rowT = el("div", "br"); rowT.appendChild(el("span", "bn", "קצב"));
+    B.chT = chips(rowT, "קצב", [["slow", "איטי"], ["norm", "רגיל"], ["fast", "מהיר"]], B.tempo, function (v) { B.tempo = v; setOn(B.chT, v); refreshFit(); });
+    var rowW = el("div", "br"); rowW.appendChild(el("span", "bn", "רוחב"));
+    B.chW = chips(rowW, "רוחב", [["narrow", "צר"], ["norm", "רגיל"], ["wide", "רחב"]], B.wide, function (v) { B.wide = v; setOn(B.chW, v); refreshFit(); });
+    gp.appendChild(rowL); gp.appendChild(rowT); gp.appendChild(rowW); body.appendChild(gp);
+
+    var fit = el("div", "fit"); B.fCard = fit; fit.setAttribute("aria-live", "polite");
+    var f1 = el("div", "f1"); B.fScore = el("b", "fs"); var ft = el("span", "ft"); B.fTier = el("b", "ftier"); B.fSub = el("span", "fsub"); ft.appendChild(B.fTier); ft.appendChild(B.fSub);
+    f1.appendChild(B.fScore); f1.appendChild(ft); fit.appendChild(f1);
+    var bar = el("div", "fbar"); B.fBar = el("i"); bar.appendChild(B.fBar); fit.appendChild(bar);
+    B.fSum = el("p", "fsum"); fit.appendChild(B.fSum);
+    B.fList = el("ul", "flist"); fit.appendChild(B.fList);
+    B.fTips = el("div", "ftips"); fit.appendChild(B.fTips);
+    fit.appendChild(el("p", "fnote", "הציון מחושב מהציונים של השחקנים שלכם מול " + S.td[oppOf(S.ti)].name + ". זה כלי לשיקול דעת ולא הבטחה לתוצאה."));
+    body.appendChild(fit);
+
+    var act = el("div", "bact");
+    B.save = el("button", "primary", "שמירה והפעלה"); B.save.type = "button"; B.save.addEventListener("click", saveBuilder); act.appendChild(B.save);
+    if (c) { var del = el("button", "danger", "מחיקה"); del.type = "button"; del.addEventListener("click", function () { deleteCustom(c.k); }); act.appendChild(del); }
+    body.appendChild(act);
+    S.bTitle.textContent = c ? "עריכת טקטיקה" : "יצירת טקטיקה";
+    refreshDesc(); refreshFit();
+    S.build.hidden = false; S.build.scrollTop = 0; ni.focus({ preventScroll: true });
+  }
+  function closeBuilder() { S.build.hidden = true; B = null; var t = S.list.hidden ? null : S.listBody.querySelector(".mk"); (t || S.stratBtn).focus({ preventScroll: true }); }
+  function saveBuilder() {
+    var spec = curSpec(), name = B.name.value.replace(/\s+/g, " ").trim().slice(0, 30);
+    if (!name) { name = SIM.AO[spec.ap].n + " + " + SIM.DO[spec.dp].n; }
+    var key;
+    if (B.key) { key = B.key; SIM.addCustom(spec, name, key); customs.forEach(function (c) { if (c.k === key) { c.name = name; c.spec = spec; } }); }
+    else { key = SIM.addCustom(spec, name); customs.push({ k: key, name: name, spec: spec }); }
+    saveCustoms(); closeBuilder(); S.list.hidden = true; setStrat(key);
+  }
+  function deleteCustom(key) {
+    SIM.removeCustom(key); customs = customs.filter(function (c) { return c.k !== key; }); saveCustoms();
+    Object.keys(pick).forEach(function (t) { if (pick[t] === key) { delete pick[t]; } });
+    closeBuilder(); buildWorld(); setPlayUi(); renderStratBar(); openList();
   }
   function openList() {
     var rec = recFor(S.ti), cur = stratOf(S.ti);
     S.listBody.textContent = "";
+    var mk = el("button", "simrow mk"); mk.type = "button";
+    var mt = el("span", "sr-top"); mt.appendChild(el("b", "", "יצירת טקטיקה משלכם")); mk.appendChild(mt);
+    mk.appendChild(el("span", "sr-d", "בוחרים התקפה והגנה, והמשחק נותן ציון התאמה לפי הציונים של השחקנים שלכם"));
+    mk.addEventListener("click", function () { openBuilder(null); });
+    S.listBody.appendChild(mk);
+    customs.forEach(function (cu) {
+      var fit = fitOf(S.ti, cu.k), cb = el("div", "simrowc");
+      var b = el("button", "simrow"); b.type = "button";
+      if (cu.k === cur) { b.setAttribute("aria-current", "true"); }
+      var top = el("span", "sr-top"); top.appendChild(el("b", "", cu.name)); top.appendChild(el("em", "tg", "שלי"));
+      if (fit) { top.appendChild(el("em", "tg key", "התאמה " + fit.score)); }
+      b.appendChild(top);
+      if (fit) { b.appendChild(el("span", "sr-why", fit.tier + ". " + fit.sum)); }
+      b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[cu.k][0]));
+      b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
+      b.addEventListener("click", function () { setStrat(cu.k); });
+      var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
+      cb.appendChild(b); cb.appendChild(eb); S.listBody.appendChild(cb);
+    });
     rec.forEach(function (r, i) {
       var c = SIM.CAT[r.key], b = el("button", "simrow"); b.type = "button";
       if (r.key === cur) { b.setAttribute("aria-current", "true"); }
@@ -5158,6 +5442,7 @@ var simUI = (function () {
 
   function open(ti) {
     if (S) { close(); }
+    loadCustoms();
     var n = result.teams.length;
     var td = []; for (var i = 0; i < n; i++) { td.push(teamData(i)); }
     var miss = missing(td[ti]) || missing(td[oppOf(ti)]);
@@ -5234,6 +5519,11 @@ var simUI = (function () {
     lx.addEventListener("click", closeList); lh.appendChild(lx); lh.appendChild(el("h2", "", "בחירת אסטרטגיה")); list.appendChild(lh);
     S.listBody = el("div", "simrows"); list.appendChild(S.listBody); S.list = list; ov.appendChild(list);
 
+    var bd = el("div", "simlist simbuild"); bd.hidden = true; bd.setAttribute("role", "dialog"); bd.setAttribute("aria-label", "יצירת טקטיקה");
+    var bh = el("div", "simbar"); var bx = el("button", "simx"); bx.type = "button"; bx.setAttribute("aria-label", "חזרה"); bx.appendChild(icon("<path d='M6 6l12 12M18 6L6 18'/>"));
+    bx.addEventListener("click", closeBuilder); bh.appendChild(bx); S.bTitle = el("h2", "", "יצירת טקטיקה"); bh.appendChild(S.bTitle); bd.appendChild(bh);
+    S.bBody = el("div", "simrows bbody"); bd.appendChild(S.bBody); S.build = bd; ov.appendChild(bd);
+
     document.body.appendChild(ov); document.body.classList.add("sim-open");
     S.prevFocus = document.activeElement;
     buildWorld(); layout(); renderStratBar(); setPlayUi();
@@ -5247,7 +5537,7 @@ var simUI = (function () {
   function play0() { S.play ? S.play.focus({ preventScroll: true }) : S.next.focus({ preventScroll: true }); }
   function onKey(e) {
     if (!S) { return; }
-    if (e.key === "Escape") { if (S.list && !S.list.hidden) { closeList(); } else { close(); } }
+    if (e.key === "Escape") { if (S.build && !S.build.hidden) { closeBuilder(); } else if (S.list && !S.list.hidden) { closeList(); } else { close(); } }
   }
   function close() {
     if (!S) { return; }
@@ -5259,7 +5549,7 @@ var simUI = (function () {
     if (pf && pf.focus) { try { pf.focus({ preventScroll: true }); } catch (e) { console.log("focus failed"); } }
   }
   document.addEventListener("visibilitychange", function () { if (S && document.hidden && S.state === "play") { S.state = "paused"; setPlayUi(); } });
-  return { open: open, close: close, state: function () { return S; }, dev: function () { return { draw: draw, layout: layout, S: S, setStrat: setStrat, setMode: setMode, onPlay: onPlay, startScene: startScene, pick: pick }; } };
+  return { open: open, close: close, state: function () { return S; }, dev: function () { return { draw: draw, layout: layout, S: S, setStrat: setStrat, setMode: setMode, onPlay: onPlay, startScene: startScene, pick: pick, openBuilder: openBuilder, openList: openList, customs: function () { return customs; } }; } };
 })();
 /* SIM:UI END */
 

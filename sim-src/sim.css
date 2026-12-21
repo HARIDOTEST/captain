@@ -55,4 +55,41 @@ body.sim-open { overflow: hidden; }
 .simmiss p { padding: 28px 16px; line-height: 1.7; font-size: 1.02rem; }
 @media (max-height: 640px) { .simcap { min-height: 84px; padding-top: 10px; } .simcap .cw { font-size: 0.82rem; } .simstrat { min-height: 50px; padding-block: 5px; } }
 @media (prefers-reduced-motion: reduce) { .simov, .simlist, .simcap.swap .ct, .simcap.swap .cw { animation: none; } .simcap .cp { transition: none; } }
+.simrow.mk { border-style: dashed; border-color: var(--accent); background: transparent; }
+.simrow.mk b { color: var(--accent); }
+.simrowc { display: grid; gap: 4px; }
+.simedit { min-height: 44px; background: transparent; border: 1px solid var(--hair-2); font-size: 0.85rem; font-weight: 700; color: var(--accent); }
+.bbody { gap: 14px; padding-bottom: 36px; }
+.bbody .bl, .bbody .bg { display: grid; gap: 6px; }
+.bbody .bt { font-weight: 800; font-size: 0.92rem; }
+.bbody .bd { font-size: 0.8rem; color: var(--muted); line-height: 1.4; min-height: 2.2em; }
+.bbody .br { display: grid; gap: 4px; }
+.bbody .bn { font-size: 0.82rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 0.88rem; font-weight: 600; background: var(--field); border: 1px solid var(--hair-2); border-radius: var(--r-tag); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; }
+.fit { display: grid; gap: 8px; padding: 12px; background: var(--field); border: 1px solid var(--hair-2); border-inline-start: 4px solid var(--hair-2); --fc: var(--muted); }
+.fit.hi { --fc: var(--accent); } .fit.ok { --fc: #7fd18b; } .fit.mid { --fc: var(--hi, #ffd43b); } .fit.lo { --fc: var(--flag, #ff8478); }
+.fit { border-inline-start-color: var(--fc); }
+.fit .f1 { display: flex; align-items: center; gap: 12px; }
+.fit .fs { font-family: var(--font-num); font-size: 2.6rem; line-height: 1; color: var(--fc); min-width: 2.4ch; }
+.fit .ft { display: grid; gap: 2px; }
+.fit .ftier { font-size: 1.05rem; font-weight: 800; }
+.fit .fsub { font-size: 0.82rem; color: var(--muted); }
+.fit .fbar { height: 4px; background: var(--hair); }
+.fit .fbar i { display: block; height: 100%; background: var(--fc); transform-origin: right; transition: transform var(--t-mid) var(--ease); }
+.fit .fsum { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+.fit .flist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fit .flist li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.84rem; line-height: 1.4; }
+.fit .flist svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.fit .flist .ok svg { stroke: var(--accent); } .fit .flist .no svg { stroke: var(--flag, #ff8478); }
+.fit .flist .no { color: var(--ink); } .fit .flist .ok { color: var(--muted); }
+.fit .ftips { display: grid; gap: 6px; }
+.tipbtn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; text-align: start; font-size: 0.84rem; font-weight: 500; background: transparent; border: 1px dashed var(--accent); }
+.tipbtn em { margin-inline-start: auto; font-style: normal; font-weight: 800; color: var(--accent); flex: none; }
+.fit .fnote { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.bact { display: grid; gap: 8px; }
+.bact button { min-height: 48px; }
+.bact .danger { background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); }
+@media (prefers-reduced-motion: reduce) { .fit .fbar i { transition: none; } }
 /* SIM:CSS END */

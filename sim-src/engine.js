@@ -1206,7 +1206,115 @@ var SIM = (function () {
     return res;
   }
 
+
+  // ---------------- custom tactic builder ----------------
+  // attack options: w = attribute weights (same order as AN), need = checks against the real roster
+  // check: { i: attribute, who: best|avg|line|gk, min: 1..10, lbl: what the role is called }
+  var AO = {
+    build: { n: "בנייה מאחור", d: "מהשוער דרך הבלמים והאמצע", w: [0, 0.15, 0.4, 0, 0.15, 0, 0, 0.3], need: [{ i: 2, who: "best", min: 6, lbl: "מוסר שמוביל את הבנייה" }, { i: 2, who: "gk", min: 5, lbl: "שוער שמתחיל משחק" }] },
+    tri: { n: "משולשים והחזקה", d: "מסירות קצרות בסבלנות סביב המוסר הכי טוב", w: [0, 0, 0.4, 0, 0.2, 0, 0, 0.4], need: [{ i: 2, who: "avg", min: 5.5, lbl: "מסירות של כל הקבוצה" }, { i: 7, who: "best", min: 6, lbl: "קורא משחק" }] },
+    counter: { n: "מתפרצות", d: "כדור ארוך מהיר לרץ המהיר ביותר ופיניש", w: [0.45, 0.15, 0, 0.3, 0, 0.1, 0, 0], need: [{ i: 0, who: "best", min: 7, lbl: "רץ מהיר לפתוח עליו" }, { i: 3, who: "best", min: 6, lbl: "מסיים מצבים" }, { i: 2, who: "best", min: 6, lbl: "מי שמוסר ארוך" }] },
+    wings: { n: "משחק אגפים", d: "הכדור לכנף, ריצת תמיכה, מרכוז לרחבה", w: [0.3, 0, 0.2, 0.2, 0.3, 0, 0, 0], need: [{ i: 4, who: "best", min: 6, lbl: "כנף שעוקף" }, { i: 2, who: "best", min: 5.5, lbl: "מי שמרכז" }] },
+    direct: { n: "כדור ישיר", d: "כדור ארוך לחלוץ החזק, הורדה ובעיטה", w: [0.2, 0, 0, 0.3, 0, 0.15, 0.35, 0], need: [{ i: 6, who: "best", min: 6.5, lbl: "חלוץ חזק למשענת" }, { i: 3, who: "best", min: 6, lbl: "מסיים מצבים" }] },
+    long: { n: "בעיטות מבחוץ", d: "מושכים הגנה הצידה ובועטים מבחוץ", w: [0, 0, 0.1, 0.6, 0, 0, 0.1, 0.2], need: [{ i: 3, who: "best", min: 7, lbl: "בועט חזק" }, { i: 7, who: "best", min: 5, lbl: "מי שמוצא את הזווית" }] },
+    iso: { n: "אחד על אחד", d: "מפנים צד ונותנים לדריבלן לקחת את המגן", w: [0.25, 0, 0, 0.15, 0.45, 0, 0.15, 0], need: [{ i: 4, who: "best", min: 7, lbl: "דריבלן" }] },
+    overload: { n: "עומס בצד והעברה", d: "מצטופפים בצד אחד ואז אלכסוני לצד הרחוק", w: [0.1, 0, 0.35, 0, 0.2, 0.15, 0, 0.2], need: [{ i: 2, who: "best", min: 6.5, lbl: "מי שמחליף צד" }, { i: 5, who: "avg", min: 5, lbl: "סיבולת לריצות לצד" }] },
+    wall: { n: "קיר ופריצה", d: "מסירה וריצה, וחוזרים עם כדור", w: [0.1, 0, 0.4, 0, 0.25, 0, 0, 0.25], need: [{ i: 2, who: "avg", min: 5.5, lbl: "מסירות של כולם" }, { i: 4, who: "best", min: 5.5, lbl: "מי שפורץ" }] },
+    through: { n: "כדור עומק", d: "מסירה חכמה בין הבלמים לריצה אלכסונית", w: [0.3, 0, 0.3, 0.1, 0, 0, 0, 0.3], need: [{ i: 7, who: "best", min: 6.5, lbl: "ראיית משחק למסירת עומק" }, { i: 0, who: "best", min: 6.5, lbl: "רץ לעומק" }] },
+    stepup: { n: "בלם עולה", d: "הבלם עולה עם הכדור כשחקן נוסף", w: [0, 0.25, 0.3, 0, 0, 0, 0.2, 0.25], need: [{ i: 2, who: "line", min: 5.5, lbl: "בלמים שיודעים למסור" }] },
+    decoy: { n: "ריצות מסיחות", d: "הכוכב רץ לצד ומושך שומר, הנכנס אחריו מקבל חלל", w: [0.3, 0, 0, 0.2, 0.2, 0, 0, 0.3], need: [{ i: 7, who: "best", min: 6, lbl: "קורא משחק" }, { i: 0, who: "best", min: 6, lbl: "מהיר" }] }
+  };
+  var DO = {
+    press: { n: "לחץ גבוה", d: "שני שחקנים סוגרים את הכדור וכולם עולים", w: [0.2, 0, 0, 0, 0, 0.5, 0.3, 0], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 6, who: "avg", min: 5, lbl: "כוח לתקל" }] },
+    counterpress: { n: "לחץ מיידי", d: "מיד אחרי איבוד שלושה שחקנים סוגרים", w: [0.25, 0.15, 0, 0, 0, 0.35, 0.25, 0], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 0, who: "avg", min: 5.5, lbl: "מהירות לסגור" }] },
+    block: { n: "בלוק נמוך", d: "שתי שורות צפופות קרוב לשער", w: [0, 0.5, 0, 0, 0, 0, 0.3, 0.2], need: [{ i: 1, who: "line", min: 6, lbl: "בלמים חזקים בהגנה" }, { i: 6, who: "avg", min: 5, lbl: "כוח פיזי" }] },
+    zone: { n: "הגנה אזורית", d: "קווים שזזים עם הכדור, הקרוב יוצא", w: [0, 0.25, 0.2, 0, 0, 0.25, 0.15, 0.15], need: [{ i: 7, who: "avg", min: 5.5, lbl: "קריאת משחק של הקבוצה" }, { i: 1, who: "avg", min: 5.5, lbl: "הגנה של הקבוצה" }] },
+    funnel: { n: "הכוונה לקו", d: "דוחפים את המחזיק לקו הצד ושם סוגרים", w: [0.2, 0.3, 0, 0, 0, 0.25, 0, 0.25], need: [{ i: 1, who: "line", min: 6, lbl: "בלמים שמכוונים" }, { i: 7, who: "best", min: 5.5, lbl: "מי שקורא את הכיוון" }] },
+    trap: { n: "מלכודת באמצע", d: "סוגרים משולש על הכדור באמצע המגרש", w: [0.1, 0.25, 0, 0, 0, 0.2, 0.2, 0.25], need: [{ i: 1, who: "avg", min: 5.5, lbl: "הגנה של הקבוצה" }, { i: 7, who: "avg", min: 5.5, lbl: "קריאת משחק" }] },
+    mark: { n: "שמירה צמודה", d: "כל מגן צמוד לשחקן שלו", w: [0.25, 0.3, 0, 0, 0, 0.25, 0.2, 0], need: [{ i: 0, who: "line", min: 5.5, lbl: "מגנים מהירים" }, { i: 1, who: "line", min: 6, lbl: "מגנים טובים" }, { i: 5, who: "avg", min: 5.5, lbl: "סיבולת" }] },
+    offside: { n: "קו נבדל", d: "כל הקו עולה יחד ותופס נבדל", w: [0.3, 0.3, 0, 0, 0, 0.15, 0, 0.25], need: [{ i: 0, who: "line", min: 6, lbl: "קו הגנה מהיר" }, { i: 7, who: "line", min: 6, lbl: "בלמים שקוראים משחק" }] },
+    physical: { n: "הגנה פיזית", d: "תיקולים חזקים בגוף", w: [0, 0.2, 0, 0.1, 0, 0.2, 0.5, 0], need: [{ i: 6, who: "avg", min: 6, lbl: "כוח פיזי" }] },
+    libero: { n: "ליברו חופשי", d: "ליברו מאחורי הקו מנקה כל כדור עומק", w: [0.25, 0.35, 0.2, 0, 0, 0, 0.1, 0.1], need: [{ i: 1, who: "best", min: 7, lbl: "ליברו שקורא הגנה" }, { i: 0, who: "best", min: 6, lbl: "ליברו מהיר" }] },
+    trigger: { n: "לחץ על טריגר", d: "בלוק אמצעי שלוחץ רק אחרי מסירה אחורה או נגיעה כבדה", w: [0.3, 0.1, 0, 0, 0, 0.4, 0, 0.2], need: [{ i: 5, who: "avg", min: 6, lbl: "סיבולת ללחץ" }, { i: 7, who: "best", min: 6, lbl: "מי שמזהה את הטריגר" }] }
+  };
+  var AKEYS = ["build", "tri", "counter", "wings", "direct", "long", "iso", "overload", "wall", "through", "stepup", "decoy"];
+  var DKEYS = ["press", "counterpress", "block", "zone", "funnel", "trap", "mark", "offside", "physical", "libero", "trigger"];
+  var LINE_V = { low: -0.08, mid: 0, high: 0.1 }, TEMPO_V = { slow: 0.85, norm: 1, fast: 1.15 }, WIDE_V = { narrow: 0.78, norm: 0, wide: 1.1 };
+  function normW(w) { var t = 0, i; for (i = 0; i < 8; i++) { t += w[i]; } return w.map(function (x) { return t > 0 ? x / t : 0; }); }
+  function bestOf(T, i) {
+    var b = null; T.starters.forEach(function (q) { if (!b || q.p.a[i] > b.p.a[i]) { b = q; } }); return b ? b.p : T.keeper.p;
+  }
+  // one check against the real roster -> { ok, txt }
+  function runCheck(T, c) {
+    var v, who, ok, txt;
+    if (c.who === "best") { var b = bestOf(T, c.i); v = b.a[c.i]; who = b.name; ok = v >= c.min;
+      txt = ok ? c.lbl + ": " + who + " (" + AN[c.i] + " " + fmt(v) + ")" : "חסר " + c.lbl + ": הכי גבוה " + who + " עם " + AN[c.i] + " " + fmt(v) + " (צריך " + fmt(c.min) + " ומעלה)"; }
+    else if (c.who === "gk") { v = T.keeper.p.a[c.i]; ok = v >= c.min;
+      txt = ok ? c.lbl + ": " + T.keeper.p.name + " (" + AN[c.i] + " " + fmt(v) + ")" : "השוער " + T.keeper.p.name + " עם " + AN[c.i] + " " + fmt(v) + " בלבד, " + c.lbl + " צריך " + fmt(c.min) + " ומעלה"; }
+    else {
+      var list = c.who === "line" ? T.starters.filter(function (q) { return q.role === "DEF"; }) : [];
+      if (!list.length) { list = T.starters; }
+      v = 0; list.forEach(function (q) { v += q.p.a[c.i] / list.length; }); ok = v >= c.min;
+      var scope = c.who === "line" ? "בהגנה" : "בקבוצה";
+      txt = ok ? c.lbl + ": ממוצע " + AN[c.i] + " " + scope + " " + fmt(v) : c.lbl + ": ממוצע " + AN[c.i] + " " + scope + " " + fmt(v) + " בלבד (צריך " + fmt(c.min) + " ומעלה)";
+    }
+    return { ok: ok, txt: txt, gap: ok ? 0 : c.min - v };
+  }
+  function sideScore(T, O, w, checks) {
+    var m = means(T), o = means(O), nw = normW(w), mine = 0, opp = 0, i;
+    for (i = 0; i < 8; i++) { mine += nw[i] * m[i]; opp += nw[i] * o[i]; }
+    var items = checks.map(function (c) { return runCheck(T, c); }), pass = 0;
+    items.forEach(function (x) { if (x.ok) { pass++; } });
+    var A = clamp((mine - 3) / 5, 0, 1), E = clamp(0.5 + (mine - opp) / 6, 0, 1), C = items.length ? pass / items.length : 1;
+    return { score: Math.round(100 * (0.4 * A + 0.2 * E + 0.4 * C)), items: items, mine: mine, opp: opp };
+  }
+  function addNeed(list, c) { if (!list.some(function (x) { return x.i === c.i && x.who === c.who && x.min >= c.min; })) { list.push(c); } }
+  function specChecks(spec) {
+    var a = AO[spec.ap].need.slice(), d = DO[spec.dp].need.slice();
+    if (spec.line === "high") { addNeed(d, { i: 0, who: "line", min: 6, lbl: "קו גבוה דורש הגנה מהירה" }); }
+    if (spec.line === "low") { addNeed(a, { i: 0, who: "best", min: 6, lbl: "קו נמוך דורש רץ שיוצא מהר להתקפה" }); }
+    if (spec.tempo === "fast") { addNeed(a, { i: 5, who: "avg", min: 6, lbl: "קצב גבוה דורש סיבולת" }); }
+    if (spec.tempo === "slow") { addNeed(a, { i: 2, who: "avg", min: 5, lbl: "קצב איטי דורש מסירות נקיות" }); }
+    return { a: a, d: d };
+  }
+  function specW(spec) {
+    var a = normW(AO[spec.ap].w), d = normW(DO[spec.dp].w), w = [], i;
+    for (i = 0; i < 8; i++) { w.push(0.5 * a[i] + 0.5 * d[i]); }
+    if (spec.line === "high") { w[0] += 0.06; w[5] += 0.04; } if (spec.line === "low") { w[1] += 0.06; w[6] += 0.04; }
+    if (spec.tempo === "fast") { w[5] += 0.06; w[0] += 0.04; } if (spec.tempo === "slow") { w[2] += 0.06; w[7] += 0.04; }
+    return normW(w);
+  }
+  // fit of a built tactic to the team: score 0..100, per-side scores, stat-based reasons, better alternatives
+  function evaluate(T, O, spec) {
+    var ck = specChecks(spec), at = sideScore(T, O, normW(AO[spec.ap].w), ck.a), df = sideScore(T, O, normW(DO[spec.dp].w), ck.d);
+    var score = Math.round((at.score + df.score) / 2), tier = score >= 75 ? "מתאים מאוד" : score >= 58 ? "מתאים" : score >= 42 ? "בינוני" : "לא מתאים";
+    var items = at.items.map(function (x) { return { ok: x.ok, txt: x.txt, side: "att" }; }).concat(df.items.map(function (x) { return { ok: x.ok, txt: x.txt, side: "def" }; }));
+    var alt = [];
+    AKEYS.forEach(function (k) { if (k !== spec.ap) { var sc = sideScore(T, O, normW(AO[k].w), AO[k].need).score; alt.push({ kind: "att", key: k, n: AO[k].n, gain: sc - at.score }); } });
+    DKEYS.forEach(function (k) { if (k !== spec.dp) { var sc = sideScore(T, O, normW(DO[k].w), DO[k].need).score; alt.push({ kind: "def", key: k, n: DO[k].n, gain: sc - df.score }); } });
+    var altA = alt.filter(function (x) { return x.kind === "att"; }).sort(function (x, y) { return y.gain - x.gain; })[0];
+    var altD = alt.filter(function (x) { return x.kind === "def"; }).sort(function (x, y) { return y.gain - x.gain; })[0];
+    var tips = [];
+    if (altA && altA.gain >= 8) { tips.push({ kind: "att", key: altA.key, txt: "בהתקפה הסגל שלכם מתאים יותר ל\"" + altA.n + "\" (ציון " + Math.min(100, at.score + altA.gain) + " במקום " + at.score + ")" }); }
+    if (altD && altD.gain >= 8) { tips.push({ kind: "def", key: altD.key, txt: "בהגנה הסגל שלכם מתאים יותר ל\"" + altD.n + "\" (ציון " + Math.min(100, df.score + altD.gain) + " במקום " + df.score + ")" }); }
+    var bad = items.filter(function (x) { return !x.ok; }), good = items.filter(function (x) { return x.ok; });
+    var sum = !bad.length ? "כל הדרישות של הטקטיקה מכוסות בסגל שלכם." : bad.length === items.length ? "הסגל לא מכסה אף דרישה של הטקטיקה, כדאי לשקול משהו אחר." : "מכסים " + good.length + " מתוך " + items.length + " דרישות. הנקודה הכי חלשה: " + bad.sort(function (x, y) { return y.gap - x.gap; })[0].txt + ".";
+    return { score: score, tier: tier, att: at.score, def: df.score, items: items, tips: tips, sum: sum, edge: Math.round(((at.mine - at.opp) + (df.mine - df.opp)) * 5) / 10 };
+  }
+  var customN = 0;
+  function addCustom(spec, name, key) {
+    var k = key || "c" + (++customN);
+    if (key) { var nn = parseInt(String(key).slice(1), 10); if (nn > customN) { customN = nn; } }
+    var p = { tempo: TEMPO_V[spec.tempo] || 1 };
+    if (spec.line && spec.line !== "mid") { p.line = LINE_V[spec.line]; }
+    if (spec.wide && spec.wide !== "norm") { p.w = WIDE_V[spec.wide]; }
+    CAT[k] = { n: name, ap: spec.ap, dp: spec.dp, p: p, w: specW(spec), custom: true, spec: JSON.parse(JSON.stringify(spec)) };
+    DESC[k] = [AO[spec.ap].d, DO[spec.dp].d];
+    return k;
+  }
+  function removeCustom(key) { if (CAT[key] && CAT[key].custom) { delete CAT[key]; delete DESC[key]; } }
+
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */
