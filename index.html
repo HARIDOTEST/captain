@@ -998,6 +998,14 @@
   .srow .step { width: 44px; height: 44px; border-radius: var(--r-in); }
   .srow output { border-radius: var(--r-tag); height: 26px; }
 
+
+  /* ---- strong foot field ---- */
+  .footfield { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+  .footfield > span { font-size: 0.82rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+  .footfield .seg { flex: 1; max-width: 300px; display: flex; }
+  .footfield .seg button { flex: 1; min-height: 44px; }
+  .pcard .nm .ft { display: inline-block; margin-inline-start: 8px; padding: 1px 6px; border: 1px solid var(--hair-2); border-radius: var(--r-tag); font-size: 0.68rem; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; vertical-align: 2px; }
+
 </style>
 </head>
 <body>
@@ -1088,6 +1096,10 @@
     <div class="namefield">
       <label for="pname">שם</label>
       <input type="text" id="pname" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="למשל: דני">
+    </div>
+    <div class="footfield" role="group" aria-labelledby="foot-l">
+      <span id="foot-l">רגל חזקה</span>
+      <div class="seg" id="pfoot"></div>
     </div>
     <div class="preview">
       <svg class="radar" id="fradar" viewBox="-70 -70 140 140" aria-hidden="true"></svg>
@@ -1442,7 +1454,33 @@
     drawRadar($("fradar"), a, true);
   }
   var lastFocus = null;
+  var curFoot = "";
+  var FOOT_LABEL = { R: "רגל ימין", L: "רגל שמאל" };
+  function setFoot(v) {
+    curFoot = v === "L" || v === "R" ? v : "";
+    var bs = $("pfoot").children;
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute("data-v") === curFoot;
+      bs[i].classList.toggle("on", on);
+      bs[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  function buildFoot() {
+    var host = $("pfoot");
+    [["", "לא מוגדר"], ["R", "ימין"], ["L", "שמאל"]].forEach(function (o) {
+      var b = el("button", "", o[1]);
+      b.type = "button";
+      b.setAttribute("data-v", o[0]);
+      b.addEventListener("click", function () { setFoot(o[0]); });
+      host.appendChild(b);
+    });
+    setFoot("");
+  }
+  function applyFoot(target) {
+    if (curFoot) { target.foot = curFoot; } else { delete target.foot; }
+  }
   function openSheet(p) {
+    setFoot(p ? p.foot : "");
     lastFocus = document.activeElement;
     editingId = p ? p.id : null;
     $("pname").value = p ? p.name : "";
@@ -1475,10 +1513,12 @@
     var wasNew = editingId === null;
     if (!wasNew) {
       for (var i = 0; i < players.length; i++) {
-        if (players[i].id === editingId) { players[i].name = name; players[i].a = a; }
+        if (players[i].id === editingId) { players[i].name = name; players[i].a = a; applyFoot(players[i]); }
       }
     } else {
-      players.push({ id: nextId++, name: name, a: a, on: true });
+      var np = { id: nextId++, name: name, a: a, on: true };
+      applyFoot(np);
+      players.push(np);
     }
     closeSheet();
     changed();
@@ -1841,7 +1881,7 @@
     $("pi-av").textContent = tp.name.charAt(0);
     $("pi-name").textContent = tp.name;
     var shownRole = role || bestOutRole(tp.fit);
-    $("pi-sub").textContent = meta.name + " · " + (role ? ROLES[role].label : "מתאים ל" + ROLES[shownRole].label);
+    $("pi-sub").textContent = meta.name + " · " + (role ? ROLES[role].label : "מתאים ל" + ROLES[shownRole].label) + (tp.foot ? " · " + FOOT_LABEL[tp.foot] : "");
     var body = $("pi-body");
     body.textContent = "";
     var hero = el("div", "pihero");
@@ -2026,7 +2066,9 @@
       card.setAttribute("aria-label", p.name + ", דירוג " + f1(ov) + (p.on ? ", מגיע" : ", לא מגיע"));
       card.appendChild(el("span", "check", ""));
       var main = el("div", "pmain");
-      main.appendChild(el("div", "nm", p.name));
+      var nmEl = el("div", "nm", p.name);
+      if (p.foot) { nmEl.appendChild(el("span", "ft", FOOT_LABEL[p.foot])); }
+      main.appendChild(nmEl);
       var mini = el("div", "mini");
       mini.title = p.a.map(function (v, i) { return ATTR_SHORT[i] + " " + f1(v); }).join(" · ");
       p.a.forEach(function (v) {
@@ -2939,7 +2981,7 @@
   function doSplit() {
     var list = [];
     players.forEach(function (p) {
-      if (p.on) { list.push({ id: p.id, name: p.name, a: p.a, ov: overall(p.a), fit: fits(p.a) }); }
+      if (p.on) { list.push({ id: p.id, name: p.name, a: p.a, ov: overall(p.a), fit: fits(p.a), foot: p.foot }); }
     });
     var pl = planFor(list.length), k = pl.k;
     if (list.length < k * 2) {
@@ -4357,7 +4399,7 @@
     if (mode === "export") {
       $("io-title").textContent = "ייצוא סגל";
       $("io-hint").textContent = "זה כל הסגל עם הסטטים. לוחצים העתק, ובאפליקציה השנייה: ייבוא סגל ← הדבק.";
-      $("io-text").value = JSON.stringify({ app: "captain", v: 1, players: players.map(function (q) { return { name: q.name, a: q.a, on: !!q.on }; }) });
+      $("io-text").value = JSON.stringify({ app: "captain", v: 1, players: players.map(function (q) { var o = { name: q.name, a: q.a, on: !!q.on }; if (q.foot) { o.foot = q.foot; } return o; }) });
       $("io-text").readOnly = true;
     } else {
       $("io-title").textContent = "ייבוא סגל";
@@ -4387,7 +4429,9 @@
         if (isNaN(v)) { v = 5; }
         a.push(Math.round(clampN(v, 1, 10) * 10) / 10);
       }
-      out.push({ name: q.name.replace(/^\s+|\s+$/g, "").slice(0, 30), a: a, on: q.on !== false });
+      var ob = { name: q.name.replace(/^\s+|\s+$/g, "").slice(0, 30), a: a, on: q.on !== false };
+      if (q.foot === "L" || q.foot === "R") { ob.foot = q.foot; }
+      out.push(ob);
     }
     if (!out.length) { return { err: "לא נמצא אף שחקן תקין." }; }
     return { list: out };
@@ -4409,8 +4453,8 @@
     r.list.forEach(function (n) {
       var ex = null;
       players.forEach(function (q) { if (q.name === n.name) { ex = q; } });
-      if (ex) { ex.a = n.a; ex.on = n.on; updated++; }
-      else { players.push({ id: nextId++, name: n.name, a: n.a, on: n.on }); added++; }
+      if (ex) { ex.a = n.a; ex.on = n.on; if (n.foot) { ex.foot = n.foot; } updated++; }
+      else { var addp = { id: nextId++, name: n.name, a: n.a, on: n.on }; if (n.foot) { addp.foot = n.foot; } players.push(addp); added++; }
     });
     changed();
     $("io-err").className = "ioerr ok";
@@ -4475,7 +4519,7 @@
     if (!name) { $("err").textContent = "חסר שם לשחקן."; return; }
     var a = readSliders(), idx = -1, i;
     for (i = 0; i < list.length; i++) {
-      if (list[i].id === editingId) { idx = i; list[i].name = name; list[i].a = a; }
+      if (list[i].id === editingId) { idx = i; list[i].name = name; list[i].a = a; applyFoot(list[i]); }
     }
     if (idx < 0) { return; }
     swDirty = true;
@@ -4683,6 +4727,7 @@
     if (rosterHash) { try { localStorage.setItem("football-split-admin", "1"); } catch (e4) { console.log("storage unavailable"); } }
     load();
     buildSliders();
+    buildFoot();
     var restored = loadResult();
     buildSegs();
     renderRoster();
