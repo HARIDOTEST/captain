@@ -1102,6 +1102,17 @@ body.sim-open { overflow: hidden; }
 .simgrp { display: grid; gap: 8px; }
 .simgrp h3 { margin: 10px 0 0; font-size: 0.9rem; font-weight: 800; color: var(--accent); letter-spacing: 0.01em; }
 .simrow .sr-fit { margin-inline-start: auto; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.tacx { display: grid; gap: 6px; }
+.tacbtn { min-height: 44px; padding: 6px 12px; text-align: start; background: transparent; border: 1px solid var(--hair-2); font-size: 0.84rem; font-weight: 700; color: var(--accent); }
+.tacbtn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.tacd { display: grid; gap: 10px; padding: 10px 12px; background: var(--field); border: 1px solid var(--hair-2); }
+.tacd[hidden] { display: none; }
+.tacd .tacv { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+.tacs { display: grid; gap: 4px; padding-inline-start: 10px; border-inline-start: 3px solid var(--hair-2); }
+.tacs.ok { border-inline-start-color: var(--accent); } .tacs.no { border-inline-start-color: var(--flag, #ff8478); }
+.tacs b { font-size: 0.84rem; }
+.tacs ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.82rem; line-height: 1.45; color: var(--ink); }
+.tacd .tacn { margin: 0; font-size: 0.74rem; color: var(--muted); }
 /* SIM:CSS END */
 </style>
 </head>
@@ -2860,7 +2871,7 @@ body.sim-open { overflow: hidden; }
       oc++;
     });
     for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
-    var rk = tacRank(st, others), bestK = rk[0].key, altK = rk[1].key, recK = bestK, pk = result.pick && result.pick[ti];
+    var rk = tacRank(st, others, ti), bestK = rk[0].key, altK = rk[1].key, recK = bestK, pk = result.pick && result.pick[ti];
     if (pk && SIM.CAT[pk] && tacEnsure(pk)) { if (altK === pk) { altK = bestK; } bestK = pk; } else { pk = null; }
     var weak = 0, oweak = 0;
     for (i = 1; i < ATTRS.length; i++) {
@@ -3530,6 +3541,7 @@ body.sim-open { overflow: hidden; }
       wy.appendChild(document.createTextNode("זה הסגנון שהכי מתאים ליכולות שיש לכם."));
     }
     box.appendChild(wy);
+    box.appendChild(tacToggle(ti, t.style));
     var ul = el("ul", "ttips");
     var likey = el("li");
     likey.appendChild(el("span", "tg key", "שחקן מפתח"));
@@ -3566,6 +3578,12 @@ body.sim-open { overflow: hidden; }
     box.appendChild(ul);
     return box;
   }
+
+
+
+
+
+
 
 
 
@@ -3759,12 +3777,13 @@ var SIM = (function () {
   }
 
   // ---- shapes ----
+  var SOFT = false; // calm start layout (idle and the opening moves): shapes keep clear of each other
   function shapeUV(p, phase, bu, bv, line, wf, ak) {
     var b = p.b[phase], r = p.role;
     var u = b.u + (bu - 0.5) * LAT[r];
     var v = b.v + (bv - 0.45) * ADV[r] * (ak || 1) + (r === "GK" ? 0 : line);
     u = 0.5 + (u - 0.5) * wf;
-    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, r === "GK" ? 0.4 : (phase === "d" ? 0.78 : 0.88))];
+    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, r === "GK" ? 0.4 : (phase === "d" ? (SOFT ? 0.58 : 0.78) : 0.88))];
   }
   function nearest(list, x, y, n) {
     return list.slice().sort(function (p, q) { return dxy(p.x, p.y, x, y) - dxy(q.x, q.y, x, y); }).slice(0, n);
@@ -3773,25 +3792,54 @@ var SIM = (function () {
   function dirOwnGoal(w, ds) { var g = toAbs(w, ds, 0.5, 0); return g; }
   function unit(x, y) { var d = hyp(x, y) || 1; return [x / d, y / d]; }
 
+  var RF = { DEF: 0.8, MID: 1, WNG: 1, ST: 0.7, GK: 0 }, VFLOOR = { DEF: 0.2, MID: 0.32, WNG: 0.4, ST: 0.46, GK: 0 };
   function defaults(w) {
     var as = w.att, ds = 1 - as, bx = w.ball.x, by = w.ball.y, i;
     var bua = toUV(w, as, bx, by), bud = toUV(w, ds, bx, by);
-    var tempo = clamp((w.S[as].p.tempo || 1), 0.6, 1.3);
+    var tempo = clamp((w.S[as].p.tempo || 1), 0.6, 1.3), adv = w.adv || 0;
+    SOFT = !!(w.idle || (w.beat && w.beat.intro));
+    var dak = SOFT ? 1.15 : 1.5;
+    // attackers: structure steps up as the build-up starts (adv), but never runs far ahead of the ball
+    var auv = [], maxV = 0;
     for (i = 0; i < w.side[as].length; i++) {
       var p = w.side[as][i];
       var uv = shapeUV(p, "a", bua[0], bua[1], 0, 1);
-      put(w, p, toAbs(w, as, uv[0], uv[1]), clamp(0.74 * tempo, 0.55, 1));
+      if (!p.gk) { uv[1] = clamp(uv[1] + adv * RF[p.role], 0.07, 0.88); if (uv[1] > maxV) { maxV = uv[1]; } }
+      auv.push(uv);
+    }
+    // where the opposing back line stands (own-goal distance), so the two front lines never sit on top of each other
+    var dl = 9, dprm = w.S[ds].p, dneed = 0.1 + 0.22 * clamp(bud[1], 0, 1);
+    for (i = 0; i < w.side[ds].length; i++) {
+      var dq = w.side[ds][i];
+      if (!dq.gk) { var dv = shapeUV(dq, "d", bud[0], bud[1], (dprm.line || 0) * 2.3, dprm.w || 1, dak)[1]; if (dv < dl) { dl = dv; } }
+    }
+    dl = Math.max(dl, dneed);
+    var cap = SOFT ? Math.min(clamp(bua[1] + 0.45 + adv, 0.5, 0.9), Math.max(0.5, 1 - dl - 0.1)) : clamp(bua[1] + 0.45 + adv, 0.5, 0.9), shiftA = Math.max(0, maxV - cap);
+    for (i = 0; i < w.side[as].length; i++) {
+      var pa = w.side[as][i], ua = auv[i];
+      put(w, pa, toAbs(w, as, ua[0], pa.gk ? ua[1] : Math.max(VFLOOR[pa.role] || 0.07, ua[1] - shiftA)), clamp(0.74 * tempo, 0.55, 1));
     }
     var prm = w.S[ds].p, line = prm.line || 0, wf = prm.w || 1;
     var defs = w.side[ds];
     for (i = 0; i < defs.length; i++) {
       var d = defs[i];
-      var duv = shapeUV(d, "d", bud[0], bud[1], line * 2.3, wf, 1.5);
+      var duv = shapeUV(d, "d", bud[0], bud[1], line * 2.3, wf, dak);
       put(w, d, toAbs(w, ds, duv[0], duv[1]), 0.78);
     }
     var dpf = DPF[w.S[ds].dp];
     if (dpf) { dpf(w, ds, prm, bud); }
-    if (w.S[ds].dp !== "mark") { softMarks(w, ds); }
+    if (w.S[ds].dp !== "mark" && !w.idle) { softMarks(w, ds); }
+    // defenders: with the ball far away the block holds a sensible depth instead of hugging its own goal line
+    var need = 0.1 + 0.22 * clamp(bud[1], 0, 1), minV = 9, uvd;
+    for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] < minV) { minV = uvd[1]; } } }
+    if (SOFT && minV < need) {
+      for (i = 0; i < defs.length; i++) {
+        if (defs[i].gk) { continue; }
+        uvd = toUV(w, ds, defs[i].tx, defs[i].ty);
+        var pp = toAbs(w, ds, uvd[0], Math.min(0.6, uvd[1] + (need - minV)));
+        defs[i].tx = clamp(pp[0], 1, w.W - 1); defs[i].ty = clamp(pp[1], 0.6, w.L - 0.6);
+      }
+    }
   }
   // the two most dangerous attackers always get their matched defender: far from the fast one, with cover for the dribbler, tight on the technically weak
   function softMarks(w, ds) {
@@ -4683,7 +4731,7 @@ var SIM = (function () {
         }
         b.why = b.why.replace(/^ · /, "");
       };
-      b.tick = function () { return b.t >= 3.0; };
+      b.tick = function () { w.adv = Math.min(0.18, b.t * 0.09); return b.t >= 3.0; };
       return b;
     };
   }
@@ -4703,8 +4751,10 @@ var SIM = (function () {
     b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = owner.x; b.ty = owner.y; b.k = 0; b.dur = 0.9; b.loft = false; b.kind = "reset"; b.to = owner; b.free = false; b.z = 0; b.wait = 0;
   }
   function settle(w) {
-    defaults(w);
-    w.players.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.vx = 0; p.vy = 0; p.sp = 0.78; p.fx = 0; p.fy = p.side === 0 ? -1 : 1; p.stun = 0; });
+    function drop() { w.players.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.vx = 0; p.vy = 0; p.sp = 0.78; p.fx = 0; p.fy = p.side === 0 ? -1 : 1; p.stun = 0; }); }
+    defaults(w); drop();
+    // the ball starts with its owner (the keeper): shapes must be built around that spot, not around the pitch corner
+    if (w.ball.owner) { w.ball.x = w.ball.owner.x; w.ball.y = w.ball.owner.y; defaults(w); drop(); }
     for (var i = 0; i < 120; i++) { defaults(w); movePlayers(w, DT); }
   }
   function begin(w, mode, scene, instant) {
@@ -4712,7 +4762,7 @@ var SIM = (function () {
     if (scene) { sc = buildScene(w, mode); }
     else { sc = { q: [], as: mode === "att" ? 0 : 1, start: gkOwner }; }
     var st = sc.start(w, sc.as);
-    w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
+    w.adv = 0; w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
     w.queue = scene ? sc.q : []; w.idle = !scene;
     assignMarks(w, 1 - w.att);
     if (instant) {
@@ -4734,8 +4784,9 @@ var SIM = (function () {
           if (w.rec) { w.rec(w, "start"); }
         }
       }
-      if (!w.beat && !w.queue.length && !w.done) { w.done = true; w.doneT = w.t; }
+      if (!w.beat && !w.queue.length && !w.done) { if (!w.ev) { setEv(w, "clear", "הרחקה", w.ball.x, w.ball.y); w.cap = { txt: "הכדור מורחק והתקפה נעצרת", why: "הסצנה נגמרה בלי בעיטה: ההגנה סגרה את הדרך לשער" }; } w.done = true; w.doneT = w.t; }
     }
+    if (w.adv > 0 && !(w.beat && w.beat.intro)) { w.adv = Math.max(0, w.adv - dt * 0.1); }
     defaults(w);
     if (w.beat) {
       w.beat.t += dt;
@@ -4887,6 +4938,13 @@ var SIM = (function () {
     var sum = !bad.length ? "כל הדרישות של הטקטיקה מכוסות בסגל שלכם." : bad.length === items.length ? "הסגל לא מכסה אף דרישה של הטקטיקה, כדאי לשקול משהו אחר." : "מכסים " + good.length + " מתוך " + items.length + " דרישות. הנקודה הכי חלשה: " + bad.sort(function (x, y) { return y.gap - x.gap; })[0].txt + ".";
     return { score: score, tier: tier, att: at.score, def: df.score, items: items, tips: tips, sum: sum, edge: Math.round(((at.mine - at.opp) + (df.mine - df.opp)) * 5) / 10 };
   }
+  // the spec (attack, defence, line, tempo) behind any catalogue entry, so built-in tactics can be scored like custom ones
+  function specOf(k) {
+    var c = CAT[k]; if (!c) { return null; }
+    if (c.spec) { return c.spec; }
+    var p = c.p || {};
+    return { ap: c.ap === "pressWin" ? "build" : c.ap, dp: c.dp, line: p.line > 0.05 ? "high" : (p.line < -0.05 ? "low" : "mid"), tempo: p.tempo >= 1.08 ? "fast" : (p.tempo <= 0.88 ? "slow" : "norm"), wide: "norm" };
+  }
   var customN = 0;
   function addCustom(spec, name, key) {
     var k = key || "c" + (++customN);
@@ -4909,7 +4967,7 @@ var SIM = (function () {
     { id: "wing", n: "אגפים ואחד על אחד", keys: ["wings", "switchplay", "overload", "dribble1v1", "star", "decoy"] }
   ];
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, specOf: specOf, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */
 /* SIM:PICK BEGIN - tactic choice on the team card: ranking of all strategies, custom tactics, formation follows the choice. Uses app scope (STYLES, FORMS, result, teamStats...). */
@@ -4951,17 +5009,21 @@ function tacEnsure(k) {
 function tacRefreshCustom(k) { delete STYLES[k]; tacEnsure(k); }
 function tacDot(w, v) { var s = 0, t = 0; for (var i = 0; i < w.length; i++) { s += w[i] * v[i]; t += w[i]; } return t ? s / t : 0; }
 function tacFit(mine, opp) { return Math.round(100 * (0.6 * Math.min(1, Math.max(0, (mine - 3) / 5)) + 0.4 * Math.min(1, Math.max(0, 0.5 + (mine - opp) / 6)))); }
-// every built-in strategy ranked for a team: st = teamStats of the team, others = average attributes of the other teams
-function tacRank(st, others) {
-  var out = [];
+// every built-in strategy ranked for a team: the same fit score the explanation shows (stat checks + attribute edge)
+var tacRankCache = {};
+function tacRank(st, others, ti) {
+  var sig = ti + "|" + result.teams.map(function (t) { return t.map(function (q) { return q.name + q.a.join(""); }).join(","); }).join("/");
+  if (tacRankCache.sig === sig) { return tacRankCache.r; }
+  var out = [], T = tacTeamFor(ti), O = tacTeamFor(tacOppOf(ti));
   SIM.KEYS.forEach(function (k) {
     var S = tacEnsure(k), mine = tacDot(S.w, st.attrs), opp = tacDot(S.w, others), parts = [], i;
     for (i = 0; i < ATTRS.length; i++) { if (S.w[i] > 0) { parts.push({ i: i, mine: st.attrs[i], theirs: others[i], d: (st.attrs[i] - others[i]) * S.w[i] }); } }
     parts.sort(function (x, y) { return y.d - x.d; });
-    var why = parts.filter(function (x) { return x.mine > x.theirs; }).slice(0, 2);
-    out.push({ key: k, score: (mine - st.avg) + 0.5 * (mine - opp), fit: tacFit(mine, opp), why: why, near: parts.slice().sort(function (x, y) { return y.mine * S.w[y.i] - x.mine * S.w[x.i]; })[0] });
+    var why = parts.filter(function (x) { return x.mine > x.theirs; }).slice(0, 2), ev = SIM.evaluate(T, O, SIM.specOf(k));
+    out.push({ key: k, score: ev.score + 0.01 * ((mine - st.avg) + 0.5 * (mine - opp)), fit: ev.score, why: why, near: parts.slice().sort(function (x, y) { return y.mine * S.w[y.i] - x.mine * S.w[x.i]; })[0] });
   });
   out.sort(function (x, y) { return y.score - x.score; });
+  tacRankCache = { sig: sig, r: out };
   return out;
 }
 function tacWhyText(why, near) {
@@ -4977,6 +5039,54 @@ function tacTeamFor(ti) {
 }
 function tacOppOf(ti) { return (ti + 1) % result.teams.length; }
 function tacFitOf(ti, key) { var c = SIM.CAT[key]; return c && c.spec ? SIM.evaluate(tacTeamFor(ti), tacTeamFor(tacOppOf(ti)), c.spec) : null; }
+
+// strong and weak sides of a tactic against the other teams, by the attributes it leans on
+function tacParts(key, st, others) {
+  var S = tacEnsure(key), parts = [], i;
+  for (i = 0; i < ATTRS.length; i++) { if (S.w[i] >= 0.1) { parts.push({ i: i, mine: st.attrs[i], theirs: others[i], d: (st.attrs[i] - others[i]) * S.w[i] }); } }
+  var strong = parts.filter(function (x) { return x.d > 0.02; }).sort(function (x, y) { return y.d - x.d; }).slice(0, 3);
+  var weak = parts.filter(function (x) { return x.d < -0.02; }).sort(function (x, y) { return x.d - y.d; }).slice(0, 3);
+  return { strong: strong, weak: weak };
+}
+function tacTeamAvg(ti) {
+  var st = teamStats(result.teams[ti]), others = [], i, oc = 0;
+  for (i = 0; i < ATTRS.length; i++) { others.push(0); }
+  result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
+  for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
+  return { st: st, others: others };
+}
+// the expanded explanation: why it fits, why it fits less, who does the jobs, and what is missing
+function tacDetail(ti, key) {
+  var av = tacTeamAvg(ti), pt = tacParts(key, av.st, av.others), spec = SIM.specOf(key);
+  var ev = SIM.evaluate(tacTeamFor(ti), tacTeamFor(tacOppOf(ti)), spec), box = el("div", "tacd");
+  var head = el("p", "tacv"); head.appendChild(el("b", "", "ציון התאמה " + ev.score + " (" + ev.tier + ")"));
+  head.appendChild(document.createTextNode(". " + ev.sum)); box.appendChild(head);
+  function sec(title, cls, lines) {
+    if (!lines.length) { return; }
+    var h = el("div", "tacs " + cls); h.appendChild(el("b", "", title));
+    var ul = el("ul"); lines.forEach(function (t) { ul.appendChild(el("li", "", t)); }); h.appendChild(ul); box.appendChild(h);
+  }
+  var good = pt.strong.map(function (x) { return "אתם חזקים יותר ב" + ATTR_SHORT[x.i] + " (" + f1(x.mine) + " מול " + f1(x.theirs) + "), וזה מה שהשיטה נשענת עליו"; })
+    .concat(ev.items.filter(function (x) { return x.ok; }).map(function (x) { return x.txt; }));
+  var bad = pt.weak.map(function (x) { return "הם חזקים יותר ב" + ATTR_SHORT[x.i] + " (" + f1(x.theirs) + " מול " + f1(x.mine) + "), כאן תצטרכו להיזהר"; })
+    .concat(ev.items.filter(function (x) { return !x.ok; }).map(function (x) { return x.txt; }));
+  if (!good.length) { good = ["אין יתרון ברור במספרים, השיטה לא נשענת על משהו שבולט אצלכם"]; }
+  if (!bad.length) { bad = ["לא נמצאה חולשה בולטת מול הקבוצות האחרות"]; }
+  sec("למה זה מתאים", "ok", good); sec("למה זה פחות מתאים", "no", bad);
+  box.appendChild(el("p", "tacn", "הציון מבוסס על הציונים של השחקנים שלכם מול " + TEAMS[tacOppOf(ti)].name + " והוא כלי לשיקול דעת, לא הבטחה לתוצאה."));
+  return box;
+}
+function tacToggle(ti, key) {
+  var wrap = el("div", "tacx"), btn = el("button", "tacbtn", "למה זה מתאים או לא? (הסבר מורחב)"); btn.type = "button"; btn.setAttribute("aria-expanded", "false");
+  var panel = null;
+  btn.addEventListener("click", function () {
+    var open = btn.getAttribute("aria-expanded") === "true";
+    if (open) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
+    if (!panel) { panel = tacDetail(ti, key); wrap.appendChild(panel); }
+    panel.hidden = false; btn.setAttribute("aria-expanded", "true");
+  });
+  wrap.appendChild(btn); return wrap;
+}
 
 var tacUI = (function () {
   var P = null, B = null;
@@ -5004,7 +5114,7 @@ var tacUI = (function () {
     for (i = 0; i < ATTRS.length; i++) { others.push(0); }
     result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
     for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
-    return tacRank(st, others)[0].key;
+    return tacRank(st, others, ti)[0].key;
   }
 
   function chips(parent, label, items, cur, onPick) {
@@ -5104,7 +5214,7 @@ var tacUI = (function () {
     for (i = 0; i < ATTRS.length; i++) { others.push(0); }
     result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
     for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
-    var rec = tacRank(st, others), cur = curKey(ti), rank = {}, byKey = {};
+    var rec = tacRank(st, others, ti), cur = curKey(ti), rank = {}, byKey = {};
     rec.forEach(function (r, n) { rank[r.key] = n + 1; byKey[r.key] = r; });
     P.listBody.textContent = "";
     function row(r, parent, tagTop) {
@@ -5122,7 +5232,8 @@ var tacUI = (function () {
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[r.key][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[r.key][1]));
       b.addEventListener("click", function () { apply(r.key); });
-      parent.appendChild(b);
+      var cell = el("div", "simrowc"); cell.appendChild(b); cell.appendChild(tacToggle(ti, r.key));
+      parent.appendChild(cell);
     }
     var best = el("div", "simgrp"); best.appendChild(el("h3", "", "הכי מתאימה לסגל שלכם"));
     row(rec[0], best, "מומלצת לכם"); P.listBody.appendChild(best);
@@ -5142,6 +5253,7 @@ var tacUI = (function () {
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[cu.k][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
       b.addEventListener("click", function () { apply(cu.k); });
+      cb.appendChild(tacToggle(ti, cu.k));
       var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
       cb.appendChild(b); cb.appendChild(eb); cust.appendChild(cb);
     });

@@ -100,4 +100,15 @@ body.sim-open { overflow: hidden; }
 .simgrp { display: grid; gap: 8px; }
 .simgrp h3 { margin: 10px 0 0; font-size: 0.9rem; font-weight: 800; color: var(--accent); letter-spacing: 0.01em; }
 .simrow .sr-fit { margin-inline-start: auto; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.tacx { display: grid; gap: 6px; }
+.tacbtn { min-height: 44px; padding: 6px 12px; text-align: start; background: transparent; border: 1px solid var(--hair-2); font-size: 0.84rem; font-weight: 700; color: var(--accent); }
+.tacbtn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.tacd { display: grid; gap: 10px; padding: 10px 12px; background: var(--field); border: 1px solid var(--hair-2); }
+.tacd[hidden] { display: none; }
+.tacd .tacv { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+.tacs { display: grid; gap: 4px; padding-inline-start: 10px; border-inline-start: 3px solid var(--hair-2); }
+.tacs.ok { border-inline-start-color: var(--accent); } .tacs.no { border-inline-start-color: var(--flag, #ff8478); }
+.tacs b { font-size: 0.84rem; }
+.tacs ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.82rem; line-height: 1.45; color: var(--ink); }
+.tacd .tacn { margin: 0; font-size: 0.74rem; color: var(--muted); }
 /* SIM:CSS END */

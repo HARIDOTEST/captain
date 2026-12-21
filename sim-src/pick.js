@@ -37,17 +37,21 @@ function tacEnsure(k) {
 function tacRefreshCustom(k) { delete STYLES[k]; tacEnsure(k); }
 function tacDot(w, v) { var s = 0, t = 0; for (var i = 0; i < w.length; i++) { s += w[i] * v[i]; t += w[i]; } return t ? s / t : 0; }
 function tacFit(mine, opp) { return Math.round(100 * (0.6 * Math.min(1, Math.max(0, (mine - 3) / 5)) + 0.4 * Math.min(1, Math.max(0, 0.5 + (mine - opp) / 6)))); }
-// every built-in strategy ranked for a team: st = teamStats of the team, others = average attributes of the other teams
-function tacRank(st, others) {
-  var out = [];
+// every built-in strategy ranked for a team: the same fit score the explanation shows (stat checks + attribute edge)
+var tacRankCache = {};
+function tacRank(st, others, ti) {
+  var sig = ti + "|" + result.teams.map(function (t) { return t.map(function (q) { return q.name + q.a.join(""); }).join(","); }).join("/");
+  if (tacRankCache.sig === sig) { return tacRankCache.r; }
+  var out = [], T = tacTeamFor(ti), O = tacTeamFor(tacOppOf(ti));
   SIM.KEYS.forEach(function (k) {
     var S = tacEnsure(k), mine = tacDot(S.w, st.attrs), opp = tacDot(S.w, others), parts = [], i;
     for (i = 0; i < ATTRS.length; i++) { if (S.w[i] > 0) { parts.push({ i: i, mine: st.attrs[i], theirs: others[i], d: (st.attrs[i] - others[i]) * S.w[i] }); } }
     parts.sort(function (x, y) { return y.d - x.d; });
-    var why = parts.filter(function (x) { return x.mine > x.theirs; }).slice(0, 2);
-    out.push({ key: k, score: (mine - st.avg) + 0.5 * (mine - opp), fit: tacFit(mine, opp), why: why, near: parts.slice().sort(function (x, y) { return y.mine * S.w[y.i] - x.mine * S.w[x.i]; })[0] });
+    var why = parts.filter(function (x) { return x.mine > x.theirs; }).slice(0, 2), ev = SIM.evaluate(T, O, SIM.specOf(k));
+    out.push({ key: k, score: ev.score + 0.01 * ((mine - st.avg) + 0.5 * (mine - opp)), fit: ev.score, why: why, near: parts.slice().sort(function (x, y) { return y.mine * S.w[y.i] - x.mine * S.w[x.i]; })[0] });
   });
   out.sort(function (x, y) { return y.score - x.score; });
+  tacRankCache = { sig: sig, r: out };
   return out;
 }
 function tacWhyText(why, near) {
@@ -63,6 +67,54 @@ function tacTeamFor(ti) {
 }
 function tacOppOf(ti) { return (ti + 1) % result.teams.length; }
 function tacFitOf(ti, key) { var c = SIM.CAT[key]; return c && c.spec ? SIM.evaluate(tacTeamFor(ti), tacTeamFor(tacOppOf(ti)), c.spec) : null; }
+
+// strong and weak sides of a tactic against the other teams, by the attributes it leans on
+function tacParts(key, st, others) {
+  var S = tacEnsure(key), parts = [], i;
+  for (i = 0; i < ATTRS.length; i++) { if (S.w[i] >= 0.1) { parts.push({ i: i, mine: st.attrs[i], theirs: others[i], d: (st.attrs[i] - others[i]) * S.w[i] }); } }
+  var strong = parts.filter(function (x) { return x.d > 0.02; }).sort(function (x, y) { return y.d - x.d; }).slice(0, 3);
+  var weak = parts.filter(function (x) { return x.d < -0.02; }).sort(function (x, y) { return x.d - y.d; }).slice(0, 3);
+  return { strong: strong, weak: weak };
+}
+function tacTeamAvg(ti) {
+  var st = teamStats(result.teams[ti]), others = [], i, oc = 0;
+  for (i = 0; i < ATTRS.length; i++) { others.push(0); }
+  result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
+  for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
+  return { st: st, others: others };
+}
+// the expanded explanation: why it fits, why it fits less, who does the jobs, and what is missing
+function tacDetail(ti, key) {
+  var av = tacTeamAvg(ti), pt = tacParts(key, av.st, av.others), spec = SIM.specOf(key);
+  var ev = SIM.evaluate(tacTeamFor(ti), tacTeamFor(tacOppOf(ti)), spec), box = el("div", "tacd");
+  var head = el("p", "tacv"); head.appendChild(el("b", "", "ציון התאמה " + ev.score + " (" + ev.tier + ")"));
+  head.appendChild(document.createTextNode(". " + ev.sum)); box.appendChild(head);
+  function sec(title, cls, lines) {
+    if (!lines.length) { return; }
+    var h = el("div", "tacs " + cls); h.appendChild(el("b", "", title));
+    var ul = el("ul"); lines.forEach(function (t) { ul.appendChild(el("li", "", t)); }); h.appendChild(ul); box.appendChild(h);
+  }
+  var good = pt.strong.map(function (x) { return "אתם חזקים יותר ב" + ATTR_SHORT[x.i] + " (" + f1(x.mine) + " מול " + f1(x.theirs) + "), וזה מה שהשיטה נשענת עליו"; })
+    .concat(ev.items.filter(function (x) { return x.ok; }).map(function (x) { return x.txt; }));
+  var bad = pt.weak.map(function (x) { return "הם חזקים יותר ב" + ATTR_SHORT[x.i] + " (" + f1(x.theirs) + " מול " + f1(x.mine) + "), כאן תצטרכו להיזהר"; })
+    .concat(ev.items.filter(function (x) { return !x.ok; }).map(function (x) { return x.txt; }));
+  if (!good.length) { good = ["אין יתרון ברור במספרים, השיטה לא נשענת על משהו שבולט אצלכם"]; }
+  if (!bad.length) { bad = ["לא נמצאה חולשה בולטת מול הקבוצות האחרות"]; }
+  sec("למה זה מתאים", "ok", good); sec("למה זה פחות מתאים", "no", bad);
+  box.appendChild(el("p", "tacn", "הציון מבוסס על הציונים של השחקנים שלכם מול " + TEAMS[tacOppOf(ti)].name + " והוא כלי לשיקול דעת, לא הבטחה לתוצאה."));
+  return box;
+}
+function tacToggle(ti, key) {
+  var wrap = el("div", "tacx"), btn = el("button", "tacbtn", "למה זה מתאים או לא? (הסבר מורחב)"); btn.type = "button"; btn.setAttribute("aria-expanded", "false");
+  var panel = null;
+  btn.addEventListener("click", function () {
+    var open = btn.getAttribute("aria-expanded") === "true";
+    if (open) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); return; }
+    if (!panel) { panel = tacDetail(ti, key); wrap.appendChild(panel); }
+    panel.hidden = false; btn.setAttribute("aria-expanded", "true");
+  });
+  wrap.appendChild(btn); return wrap;
+}
 
 var tacUI = (function () {
   var P = null, B = null;
@@ -90,7 +142,7 @@ var tacUI = (function () {
     for (i = 0; i < ATTRS.length; i++) { others.push(0); }
     result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
     for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
-    return tacRank(st, others)[0].key;
+    return tacRank(st, others, ti)[0].key;
   }
 
   function chips(parent, label, items, cur, onPick) {
@@ -190,7 +242,7 @@ var tacUI = (function () {
     for (i = 0; i < ATTRS.length; i++) { others.push(0); }
     result.teams.forEach(function (t, j) { if (j === ti) { return; } var os = teamStats(t); for (var a = 0; a < ATTRS.length; a++) { others[a] += os.attrs[a]; } oc++; });
     for (i = 0; i < ATTRS.length; i++) { others[i] = oc ? others[i] / oc : st.attrs[i]; }
-    var rec = tacRank(st, others), cur = curKey(ti), rank = {}, byKey = {};
+    var rec = tacRank(st, others, ti), cur = curKey(ti), rank = {}, byKey = {};
     rec.forEach(function (r, n) { rank[r.key] = n + 1; byKey[r.key] = r; });
     P.listBody.textContent = "";
     function row(r, parent, tagTop) {
@@ -208,7 +260,8 @@ var tacUI = (function () {
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[r.key][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[r.key][1]));
       b.addEventListener("click", function () { apply(r.key); });
-      parent.appendChild(b);
+      var cell = el("div", "simrowc"); cell.appendChild(b); cell.appendChild(tacToggle(ti, r.key));
+      parent.appendChild(cell);
     }
     var best = el("div", "simgrp"); best.appendChild(el("h3", "", "הכי מתאימה לסגל שלכם"));
     row(rec[0], best, "מומלצת לכם"); P.listBody.appendChild(best);
@@ -228,6 +281,7 @@ var tacUI = (function () {
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[cu.k][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
       b.addEventListener("click", function () { apply(cu.k); });
+      cb.appendChild(tacToggle(ti, cu.k));
       var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
       cb.appendChild(b); cb.appendChild(eb); cust.appendChild(cb);
     });

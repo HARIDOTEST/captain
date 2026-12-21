@@ -174,12 +174,13 @@ var SIM = (function () {
   }
 
   // ---- shapes ----
+  var SOFT = false; // calm start layout (idle and the opening moves): shapes keep clear of each other
   function shapeUV(p, phase, bu, bv, line, wf, ak) {
     var b = p.b[phase], r = p.role;
     var u = b.u + (bu - 0.5) * LAT[r];
     var v = b.v + (bv - 0.45) * ADV[r] * (ak || 1) + (r === "GK" ? 0 : line);
     u = 0.5 + (u - 0.5) * wf;
-    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, r === "GK" ? 0.4 : (phase === "d" ? 0.78 : 0.88))];
+    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, r === "GK" ? 0.4 : (phase === "d" ? (SOFT ? 0.58 : 0.78) : 0.88))];
   }
   function nearest(list, x, y, n) {
     return list.slice().sort(function (p, q) { return dxy(p.x, p.y, x, y) - dxy(q.x, q.y, x, y); }).slice(0, n);
@@ -188,25 +189,54 @@ var SIM = (function () {
   function dirOwnGoal(w, ds) { var g = toAbs(w, ds, 0.5, 0); return g; }
   function unit(x, y) { var d = hyp(x, y) || 1; return [x / d, y / d]; }
 
+  var RF = { DEF: 0.8, MID: 1, WNG: 1, ST: 0.7, GK: 0 }, VFLOOR = { DEF: 0.2, MID: 0.32, WNG: 0.4, ST: 0.46, GK: 0 };
   function defaults(w) {
     var as = w.att, ds = 1 - as, bx = w.ball.x, by = w.ball.y, i;
     var bua = toUV(w, as, bx, by), bud = toUV(w, ds, bx, by);
-    var tempo = clamp((w.S[as].p.tempo || 1), 0.6, 1.3);
+    var tempo = clamp((w.S[as].p.tempo || 1), 0.6, 1.3), adv = w.adv || 0;
+    SOFT = !!(w.idle || (w.beat && w.beat.intro));
+    var dak = SOFT ? 1.15 : 1.5;
+    // attackers: structure steps up as the build-up starts (adv), but never runs far ahead of the ball
+    var auv = [], maxV = 0;
     for (i = 0; i < w.side[as].length; i++) {
       var p = w.side[as][i];
       var uv = shapeUV(p, "a", bua[0], bua[1], 0, 1);
-      put(w, p, toAbs(w, as, uv[0], uv[1]), clamp(0.74 * tempo, 0.55, 1));
+      if (!p.gk) { uv[1] = clamp(uv[1] + adv * RF[p.role], 0.07, 0.88); if (uv[1] > maxV) { maxV = uv[1]; } }
+      auv.push(uv);
+    }
+    // where the opposing back line stands (own-goal distance), so the two front lines never sit on top of each other
+    var dl = 9, dprm = w.S[ds].p, dneed = 0.1 + 0.22 * clamp(bud[1], 0, 1);
+    for (i = 0; i < w.side[ds].length; i++) {
+      var dq = w.side[ds][i];
+      if (!dq.gk) { var dv = shapeUV(dq, "d", bud[0], bud[1], (dprm.line || 0) * 2.3, dprm.w || 1, dak)[1]; if (dv < dl) { dl = dv; } }
+    }
+    dl = Math.max(dl, dneed);
+    var cap = SOFT ? Math.min(clamp(bua[1] + 0.45 + adv, 0.5, 0.9), Math.max(0.5, 1 - dl - 0.1)) : clamp(bua[1] + 0.45 + adv, 0.5, 0.9), shiftA = Math.max(0, maxV - cap);
+    for (i = 0; i < w.side[as].length; i++) {
+      var pa = w.side[as][i], ua = auv[i];
+      put(w, pa, toAbs(w, as, ua[0], pa.gk ? ua[1] : Math.max(VFLOOR[pa.role] || 0.07, ua[1] - shiftA)), clamp(0.74 * tempo, 0.55, 1));
     }
     var prm = w.S[ds].p, line = prm.line || 0, wf = prm.w || 1;
     var defs = w.side[ds];
     for (i = 0; i < defs.length; i++) {
       var d = defs[i];
-      var duv = shapeUV(d, "d", bud[0], bud[1], line * 2.3, wf, 1.5);
+      var duv = shapeUV(d, "d", bud[0], bud[1], line * 2.3, wf, dak);
       put(w, d, toAbs(w, ds, duv[0], duv[1]), 0.78);
     }
     var dpf = DPF[w.S[ds].dp];
     if (dpf) { dpf(w, ds, prm, bud); }
-    if (w.S[ds].dp !== "mark") { softMarks(w, ds); }
+    if (w.S[ds].dp !== "mark" && !w.idle) { softMarks(w, ds); }
+    // defenders: with the ball far away the block holds a sensible depth instead of hugging its own goal line
+    var need = 0.1 + 0.22 * clamp(bud[1], 0, 1), minV = 9, uvd;
+    for (i = 0; i < defs.length; i++) { if (!defs[i].gk) { uvd = toUV(w, ds, defs[i].tx, defs[i].ty); if (uvd[1] < minV) { minV = uvd[1]; } } }
+    if (SOFT && minV < need) {
+      for (i = 0; i < defs.length; i++) {
+        if (defs[i].gk) { continue; }
+        uvd = toUV(w, ds, defs[i].tx, defs[i].ty);
+        var pp = toAbs(w, ds, uvd[0], Math.min(0.6, uvd[1] + (need - minV)));
+        defs[i].tx = clamp(pp[0], 1, w.W - 1); defs[i].ty = clamp(pp[1], 0.6, w.L - 0.6);
+      }
+    }
   }
   // the two most dangerous attackers always get their matched defender: far from the fast one, with cover for the dribbler, tight on the technically weak
   function softMarks(w, ds) {
@@ -1098,7 +1128,7 @@ var SIM = (function () {
         }
         b.why = b.why.replace(/^ · /, "");
       };
-      b.tick = function () { return b.t >= 3.0; };
+      b.tick = function () { w.adv = Math.min(0.18, b.t * 0.09); return b.t >= 3.0; };
       return b;
     };
   }
@@ -1118,8 +1148,10 @@ var SIM = (function () {
     b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = owner.x; b.ty = owner.y; b.k = 0; b.dur = 0.9; b.loft = false; b.kind = "reset"; b.to = owner; b.free = false; b.z = 0; b.wait = 0;
   }
   function settle(w) {
-    defaults(w);
-    w.players.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.vx = 0; p.vy = 0; p.sp = 0.78; p.fx = 0; p.fy = p.side === 0 ? -1 : 1; p.stun = 0; });
+    function drop() { w.players.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.vx = 0; p.vy = 0; p.sp = 0.78; p.fx = 0; p.fy = p.side === 0 ? -1 : 1; p.stun = 0; }); }
+    defaults(w); drop();
+    // the ball starts with its owner (the keeper): shapes must be built around that spot, not around the pitch corner
+    if (w.ball.owner) { w.ball.x = w.ball.owner.x; w.ball.y = w.ball.owner.y; defaults(w); drop(); }
     for (var i = 0; i < 120; i++) { defaults(w); movePlayers(w, DT); }
   }
   function begin(w, mode, scene, instant) {
@@ -1127,7 +1159,7 @@ var SIM = (function () {
     if (scene) { sc = buildScene(w, mode); }
     else { sc = { q: [], as: mode === "att" ? 0 : 1, start: gkOwner }; }
     var st = sc.start(w, sc.as);
-    w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
+    w.adv = 0; w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
     w.queue = scene ? sc.q : []; w.idle = !scene;
     assignMarks(w, 1 - w.att);
     if (instant) {
@@ -1149,8 +1181,9 @@ var SIM = (function () {
           if (w.rec) { w.rec(w, "start"); }
         }
       }
-      if (!w.beat && !w.queue.length && !w.done) { w.done = true; w.doneT = w.t; }
+      if (!w.beat && !w.queue.length && !w.done) { if (!w.ev) { setEv(w, "clear", "הרחקה", w.ball.x, w.ball.y); w.cap = { txt: "הכדור מורחק והתקפה נעצרת", why: "הסצנה נגמרה בלי בעיטה: ההגנה סגרה את הדרך לשער" }; } w.done = true; w.doneT = w.t; }
     }
+    if (w.adv > 0 && !(w.beat && w.beat.intro)) { w.adv = Math.max(0, w.adv - dt * 0.1); }
     defaults(w);
     if (w.beat) {
       w.beat.t += dt;
@@ -1302,6 +1335,13 @@ var SIM = (function () {
     var sum = !bad.length ? "כל הדרישות של הטקטיקה מכוסות בסגל שלכם." : bad.length === items.length ? "הסגל לא מכסה אף דרישה של הטקטיקה, כדאי לשקול משהו אחר." : "מכסים " + good.length + " מתוך " + items.length + " דרישות. הנקודה הכי חלשה: " + bad.sort(function (x, y) { return y.gap - x.gap; })[0].txt + ".";
     return { score: score, tier: tier, att: at.score, def: df.score, items: items, tips: tips, sum: sum, edge: Math.round(((at.mine - at.opp) + (df.mine - df.opp)) * 5) / 10 };
   }
+  // the spec (attack, defence, line, tempo) behind any catalogue entry, so built-in tactics can be scored like custom ones
+  function specOf(k) {
+    var c = CAT[k]; if (!c) { return null; }
+    if (c.spec) { return c.spec; }
+    var p = c.p || {};
+    return { ap: c.ap === "pressWin" ? "build" : c.ap, dp: c.dp, line: p.line > 0.05 ? "high" : (p.line < -0.05 ? "low" : "mid"), tempo: p.tempo >= 1.08 ? "fast" : (p.tempo <= 0.88 ? "slow" : "norm"), wide: "norm" };
+  }
   var customN = 0;
   function addCustom(spec, name, key) {
     var k = key || "c" + (++customN);
@@ -1324,6 +1364,6 @@ var SIM = (function () {
     { id: "wing", n: "אגפים ואחד על אחד", keys: ["wings", "switchplay", "overload", "dribble1v1", "star", "decoy"] }
   ];
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, specOf: specOf, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */
