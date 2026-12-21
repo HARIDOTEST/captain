@@ -956,6 +956,15 @@
   @keyframes vin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { #result.enter .tok, .tok, .vbody > *, #viewer .vwelcome { animation: none; } }
 
+  /* ---- v6 QA fixes ---- */
+  .sheet { background: var(--field); background-image: none; border: 1px solid var(--hair-2); border-top: 4px solid var(--bib); border-radius: var(--r-card); box-shadow: none; }
+  .sheet .shead h3 { font-weight: 900; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .sheet .shead .sub { font-variant-numeric: tabular-nums; }
+  .sheet .shead .avg, .sheet .shead .num { background: transparent; border: 0; border-inline-start: 1px solid var(--hair-2); border-radius: 0; }
+  .sheet .shead .num b, .sheet .shead .avg b { font-family: var(--font-num); font-weight: 700; font-size: 2.3rem; }
+  .tabs .pill, .vtabs .pill { background: transparent; color: var(--ink); border: 1px solid var(--bib); font-weight: 700; }
+  .tabs .pill[aria-selected="true"], .tabs .pill.on, .vtabs .pill.on { background: var(--bib); color: var(--bib-ink); }
+
 </style>
 </head>
 <body>
