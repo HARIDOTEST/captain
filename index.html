@@ -733,6 +733,40 @@
   p, .hint, .plan, .msg { text-wrap: pretty; }
   .ovr, .big, b, .sstat b, .strip b { font-variant-numeric: tabular-nums; }
 
+
+  /* ---- v4 step 2: team-sheet player cards, tighter radius scale, tertiary actions ---- */
+  :root:root:root { --r-card: 10px; --r-in: 6px; --r-tag: 4px; }
+  .pcard { border: 0; border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--hair), 0 6px 16px rgba(0, 0, 0, 0.22); overflow: hidden; padding-inline-start: 16px; background: linear-gradient(90deg, var(--field) 0%, var(--field-2) 100%); }
+  .pcard::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: transparent; transition: background 0.2s; }
+  .pcard.on { box-shadow: inset 0 0 0 1px rgba(198, 244, 50, 0.22), 0 6px 16px rgba(0, 0, 0, 0.22); background: linear-gradient(90deg, rgba(198, 244, 50, 0.07) 0%, var(--field-2) 70%); }
+  .pcard.on::before { background: var(--accent); }
+  .pcard.off { opacity: 0.55; }
+  .pcard .nm { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.005em; }
+  .pcard .check { border-radius: 5px; width: 24px; height: 24px; }
+  .pcard .ovr { border-radius: 3px; min-width: 56px; padding: 6px 10px 5px; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); }
+  .pcard .ovw small, .pcard .sstat small { letter-spacing: 0.04em; }
+  .pcard .edit { border: 0; background: transparent; color: var(--muted); min-height: 36px; padding: 0 6px; text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 4px; font-size: 0.8rem; border-radius: var(--r-tag); }
+  .pcard .edit:hover { color: var(--ink); text-decoration-color: var(--accent); background: transparent; }
+  .pcard .mini i { border-radius: 1px; }
+  .pcard.addcard { border-radius: var(--r-card); box-shadow: none; border: 1.5px dashed var(--hair-2); background: transparent; }
+  .pcard.addcard::before { display: none; }
+  .pcard.pick { box-shadow: inset 0 0 0 1px var(--flag), 0 6px 16px rgba(0, 0, 0, 0.22); }
+  .pcard.pick::before { background: var(--flag); }
+  .card, .controlcard { border-radius: var(--r-card); }
+  .strip > div, .adminbadge, .verdict .tag { border-radius: var(--r-tag); }
+  .strip > div { padding: 3px 10px; }
+  .chipbtn { border-radius: var(--r-in); }
+  .chipbtn.ghost { border-color: transparent; background: transparent; color: var(--muted); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 4px; padding-inline: 8px; }
+  .chipbtn.ghost:hover { color: var(--ink); background: transparent; text-decoration-color: var(--accent); }
+  .chipbtn.ghost.danger { color: var(--flag); }
+  .seg { border-radius: var(--r-in); }
+  .seg button, .seg .on { border-radius: 4px; }
+  button { border-radius: var(--r-in); }
+  .dock { border-radius: 14px; }
+  .dock button.go, .dock .go { border-radius: 9px; }
+  .sheet { border-radius: var(--r-card); }
+  .sheet .rolepill, .rpill, .role { border-radius: var(--r-tag); }
+
 </style>
 </head>
 <body>
