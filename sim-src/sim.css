@@ -92,4 +92,7 @@ body.sim-open { overflow: hidden; }
 .bact button { min-height: 48px; }
 .bact .danger { background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); }
 @media (prefers-reduced-motion: reduce) { .fit .fbar i { transition: none; } }
+.simgrp { display: grid; gap: 8px; }
+.simgrp h3 { margin: 10px 0 0; font-size: 0.9rem; font-weight: 800; color: var(--accent); letter-spacing: 0.01em; }
+.simrow .sr-fit { margin-inline-start: auto; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
 /* SIM:CSS END */

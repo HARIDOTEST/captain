@@ -1200,7 +1200,8 @@ var SIM = (function () {
         var c2 = parts.slice().sort(function (x, y) { return y.m * c.w[y.i] - x.m * c.w[x.i]; })[0];
         why = c2 ? "הכי קרוב לחוזקות שלכם: " + AN[c2.i] + " " + fmt(c2.m) : "";
       }
-      res.push({ key: k, score: sc, why: why });
+      var fitA = clamp((mine - 3) / 5, 0, 1), fitE = clamp(0.5 + (mine - opp) / 6, 0, 1);
+      res.push({ key: k, score: sc, why: why, fit: Math.round(100 * (0.6 * fitA + 0.4 * fitE)) });
     });
     res.sort(function (x, y) { return y.score - x.score; });
     return res;
@@ -1314,7 +1315,15 @@ var SIM = (function () {
   }
   function removeCustom(key) { if (CAT[key] && CAT[key].custom) { delete CAT[key]; delete DESC[key]; } }
 
+  // list grouping for the strategy picker (every strategy appears once)
+  var GROUPS = [
+    { id: "press", n: "לחץ", keys: ["press", "counterpress", "trigger", "highline", "total"] },
+    { id: "def", n: "הגנה", keys: ["defend", "midblock", "manmark", "libero", "funnel", "trap", "physical"] },
+    { id: "build", n: "בנייה והחזקה", keys: ["possession", "buildup", "midfield", "playmaker", "wall", "stepup"] },
+    { id: "fast", n: "מהיר וישיר", keys: ["counter", "direct", "targetman", "through", "longshot", "attack"] },
+    { id: "wing", n: "אגפים ואחד על אחד", keys: ["wings", "switchplay", "overload", "dribble1v1", "star", "decoy"] }
+  ];
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */

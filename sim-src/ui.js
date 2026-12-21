@@ -444,11 +444,11 @@ var simUI = (function () {
   function openList() {
     var rec = recFor(S.ti), cur = stratOf(S.ti);
     S.listBody.textContent = "";
-    var mk = el("button", "simrow mk"); mk.type = "button";
+    var cust = el("div", "simgrp"), mk = el("button", "simrow mk"); mk.type = "button";
     var mt = el("span", "sr-top"); mt.appendChild(el("b", "", "יצירת טקטיקה משלכם")); mk.appendChild(mt);
     mk.appendChild(el("span", "sr-d", "בוחרים התקפה והגנה, והמשחק נותן ציון התאמה לפי הציונים של השחקנים שלכם"));
     mk.addEventListener("click", function () { openBuilder(null); });
-    S.listBody.appendChild(mk);
+    cust.appendChild(mk);
     customs.forEach(function (cu) {
       var fit = fitOf(S.ti, cu.k), cb = el("div", "simrowc");
       var b = el("button", "simrow"); b.type = "button";
@@ -461,21 +461,35 @@ var simUI = (function () {
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
       b.addEventListener("click", function () { setStrat(cu.k); });
       var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
-      cb.appendChild(b); cb.appendChild(eb); S.listBody.appendChild(cb);
+      cb.appendChild(b); cb.appendChild(eb); cust.appendChild(cb);
     });
-    rec.forEach(function (r, i) {
+    var rank = {}, byKey = {};
+    rec.forEach(function (r, i) { rank[r.key] = i + 1; byKey[r.key] = r; });
+    function row(r, parent, tagTop) {
       var c = SIM.CAT[r.key], b = el("button", "simrow"); b.type = "button";
       if (r.key === cur) { b.setAttribute("aria-current", "true"); }
       var top = el("span", "sr-top");
       top.appendChild(el("b", "", c.n));
-      if (i < 3) { top.appendChild(el("em", "tg key", i === 0 ? "מומלץ ביותר" : "מומלץ")); }
+      if (tagTop) { top.appendChild(el("em", "tg key", tagTop)); }
+      else if (rank[r.key] <= 3) { top.appendChild(el("em", "tg key", rank[r.key] === 1 ? "הכי מתאימה" : "מומלצת")); }
       if (c.isNew) { top.appendChild(el("em", "tg", "חדש")); }
+      top.appendChild(el("span", "sr-fit", "התאמה " + r.fit + " · מקום " + rank[r.key] + " מתוך " + rec.length));
       b.appendChild(top);
       b.appendChild(el("span", "sr-why", r.why));
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[r.key][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[r.key][1]));
       b.addEventListener("click", function () { setStrat(r.key); });
-      S.listBody.appendChild(b);
+      parent.appendChild(b);
+    }
+    var best = el("div", "simgrp"); best.appendChild(el("h3", "", "הכי מתאימה לסגל שלכם"));
+    row(rec[0], best, "ברירת המחדל"); S.listBody.appendChild(best); S.listBody.appendChild(cust);
+    SIM.GROUPS.map(function (g) {
+      var items = g.keys.map(function (k) { return byKey[k]; }).sort(function (x, y) { return y.score - x.score; });
+      return { g: g, items: items, top: items[0].score };
+    }).sort(function (x, y) { return y.top - x.top; }).forEach(function (o) {
+      var sec = el("div", "simgrp"); sec.appendChild(el("h3", "", o.g.n + " (" + o.items.length + ")"));
+      o.items.forEach(function (r) { row(r, sec); });
+      S.listBody.appendChild(sec);
     });
     S.list.hidden = false; S.list.scrollTop = 0;
     S.listBody.querySelector("[aria-current]") && S.listBody.querySelector("[aria-current]").focus({ preventScroll: true });

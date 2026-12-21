@@ -1100,6 +1100,9 @@ body.sim-open { overflow: hidden; }
 .bact button { min-height: 48px; }
 .bact .danger { background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); }
 @media (prefers-reduced-motion: reduce) { .fit .fbar i { transition: none; } }
+.simgrp { display: grid; gap: 8px; }
+.simgrp h3 { margin: 10px 0 0; font-size: 0.9rem; font-weight: 800; color: var(--accent); letter-spacing: 0.01em; }
+.simrow .sr-fit { margin-inline-start: auto; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
 /* SIM:CSS END */
 </style>
 </head>
@@ -3620,6 +3623,7 @@ body.sim-open { overflow: hidden; }
 
 
 
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -4822,7 +4826,8 @@ var SIM = (function () {
         var c2 = parts.slice().sort(function (x, y) { return y.m * c.w[y.i] - x.m * c.w[x.i]; })[0];
         why = c2 ? "הכי קרוב לחוזקות שלכם: " + AN[c2.i] + " " + fmt(c2.m) : "";
       }
-      res.push({ key: k, score: sc, why: why });
+      var fitA = clamp((mine - 3) / 5, 0, 1), fitE = clamp(0.5 + (mine - opp) / 6, 0, 1);
+      res.push({ key: k, score: sc, why: why, fit: Math.round(100 * (0.6 * fitA + 0.4 * fitE)) });
     });
     res.sort(function (x, y) { return y.score - x.score; });
     return res;
@@ -4936,8 +4941,16 @@ var SIM = (function () {
   }
   function removeCustom(key) { if (CAT[key] && CAT[key].custom) { delete CAT[key]; delete DESC[key]; } }
 
+  // list grouping for the strategy picker (every strategy appears once)
+  var GROUPS = [
+    { id: "press", n: "לחץ", keys: ["press", "counterpress", "trigger", "highline", "total"] },
+    { id: "def", n: "הגנה", keys: ["defend", "midblock", "manmark", "libero", "funnel", "trap", "physical"] },
+    { id: "build", n: "בנייה והחזקה", keys: ["possession", "buildup", "midfield", "playmaker", "wall", "stepup"] },
+    { id: "fast", n: "מהיר וישיר", keys: ["counter", "direct", "targetman", "through", "longshot", "attack"] },
+    { id: "wing", n: "אגפים ואחד על אחד", keys: ["wings", "switchplay", "overload", "dribble1v1", "star", "decoy"] }
+  ];
   function idleSet(w, mode, instant) { return begin(w, mode, false, instant); }
-  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
+  return { CAT: CAT, KEYS: KEYS, DESC: DESC, AN: AN, DT: DT, pitchSize: pitchSize, create: create, begin: begin, step: step, snapshots: snapshots, recommend: recommend, idleSet: idleSet, startFor: startFor, outfield: outfield, markerOf: markerOf, modeWhy: modeWhy, means: means, GROUPS: GROUPS, AO: AO, DO: DO, AKEYS: AKEYS, DKEYS: DKEYS, evaluate: evaluate, addCustom: addCustom, removeCustom: removeCustom };
 })();
 /* SIM:ENGINE END */
 /* SIM:UI BEGIN - tactical simulator screen: canvas drawing, controls, strategy list. Uses SIM (engine) and app helpers. */
@@ -5386,11 +5399,11 @@ var simUI = (function () {
   function openList() {
     var rec = recFor(S.ti), cur = stratOf(S.ti);
     S.listBody.textContent = "";
-    var mk = el("button", "simrow mk"); mk.type = "button";
+    var cust = el("div", "simgrp"), mk = el("button", "simrow mk"); mk.type = "button";
     var mt = el("span", "sr-top"); mt.appendChild(el("b", "", "יצירת טקטיקה משלכם")); mk.appendChild(mt);
     mk.appendChild(el("span", "sr-d", "בוחרים התקפה והגנה, והמשחק נותן ציון התאמה לפי הציונים של השחקנים שלכם"));
     mk.addEventListener("click", function () { openBuilder(null); });
-    S.listBody.appendChild(mk);
+    cust.appendChild(mk);
     customs.forEach(function (cu) {
       var fit = fitOf(S.ti, cu.k), cb = el("div", "simrowc");
       var b = el("button", "simrow"); b.type = "button";
@@ -5403,21 +5416,35 @@ var simUI = (function () {
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
       b.addEventListener("click", function () { setStrat(cu.k); });
       var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
-      cb.appendChild(b); cb.appendChild(eb); S.listBody.appendChild(cb);
+      cb.appendChild(b); cb.appendChild(eb); cust.appendChild(cb);
     });
-    rec.forEach(function (r, i) {
+    var rank = {}, byKey = {};
+    rec.forEach(function (r, i) { rank[r.key] = i + 1; byKey[r.key] = r; });
+    function row(r, parent, tagTop) {
       var c = SIM.CAT[r.key], b = el("button", "simrow"); b.type = "button";
       if (r.key === cur) { b.setAttribute("aria-current", "true"); }
       var top = el("span", "sr-top");
       top.appendChild(el("b", "", c.n));
-      if (i < 3) { top.appendChild(el("em", "tg key", i === 0 ? "מומלץ ביותר" : "מומלץ")); }
+      if (tagTop) { top.appendChild(el("em", "tg key", tagTop)); }
+      else if (rank[r.key] <= 3) { top.appendChild(el("em", "tg key", rank[r.key] === 1 ? "הכי מתאימה" : "מומלצת")); }
       if (c.isNew) { top.appendChild(el("em", "tg", "חדש")); }
+      top.appendChild(el("span", "sr-fit", "התאמה " + r.fit + " · מקום " + rank[r.key] + " מתוך " + rec.length));
       b.appendChild(top);
       b.appendChild(el("span", "sr-why", r.why));
       b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[r.key][0]));
       b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[r.key][1]));
       b.addEventListener("click", function () { setStrat(r.key); });
-      S.listBody.appendChild(b);
+      parent.appendChild(b);
+    }
+    var best = el("div", "simgrp"); best.appendChild(el("h3", "", "הכי מתאימה לסגל שלכם"));
+    row(rec[0], best, "ברירת המחדל"); S.listBody.appendChild(best); S.listBody.appendChild(cust);
+    SIM.GROUPS.map(function (g) {
+      var items = g.keys.map(function (k) { return byKey[k]; }).sort(function (x, y) { return y.score - x.score; });
+      return { g: g, items: items, top: items[0].score };
+    }).sort(function (x, y) { return y.top - x.top; }).forEach(function (o) {
+      var sec = el("div", "simgrp"); sec.appendChild(el("h3", "", o.g.n + " (" + o.items.length + ")"));
+      o.items.forEach(function (r) { row(r, sec); });
+      S.listBody.appendChild(sec);
     });
     S.list.hidden = false; S.list.scrollTop = 0;
     S.listBody.querySelector("[aria-current]") && S.listBody.querySelector("[aria-current]").focus({ preventScroll: true });
