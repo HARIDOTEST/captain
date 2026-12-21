@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Cdefs%3E%3CclipPath id=%27c%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2712%27/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%27url(%23c)%27%3E%3Crect width=%2748%27 height=%2748%27 fill=%27%232f7de1%27/%3E%3Cpath d=%27M0 0H48L0 48Z%27 fill=%27%23f05a0e%27/%3E%3C/g%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%2713%27 fill=%27%23fff%27/%3E%3Cpath d=%27M24 15.5l6.5 4.7-2.5 7.6h-8l-2.5-7.6z%27 fill=%27%23121815%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="Captain (קפטן): a phone-friendly Hebrew football team splitter. Players appear as cards with a rating and a small radar chart; you tap a card to mark who is coming and add or edit players in a slide-up sheet with smooth 1 to 10 sliders for speed, defense, passing, shooting, dribbling, stamina, strength and vision. A bottom bar splits everyone into balanced teams, growing the format from 4 to 8 a side, and each team gets a formation on a green pitch, player roles, a random goalkeeper rotation with a next-keeper button for every goal, a bench, a head-to-head comparison and WhatsApp sharing. Also known as team picker, lineup builder or team balancer.">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="קפטן: חלוקת כוחות לכדורגל. מסמנים מי מגיע, מחלקים קבוצות מאוזנות ומקבלים הרכב, טקטיקה וסבב שוערים.">
 <meta name="theme-color" content="#090c0a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -722,10 +723,21 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
+
+  /* ---- v4 step 1: semantics, type finish ---- */
+  .skip { position: absolute; inset-inline-start: 12px; top: -60px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 8px; font-weight: 700; text-decoration: none; transition: top 0.18s; }
+  .skip:focus { top: 10px; }
+  .foot { display: flex; justify-content: space-between; gap: 12px; padding: 28px 2px 8px; color: var(--muted); font-size: 0.78rem; border-top: 1px solid var(--hair); margin-top: 36px; }
+  .foot span:first-child { font-weight: 700; letter-spacing: 0.02em; color: var(--ink); }
+  h1, h2, h3, .sh h2 { text-wrap: balance; }
+  p, .hint, .plan, .msg { text-wrap: pretty; }
+  .ovr, .big, b, .sstat b, .strip b { font-variant-numeric: tabular-nums; }
+
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#main">דלג לתוכן</a>
+<main class="wrap" id="main">
   <div id="viewer" hidden></div>
   <header class="mast">
     <div class="mrow">
@@ -780,7 +792,8 @@
     </div>
     <div class="card h2hcard" id="h2h"></div>
   </section>
-</div>
+  <footer class="foot"><span>קפטן</span><span>חלוקת כוחות לכדורגל</span></footer>
+</main>
 
 <nav class="dock" aria-label="פעולות ראשיות">
   <div class="info"><b id="dock-n">0</b><span id="dock-f">מגיעים</span></div>
