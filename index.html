@@ -886,6 +886,30 @@
   .mast .tag { font-size: 0.78rem; letter-spacing: 0.02em; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
 
+
+  /* ---- v6 step 2: guest / viewer screens ---- */
+  .vtop { align-items: center; justify-content: flex-start; gap: 10px; padding: 16px 2px 14px; border-bottom: 1px solid var(--hair-2); }
+  .vtop .vlogo { width: 30px; height: 30px; border-radius: 5px; flex: none; }
+  .vtop h1 { font-weight: 900; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .vtop span { margin-inline-start: auto; font-size: 0.78rem; font-weight: 500; letter-spacing: 0.02em; }
+  #viewer .vwelcome { text-align: start; margin: 28px auto 0; padding: 0 4px; max-width: 460px; }
+  #viewer .vwelcome .tunnel { width: 150px; height: auto; display: block; fill: none; stroke: var(--pline); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; margin: 0 0 22px; }
+  #viewer .vwelcome .tunnel .lit { fill: var(--accent-soft); stroke: var(--accent); }
+  #viewer .vwelcome h2 { font-family: var(--font-display); font-weight: 900; font-size: 2.4rem; line-height: 1; letter-spacing: -0.035em; margin: 0 0 14px; text-wrap: balance; }
+  #viewer .vwelcome p { color: var(--muted); font-size: 1rem; line-height: 1.6; margin: 0 0 10px; }
+  #viewer .vwelcome .vsmall { font-size: 0.86rem; }
+  #viewer .vwelcome .vlabel { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--hair-2); font-size: 0.74rem; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  #viewer .vcode { justify-content: flex-start; margin-top: 10px; }
+  #viewer .vcode input { width: 150px; min-height: 44px; border-radius: var(--r-in); text-align: start; padding: 8px 12px; }
+  #viewer .vadmin { margin-top: 0; min-height: 44px; font-size: 0.92rem; }
+  #viewer .vpick { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); width: 100%; min-height: 48px; margin-top: 10px; font-size: 1rem; }
+  #viewer .vnames { color: var(--muted); font-size: 0.86rem; line-height: 1.6; margin-top: 8px; }
+  #viewer .vback { background: transparent; border: 0; color: var(--ink); text-decoration: underline; text-decoration-color: var(--hair-2); text-underline-offset: 5px; padding-inline: 4px; min-height: 44px; }
+  #viewer .vhint { color: var(--muted); margin: 14px 2px; font-size: 0.95rem; }
+
+  .dock .info { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
+  .dock .info span { font-size: 0.74rem; line-height: 1.25; color: var(--muted); }
+
 </style>
 </head>
 <body>
@@ -1862,6 +1886,19 @@
   }
   function saveSort() { try { localStorage.setItem("football-split-sort", JSON.stringify({ k: sortKey, d: sortDesc })); } catch (e1) { console.log("sort pref not saved"); } }
 
+  function mkSvg(vb, parts, cls) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", vb);
+    svg.setAttribute("class", cls);
+    svg.setAttribute("aria-hidden", "true");
+    parts.forEach(function (pt) {
+      var n = document.createElementNS(ns, pt[0]);
+      for (var k in pt[1]) { if (pt[1].hasOwnProperty(k)) { n.setAttribute(k, pt[1][k]); } }
+      svg.appendChild(n);
+    });
+    return svg;
+  }
   // empty state: a bare pitch outline with a title and one plain line
   function emptyPitch(title, text) {
     var box = el("div", "empty");
@@ -3950,6 +3987,8 @@
     host.textContent = "";
     host.hidden = false;
     var top = el("div", "vtop");
+    var mk = document.querySelector(".mast .logo");
+    if (mk) { var mk2 = mk.cloneNode(true); mk2.setAttribute("class", "vlogo"); top.appendChild(mk2); }
     top.appendChild(el("h1", "", "קפטן"));
     top.appendChild(el("span", "", "ההרכבים להיום · תצוגה בלבד"));
     host.appendChild(top);
@@ -4445,13 +4484,24 @@
     host.textContent = "";
     host.hidden = false;
     var top = el("div", "vtop");
+    var mk = document.querySelector(".mast .logo");
+    if (mk) { var mk2 = mk.cloneNode(true); mk2.setAttribute("class", "vlogo"); top.appendChild(mk2); }
     top.appendChild(el("h1", "", "קפטן"));
     top.appendChild(el("span", "", "חלוקת כוחות לכדורגל"));
     host.appendChild(top);
     var box = el("div", "vwelcome");
+    // the players' tunnel: one-point perspective with the pitch light at the far end
+    box.appendChild(mkSvg("0 0 160 120", [
+      ["path", { d: "M10 118V52Q10 6 80 6Q150 6 150 52V118" }],
+      ["path", { d: "M44 118V66Q44 38 80 38Q116 38 116 66V118" }],
+      ["path", { d: "M10 52L44 66M150 52L116 66M80 6V38M10 118L44 118M150 118L116 118" }],
+      ["rect", { x: 60, y: 62, width: 40, height: 56, class: "lit" }],
+      ["path", { d: "M80 62V118M60 90H100" }]
+    ], "tunnel"));
     box.appendChild(el("h2", "", "ההרכבים מגיעים בקישור"));
     box.appendChild(el("p", "", "המנהל שולח את ההרכבים בוואטסאפ. פותחים את הקישור משם, בוחרים את הקבוצה שלכם ורואים את המערך והטקטיקה."));
     box.appendChild(el("p", "vsmall", "אין פה מה להגדיר ואין צורך להתקין."));
+    box.appendChild(el("div", "vlabel", "כניסת מנהל"));
     var row = el("div", "vcode");
     var inp = el("input"); inp.type = "password"; inp.placeholder = "קוד מנהל"; inp.autocomplete = "off"; inp.setAttribute("aria-label", "קוד מנהל");
     var adm = el("button", "ghost vadmin", "כניסה");
