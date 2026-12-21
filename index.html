@@ -17,7 +17,7 @@
 <meta property="og:title" content="קפטן"><meta property="og:description" content="ההרכבים, הטקטיקה והטיפים להיום"><meta property="og:image" content="https://haridotest.github.io/captain/icon-512.png"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;700&family=Rubik:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   /* layout idea: flat app bar, roster as compact rows with a mini skill bar chart, floating action bar, slide-up editor, swipeable team cards where the pitch is the only loud element */
   :root {
@@ -824,6 +824,67 @@
   .tabs .pill, .vtabs .pill, .tabs .nav { min-height: 44px; }
   .tabs .nav { min-width: 44px; }
   .edges .er.tappable { min-height: 44px; }
+
+
+  /* ================= v6 DESIGN SYSTEM (matchday scoreboard) =================
+     colour : deep pitch-green base, chalk off-white, ONE action accent; team colours only inside team contexts
+     type   : Heebo (text, 900 for display), Barlow Condensed tabular for numbers/ratings
+     shape  : 2px tags, 4px controls, 6px surfaces. No capsules, no blur, no glow, no drop-shadow elevation
+     rhythm : 4 / 8 / 12 / 16 / 24 / 32
+     motion : 120ms press, 240ms transitions, ease-out; only transform + opacity; reduced-motion respected
+     icons  : one set, 2px stroke, round caps                                                    */
+  :root:root:root {
+    --paper: #0a1610; --field: #102016; --field-2: #162a1d; --field-3: #1d3626;
+    --ink: #eef0e6; --muted: #a8b8a8; --hair: rgba(238, 240, 230, 0.13); --hair-2: rgba(238, 240, 230, 0.26);
+    --grass: #14522c; --grass-2: #114826; --pline: rgba(238, 240, 230, 0.7);
+    --accent: #c9dc50; --accent-ink: #0b1407; --accent-soft: rgba(201, 220, 80, 0.1);
+    --flag: #ff8478; --dock: #10201a; --dock-ink: #eef0e6;
+    --shadow: none;
+    --font-display: "Heebo", Arial, sans-serif; --font-body: "Heebo", Arial, sans-serif;
+    --font-num: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --r-tag: 2px; --r-in: 4px; --r-card: 6px;
+    --t-fast: 120ms; --t-mid: 240ms; --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+    --i-w: 2;
+  }
+  body { font-family: var(--font-body); background: var(--paper); background-image: repeating-linear-gradient(90deg, rgba(201, 220, 80, 0.018) 0 56px, transparent 56px 112px); background-attachment: fixed; }
+  body::before { background-image: none; }
+  .mast .logo { box-shadow: none; border-radius: 6px; }
+  .mast h1 { font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; letter-spacing: -0.03em; }
+  .mast::after { opacity: 0.08; }
+  .sh { border-bottom: 1px solid var(--hair-2); padding-bottom: 8px; margin-bottom: 14px; }
+  .sh h2 { font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; letter-spacing: -0.02em; }
+  .sh h2::before { display: none; }
+  .sh .aside { font-family: var(--font-num); font-size: 1rem; letter-spacing: 0.03em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .strip { gap: 0; }
+  .strip > div { border: 0; border-radius: 0; background: transparent; padding: 0 14px; border-inline-start: 1px solid var(--hair-2); }
+  .strip > div:first-child { padding-inline-start: 0; border-inline-start: 0; }
+  .strip b { font-family: var(--font-num); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.02em; }
+  .kicker, .adminbadge, .tabs .pill, .vtabs .pill, .tg, .tactic .tform, .chipsrow button, .crow .diff, .bench .it.tappable, .edges .ed, .lineup .nm .fk, .gkorder li, .verdict .tag { border-radius: var(--r-tag); }
+  .tabs .pill, .vtabs .pill { border-width: 1px; }
+  .adminbadge { background: transparent; color: var(--accent); border: 1px solid var(--accent); letter-spacing: 0.06em; font-weight: 700; }
+  .card, .controlcard { background: var(--field); border: 1px solid var(--hair); border-radius: var(--r-card); box-shadow: none; }
+  /* buttons: one primary (accent, flat), secondary (outline), tertiary (text link) */
+  button { font-family: var(--font-body); font-weight: 700; border-radius: var(--r-in); background: var(--field-2); border: 1px solid var(--hair-2); box-shadow: none; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
+  button:hover { background: var(--field-3); }
+  button.primary, .dock .go { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: none; }
+  button.primary:hover, .dock .go:hover { background: #d8e968; box-shadow: none; transform: none; filter: none; }
+  .dock { background: var(--dock); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--hair-2); border-radius: var(--r-card); box-shadow: 0 -8px 0 var(--paper); }
+  .dock .info b { font-family: var(--font-num); font-weight: 600; font-size: 1.7rem; letter-spacing: 0.01em; }
+  .dock .add { background: transparent; }
+  .overlay { background: rgba(4, 10, 6, 0.8); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .panel { border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: none; border: 1px solid var(--hair-2); }
+  .chipbtn { border-radius: var(--r-in); }
+  .seg { background: var(--paper); border: 1px solid var(--hair-2); border-radius: var(--r-in); }
+  .seg button { border: 0; background: transparent; border-radius: 2px; color: var(--muted); font-weight: 500; }
+  .seg button.on, .seg button[aria-pressed="true"], .seg .on { background: var(--ink); color: var(--paper); font-weight: 700; }
+  .chipbtn:not(.ghost):hover { color: var(--ink); background: var(--field-3); border-color: var(--hair-2); }
+  .toast { border-radius: var(--r-in); box-shadow: none; border: 1px solid var(--hair-2); }
+  input, select, textarea { border-radius: var(--r-in); }
+  *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tok span { text-shadow: none; }
+  .pitch .heat { filter: none; }
+  .mast .tag { font-size: 0.78rem; letter-spacing: 0.02em; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
 
 </style>
 </head>
@@ -1912,8 +1973,8 @@
     item("פורמט", pl.f + "×" + pl.f);
     item("מגיעים", String(n));
     item("קבוצות", String(pl.k));
-    $("dock-n").textContent = n + " מגיעים";
-    $("dock-f").textContent = pl.k + " קבוצות · " + pl.f + " על " + pl.f;
+    $("dock-n").textContent = String(n);
+    $("dock-f").textContent = "מגיעים · " + pl.k + " קבוצות · " + pl.f + " על " + pl.f;
   }
 
   // ---- plan ----
