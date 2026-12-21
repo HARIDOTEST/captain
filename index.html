@@ -974,6 +974,34 @@
   .tactic .ttips { gap: 0; }
   .gkbox, .tactic .gknext, .gkorder { border-radius: var(--r-in); }
 
+  /* ---- v6 panels: edit / player card / compare / export-import in the same system ---- */
+  .preview, .pihero { border-radius: var(--r-card); background: var(--paper); border: 1px solid var(--hair); }
+  .preview .pov b, .pihero .big i, .vcard i { border-radius: 3px; font-weight: 700; font-size: 2.8rem; padding: 6px 14px 4px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); letter-spacing: 0; }
+  .vcard i { font-size: 2.2rem; padding: 4px 12px 3px; }
+  .pihead .av, .vcard .av { border-radius: var(--r-in); font-family: var(--font-display); font-weight: 900; }
+  .vcard { border-radius: var(--r-card); background: var(--paper); border: 1px solid var(--hair); border-top: 4px solid var(--ca); }
+  .vcard.b { border-top-color: var(--cb); }
+  .chipsrow button { border-radius: var(--r-in); }
+  .pibar .t, .pibar .t b { border-radius: 1px; }
+  .crow .cb > * { border-radius: 1px; }
+  .crow .diff { border-radius: var(--r-tag); }
+  .slider-row output, .srow output { border-radius: var(--r-tag); }
+  .panel .pfoot button, .iorow button { border-radius: var(--r-in); white-space: nowrap; min-height: 48px; }
+  .iorow { gap: 8px; }
+  .iorow button.cancel.danger { flex: 0 0 auto; }
+  textarea#io-text { background: var(--paper); border: 1px solid var(--hair-2); border-radius: var(--r-in); font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
+  .cmpbtn { border-radius: var(--r-in); background: transparent; border: 1px solid var(--hair-2); }
+  .close { border-radius: var(--r-in); }
+  .panel .grab { border-radius: 1px; background: var(--hair-2); }
+
+  .pitips li, .hmnotes li { background: transparent; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; padding: 9px 0; }
+  .pitips li:last-child, .hmnotes li:last-child { border-bottom: 0; }
+  .pitips, .hmnotes { gap: 0; }
+  .pirole { border-radius: var(--r-card); }
+  .srow { grid-template-columns: 78px 44px minmax(0, 1fr) 44px 34px; gap: 6px; min-height: 48px; }
+  .srow .step { width: 44px; height: 44px; border-radius: var(--r-in); }
+  .srow output { border-radius: var(--r-tag); height: 26px; }
+
 </style>
 </head>
 <body>
