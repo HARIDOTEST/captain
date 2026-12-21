@@ -944,6 +944,18 @@
   a.wa:hover, .wa:hover { background: var(--field-3); }
   a.wa svg, .wa svg { color: #3fd07a; }
 
+
+  /* ---- v6 step 5: motion (transform + opacity only) ---- */
+  .tok { animation: tokin var(--t-mid) var(--ease) both; }
+  @keyframes tokin { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fly { from { opacity: 0; transform: translate(calc(-50% + var(--fx, 0px)), calc(-50% + var(--fy, 0px))) scale(0.35); } 55% { opacity: 1; } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  #result.enter .tok { animation: fly 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 95ms + 0.25s); }
+  .dock .go[aria-busy="true"] { filter: none; background: var(--field-3); color: var(--ink); border-color: var(--hair-2); }
+  .dock .go[aria-busy="true"] .ball { border-color: var(--ink); }
+  .vbody > *, .vtabs, #viewer .vwelcome { animation: vin var(--t-mid) var(--ease) both; }
+  @keyframes vin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #result.enter .tok, .tok, .vbody > *, #viewer .vwelcome { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -2900,10 +2912,13 @@
   }
   // the dock button: a short roll of the ball, then the teams, then jump to them
   var rolling = false;
+  var rollTimer = null;
+  var skipRoll = function () {};
   function splitWithFlair() {
-    if (rolling) { return; }
+    if (rolling) { skipRoll(); return; }
     var go = $("split");
     function finish() {
+      clearTimeout(rollTimer);
       doSplit();
       go.classList.remove("spin");
       go.removeAttribute("aria-busy");
@@ -2911,7 +2926,8 @@
         var rb = $("result");
         rb.classList.add("enter");
         countUp(rb);
-        setTimeout(function () { rb.classList.remove("enter"); }, 1100);
+        kickoff(rb);
+        setTimeout(function () { rb.classList.remove("enter"); }, 1700);
       }
       $("split-txt").textContent = "חלק קבוצות";
       rolling = false;
@@ -2921,8 +2937,10 @@
     rolling = true;
     go.classList.add("spin");
     go.setAttribute("aria-busy", "true");
-    $("split-txt").textContent = "מגריל...";
-    setTimeout(finish, 650);
+    $("split-txt").textContent = "מערבב";
+    skipRoll = finish;
+    setTimeout(function () { if (rolling) { $("split-txt").textContent = "מגריל"; } }, 500);
+    rollTimer = setTimeout(finish, 1100);
   }
 
   // ---- result ----
@@ -3615,6 +3633,23 @@
   }
 
   var WA_PATH = "M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z";
+  // whistle: players run out from the centre spot to their places, one after another (transform + opacity only)
+  function kickoff(root) {
+    if (calm()) { return; }
+    var pitches = root.querySelectorAll(".pitch");
+    for (var pi = 0; pi < pitches.length; pi++) {
+      var pw = pitches[pi].clientWidth, ph = pitches[pi].clientHeight;
+      var toks = pitches[pi].querySelectorAll(".tok");
+      for (var ti = 0; ti < toks.length; ti++) {
+        var tk = toks[ti];
+        tk.style.setProperty("--fx", Math.round(pw / 2 - tk.offsetLeft) + "px");
+        tk.style.setProperty("--fy", Math.round(ph / 2 - tk.offsetTop) + "px");
+        tk.style.setProperty("--i", String(ti));
+      }
+    }
+    function stop() { root.classList.remove("enter"); root.removeEventListener("pointerdown", stop); }
+    root.addEventListener("pointerdown", stop);
+  }
   // count the averages up from zero (display only; the final text is already in place)
   function countUp(root) {
     if (calm()) { return; }
