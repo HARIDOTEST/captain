@@ -811,6 +811,20 @@
   .empty b { font-size: 1.05rem; font-weight: 700; }
   .empty span { color: var(--muted); font-size: 0.88rem; max-width: 34ch; text-wrap: balance; }
 
+
+  /* ---- v5 (ui-ux-pro-max pass): 44px touch targets, contrast >= 4.5:1 ---- */
+  .chipbtn, #sort-dir, select#sort-key { min-height: 44px; }
+  .pcard .edit { min-height: 44px; min-width: 44px; }
+  .seg button { min-height: 44px; }
+  .tabs button, .tab, .nav, .pill, .tabbar button { min-height: 44px; }
+  .tok.tappable { min-height: 44px; }
+  .tg.opp { color: #7db0f7; }
+  .skip { min-height: 44px; display: inline-flex; align-items: center; }
+
+  .tabs .pill, .vtabs .pill, .tabs .nav { min-height: 44px; }
+  .tabs .nav { min-width: 44px; }
+  .edges .er.tappable { min-height: 44px; }
+
 </style>
 </head>
 <body>
@@ -998,7 +1012,7 @@
     8: { name: "3-3-1", slots: [["GK", 50, 88], ["DEF", 20, 70], ["DEF", 50, 72], ["DEF", 80, 70], ["WNG", 15, 44], ["MID", 50, 47], ["WNG", 85, 44], ["ST", 50, 17]] }
   };
   var TEAMS = [
-    { name: "כתומים", color: "#f0610f", ink: "#ffffff" },
+    { name: "כתומים", color: "#c94f09", ink: "#ffffff" },
     { name: "כחולים", color: "#1f6fd1", ink: "#ffffff" },
     { name: "צהובים", color: "#f4c41a", ink: "#1d1600" },
     { name: "סגולים", color: "#7a4ae8", ink: "#ffffff" }
@@ -3481,7 +3495,7 @@
     var mx = -1, mn = 99;
     stats.forEach(function (s) { mx = Math.max(mx, s.avg); mn = Math.min(mn, s.avg); });
     var gap = mx - mn;
-    var vbg = gap < 0.25 ? "#13894a" : (gap < 0.6 ? "#f5b700" : "#e5484d");
+    var vbg = gap < 0.25 ? "#0e7a3f" : (gap < 0.6 ? "#f5b700" : "#e5484d");
     var vink = gap < 0.25 ? "#ffffff" : (gap < 0.6 ? "#1d1600" : "#ffffff");
     var vTxt = gap < 0.25 ? "מאוזן" : (gap < 0.6 ? "סביר" : "לא מאוזן");
     var v = el("div", "verdict");
