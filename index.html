@@ -3573,6 +3573,10 @@ body.sim-open { overflow: hidden; }
 
 
 
+
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -3754,7 +3758,7 @@ var SIM = (function () {
     var u = b.u + (bu - 0.5) * LAT[r];
     var v = b.v + (bv - 0.45) * ADV[r] * (ak || 1) + (r === "GK" ? 0 : line);
     u = 0.5 + (u - 0.5) * wf;
-    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, 0.95)];
+    return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, r === "GK" ? 0.4 : (phase === "d" ? 0.78 : 0.88))];
   }
   function nearest(list, x, y, n) {
     return list.slice().sort(function (p, q) { return dxy(p.x, p.y, x, y) - dxy(q.x, q.y, x, y); }).slice(0, n);
@@ -3781,6 +3785,19 @@ var SIM = (function () {
     }
     var dpf = DPF[w.S[ds].dp];
     if (dpf) { dpf(w, ds, prm, bud); }
+    if (w.S[ds].dp !== "mark") { softMarks(w, ds); }
+  }
+  // the two most dangerous attackers always get their matched defender: far from the fast one, with cover for the dribbler, tight on the technically weak
+  function softMarks(w, ds) {
+    var mm = w.mm[ds]; if (!mm) { return; }
+    var ranked = mm.pairs.slice().sort(function (x, y) { return threat(y.a) - threat(x.a); }).slice(0, 2);
+    ranked.forEach(function (pr) {
+      if (w.ball.owner === pr.a) { return; }
+      var gap = pr.mode === "space" ? 4.4 : (pr.mode === "press" ? 2.3 : (pr.mode === "cover" ? 2.3 : 2.0));
+      var tp = goalSide(w, ds, pr.a.x, pr.a.y, gap);
+      pr.d.tx = pr.d.tx * 0.4 + tp[0] * 0.6; pr.d.ty = pr.d.ty * 0.4 + tp[1] * 0.6;
+      if (pr.cover) { var cp = goalSide(w, ds, pr.d.tx, pr.d.ty, 5); pr.cover.tx = pr.cover.tx * 0.5 + cp[0] * 0.5; pr.cover.ty = pr.cover.ty * 0.5 + cp[1] * 0.5; }
+    });
   }
 
   var DPF = {};
@@ -3792,7 +3809,7 @@ var SIM = (function () {
   DPF.press = function (w, ds, prm) {
     var np = pressers(w, ds, 2), b = w.ball;
     var soft = prm.soft ? 0.82 : 1;
-    if (np[0]) { put(w, np[0], goalSide(w, ds, b.x, b.y, 1.4), soft); }
+    if (np[0]) { put(w, np[0], goalSide(w, ds, b.x, b.y, 2.4), soft); }
     if (np[1]) {
       var others = outfield(w.side[1 - ds]).filter(function (a) { return !w.ball.owner || a.id !== w.ball.owner.id; });
       var na = nearest(others, b.x, b.y, 1)[0];
@@ -3804,7 +3821,7 @@ var SIM = (function () {
     var base = ds === 0 ? -Math.PI / 2 : Math.PI / 2;
     for (i = 0; i < np.length; i++) {
       var ang = base + (i - 1) * 1.25;
-      put(w, np[i], [b.x + Math.cos(ang) * 1.9, b.y + Math.sin(ang) * 1.9], 1);
+      put(w, np[i], [b.x + Math.cos(ang) * 2.5, b.y + Math.sin(ang) * 2.5], 1);
     }
   };
   DPF.block = function (w, ds, prm) {
@@ -3839,7 +3856,7 @@ var SIM = (function () {
     var pr = w.mm[ds].pairs, i, g = dirOwnGoal(w, ds);
     for (i = 0; i < pr.length; i++) {
       var q = pr[i], a = q.a, d = q.d;
-      var dist0 = q.mode === "space" ? 4.6 : (q.mode === "press" ? 1.1 : (q.mode === "cover" ? 2.2 : 2.0));
+      var dist0 = q.mode === "space" ? 4.6 : (q.mode === "press" ? 2.3 : (q.mode === "cover" ? 2.2 : 2.0));
       put(w, d, goalSide(w, ds, a.x, a.y, dist0), q.mode === "press" ? 1 : 0.9);
       if (q.cover) { put(w, q.cover, goalSide(w, ds, d.x === undefined ? a.x : a.x, a.y, 7), 0.85); }
     }
@@ -3856,7 +3873,7 @@ var SIM = (function () {
   };
   DPF.physical = function (w, ds) {
     var nd = pressers(w, ds, 1)[0];
-    if (nd && dxy(nd.x, nd.y, w.ball.x, w.ball.y) < 12) { put(w, nd, goalSide(w, ds, w.ball.x, w.ball.y, 1.1), 1); }
+    if (nd && dxy(nd.x, nd.y, w.ball.x, w.ball.y) < 12) { put(w, nd, goalSide(w, ds, w.ball.x, w.ball.y, 2.3), 1); }
   };
   DPF.libero = function (w, ds) {
     var defs = outfield(w.side[ds]).filter(function (d) { return d.role === "DEF"; });
@@ -3921,8 +3938,8 @@ var SIM = (function () {
         if (dd < R) {
           if (dd < 0.01) { ddx = 0.01 * (i + 1); ddy = 0.01; dd = hyp(ddx, ddy); }
           var push = (R - dd) / R * 7.5 * dt, ux = ddx / dd, uy = ddy / dd;
-          var ma = a.gk ? 0.2 : 1, mb = b.gk ? 0.2 : 1;
-          var wa = w.ball.owner === a ? 0.35 : 1, wb = w.ball.owner === b ? 0.35 : 1;
+          var ma = a.gk ? 0.5 : 1, mb = b.gk ? 0.5 : 1;
+          var wa = w.ball.owner === a ? 0.6 : 1, wb = w.ball.owner === b ? 0.6 : 1;
           a.vx -= ux * push * 6 * ma * wa; a.vy -= uy * push * 6 * ma * wa;
           b.vx += ux * push * 6 * mb * wb; b.vy += uy * push * 6 * mb * wb;
         }
@@ -4320,7 +4337,22 @@ var SIM = (function () {
     return [nm(p) + " בועט", "בעיטה " + p.raw[3] + " מול השוער " + nm(gk)];
   }
   function tToSpot(w, p) { return [nm(p) + " נכנס לעמדת בעיטה", "הולך למרכז כדי לפתוח זווית"]; }
-  var FIN = function () { return [sCarry(shootSpot, tToSpot), sShot(tShot, { out: "goal" })]; };
+  function branch(fn) {
+    return function (w) {
+      var steps = fn(w).slice(); if (!steps.length) { return null; }
+      var first = steps.shift(); w.queue = steps.concat(w.queue);
+      return first(w);
+    };
+  }
+  function sSwap() {
+    return function (w) {
+      var o = w.ball.owner; if (!o || o.gk) { return null; }
+      var c = maxBy(oth(w, o), function (p) { return p.s.shot - 0.012 * dxy(p.x, p.y, o.x, o.y) + 0.2 * vOf(w, p); });
+      if (!c || c.s.shot - o.s.shot < 0.25 || vOf(w, c) < 0.45) { return null; }
+      return sPass(function () { return c; }, function (w, f, t) { return ["מעביר ל" + nm(t) + ", הבועט הטוב יותר", nm(f) + " בועט " + f.raw[3] + " ו" + nm(t) + " בועט " + t.raw[3]]; }, { wind: 0.14 })(w);
+    };
+  }
+  var FIN = function () { return [sSwap(), sCarry(shootSpot, tToSpot), sShot(tShot, { out: "goal" })]; };
   function gkOwner(w, s) { return w.side[s][0]; }
   function deepDef(w, s) { return maxBy(byRole(w, s, ["DEF"]), function (p) { return -vOf(w, p) + 0.5 * p.s.pass; }); }
   function bestOf(w, s, f) { return maxBy(outs(w, s), f); }
@@ -4328,12 +4360,24 @@ var SIM = (function () {
   var midPass = function (why) { return sPass(selMid, function (w, f, t) { return tPass(w, f, t, why ? why(w, f, t) : null); }); };
   var edgePass = function (runs) { return sPass(selEdge, tEdge, { runs: runs }); };
 
+  function sMove() {
+    var f1 = function (w) { return selFastest(w, w.ball.owner); };
+    var f2 = function (w) { var a = f1(w); return maxBy(oth(w, w.ball.owner), function (p) { return p === a ? -9 : p.s.shot + 0.5 * p.s.str; }); };
+    return sHold(1.4, function (w, p) {
+      var a = f1(w), b = f2(w), m = a ? markerOf(w, a) : null;
+      if (!a) { return ["" + nm(p) + " מחזיק, מחכים לפתיחה", "אין מי שפורץ"]; }
+      return ["ריצות בלי כדור: " + nm(a) + (b ? " ו" + nm(b) : "") + " פורצים", m ? nm(m) + " שומר על " + nm(a) + " ונמשך אחריו — נפתח מרחב" : "בלי שומר צמוד — המרחב פתוח"];
+    }, {
+      runs: [[f1, function (w) { var a = f1(w); return a ? U(w, a.side, a.x < w.W / 2 ? 0.8 : 0.2, 0.76) : null; }, 1],
+        [f2, function (w) { var b = f2(w); return b ? U(w, b.side, 0.5, 0.7) : null; }, 1]]
+    });
+  }
   var APS = {};
   APS.build = function () {
     return {
       start: gkOwner,
       pre: [gkBuild(), midPass(function (w, f, t) { return nm(t) + " הכי טוב במסירות באמצע (" + t.raw[2] + ")"; })],
-      fin: [edgePass(function () { return [[function (w) { return selFastest(w, w.ball.owner); }, function (w) { var p = selFastest(w, w.ball.owner); return p ? ahead(w, p, 0.12) : null; }, 0.9]]; })].concat(FIN())
+      fin: [sMove(), edgePass(function () { return [[function (w) { return selFastest(w, w.ball.owner); }, function (w) { var p = selFastest(w, w.ball.owner); return p ? ahead(w, p, 0.12) : null; }, 0.9]]; })].concat(FIN())
     };
   };
   APS.tri = function (w, s) {
@@ -4349,7 +4393,7 @@ var SIM = (function () {
       }, function (w, f, t) { return ["מסירה קצרה ל" + nm(t), "משולש קצר — מחזיקים כדור ופותחים זווית (" + nm(t) + ", מסירה " + t.raw[2] + ")"]; },
         { wind: 0.18, go: w.S[s].p.swap ? function (w, f) { return ahead(w, f, 0.14, f.x < w.W / 2 ? 0.1 : -0.1); } : null }));
     }
-    return { start: gkOwner, pre: pre, fin: [edgePass()].concat(FIN()) };
+    return { start: gkOwner, pre: pre, fin: [sMove(), edgePass()].concat(FIN()) };
   };
   APS.counter = function () {
     return {
@@ -4370,8 +4414,14 @@ var SIM = (function () {
       fin: [
         sCarry(function (w) { var p = w.ball.owner; var uv = uvOf(w, p); return U(w, p.side, uv[0] < 0.5 ? 0.1 : 0.9, 0.84); }, function (w, p) { return [nm(p) + " דוהר על הקו", "אגף = מרחב; הכדרור/מהירות שלו שוברים את השמירה"]; },
           { runs: [[function (w) { return selST(w, w.ball.owner); }, function (w) { return U(w, w.ball.owner.side, 0.5, 0.82); }, 0.95]] }),
-        sPass(selST, function (w, f, t) { return ["הרמה לרחבה ל" + nm(t), nm(t) + " חזק פיזית (" + t.raw[6] + ") ובועט (" + t.raw[3] + ")"]; }, { loft: true, arc: 2.2, wind: 0.3 }),
-        sShot(tShot, { out: "goal" })
+        branch(function (w) {
+          var p = w.ball.owner;
+          if (p && p.s.shot >= 0.6 && p.s.drib >= 0.5) {
+            return [sCarry(function (w) { return U(w, p.side, p.x < w.W / 2 ? 0.34 : 0.66, 0.8); }, function (w, q) { return [nm(q) + " חותך פנימה", "בעיטה " + q.raw[3] + " וכדרור " + q.raw[4] + " — עדיף לבעוט בעצמו מאשר להרים"]; }, { sp: 1 }),
+              sShot(tShot, { out: "goal" })];
+          }
+          return [sPass(selST, function (w, f, t) { return ["הרמה לרחבה ל" + nm(t), nm(t) + " חזק פיזית (" + t.raw[6] + ") ובועט (" + t.raw[3] + ")"]; }, { loft: true, arc: 2.2, wind: 0.3 }), sShot(tShot, { out: "goal" })];
+        })
       ]
     };
   };
@@ -4467,7 +4517,7 @@ var SIM = (function () {
       start: gkOwner,
       pre: [sPass(function (w, f) { return maxBy(byRole(w, f.side, ["DEF"]), function (p) { return p.s.pass + p.s.def * 0.4; }); }, function (w, f, t) { return ["הוצאה ל" + nm(t), nm(t) + " הבלם הכי טוב בכדור (" + t.raw[2] + ")"]; }),
         sCarry(function (w) { return U(w, w.ball.owner.side, 0.5, 0.58); }, function (w, p) { return [nm(p) + " עולה עם הכדור", "בלם שעולה יוצר עודף באמצע — מושך שחקן מהם אליו"]; })],
-      fin: [edgePass()].concat(FIN())
+      fin: [sMove(), edgePass()].concat(FIN())
     };
   };
   APS.decoy = function () {
@@ -4992,6 +5042,7 @@ var simUI = (function () {
     else { startScene(false); setPlayUi(); }
   }
   function setPlayUi() {
+    if (!S.play) { return; }
     var playing = S.state === "play";
     S.play.setAttribute("aria-label", playing ? "השהיה" : "הפעלה");
     S.play.classList.toggle("on", playing);
@@ -5113,7 +5164,7 @@ var simUI = (function () {
     var r2 = el("div", "simrow2");
     if (S.still) {
       S.prev = el("button", "", "הקודם"); S.prev.type = "button"; S.next = el("button", "primary", "הבא"); S.next.type = "button";
-      S.stepNo = el("span", "stepno", "");
+      S.stepNo = el("span", "stepno", ""); S.stepNo.setAttribute("dir", "ltr");
       S.prev.addEventListener("click", function () { if (S.si > 0) { S.si--; syncStill(); } });
       S.next.addEventListener("click", function () { if (S.si < S.snaps.length - 1) { S.si++; syncStill(); } });
       r2.appendChild(S.prev); r2.appendChild(S.stepNo); r2.appendChild(S.next);

@@ -283,6 +283,7 @@ var simUI = (function () {
     else { startScene(false); setPlayUi(); }
   }
   function setPlayUi() {
+    if (!S.play) { return; }
     var playing = S.state === "play";
     S.play.setAttribute("aria-label", playing ? "השהיה" : "הפעלה");
     S.play.classList.toggle("on", playing);
@@ -404,7 +405,7 @@ var simUI = (function () {
     var r2 = el("div", "simrow2");
     if (S.still) {
       S.prev = el("button", "", "הקודם"); S.prev.type = "button"; S.next = el("button", "primary", "הבא"); S.next.type = "button";
-      S.stepNo = el("span", "stepno", "");
+      S.stepNo = el("span", "stepno", ""); S.stepNo.setAttribute("dir", "ltr");
       S.prev.addEventListener("click", function () { if (S.si > 0) { S.si--; syncStill(); } });
       S.next.addEventListener("click", function () { if (S.si < S.snaps.length - 1) { S.si++; syncStill(); } });
       r2.appendChild(S.prev); r2.appendChild(S.stepNo); r2.appendChild(S.next);

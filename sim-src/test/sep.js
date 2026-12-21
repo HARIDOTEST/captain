@@ -4,6 +4,6 @@ SIM.KEYS.forEach(function(k){["att","def"].forEach(function(m){
  var w=SIM.create(cfg);SIM.begin(w,m,true,true);var t=0;
  while(!w.done&&t<60){SIM.step(w,SIM.DT);t+=SIM.DT;tot++;
   for(var i=0;i<w.players.length;i++)for(var j=i+1;j<w.players.length;j++){var d=Math.hypot(w.players[i].x-w.players[j].x,w.players[i].y-w.players[j].y);
-   if(d<1.2&&t>0.2){cnt++;if(worst.length<12)worst.push([k,m,t.toFixed(1),w.players[i].name,w.players[j].name,d.toFixed(2),w.cap&&w.cap.txt]);}}}
+   if(d<0.9&&t>1.0){cnt++;if(worst.length<12)worst.push([k,m,t.toFixed(1),w.players[i].name,w.players[j].name,d.toFixed(2),w.cap&&w.cap.txt]);}}}
 });});
 console.log("overlap ticks",cnt,"of",tot);worst.forEach(function(x){console.log(x.join(" | "));});
