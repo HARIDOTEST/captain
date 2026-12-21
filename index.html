@@ -171,7 +171,6 @@
     .sheet { flex: 0 0 min(88%, 420px); scroll-snap-align: center; }
   }
   .sheet { background: var(--field); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--hair); display: flex; flex-direction: column; min-width: 0; animation: rise 0.45s ease-out both; }
-  @keyframes rise { from { transform: translateY(14px); } }
   .shead { background: var(--bib); color: var(--bib-ink); padding: 14px 16px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
     background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.1) 0 10px, transparent 10px 20px); }
   .shead h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 3rem; line-height: 0.8; }
@@ -189,12 +188,11 @@
   .pitch .spot { left: 50%; top: 50%; width: 6px; height: 6px; background: var(--pline); border: none; border-radius: 50%; transform: translate(-50%, -50%); }
   .pitch .box-t { left: 27%; right: 27%; top: 4%; height: 13%; border-top: none; border-radius: 0 0 50% 50% / 0 0 70% 70%; }
   .pitch .box-b { left: 27%; right: 27%; bottom: 4%; height: 13%; border-bottom: none; border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
-  .tok { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; width: 88px; animation: kick 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .tok { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; width: 88px; }
   .tok i { font-style: normal; width: 40px; height: 40px; border-radius: 50%; background: var(--bib); color: var(--bib-ink); border: 3px solid #fff;
     display: grid; place-items: center; font-family: var(--font-num); font-weight: 600; font-size: 0.72rem; box-shadow: 0 3px 8px rgba(0,0,0,0.35); direction: ltr; }
   .tok.keeper i { background: var(--hi); color: var(--hi-ink); box-shadow: 0 0 0 4px rgba(255, 212, 59, 0.4), 0 3px 8px rgba(0,0,0,0.35); }
   .tok span { color: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.1; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,0.85); overflow-wrap: anywhere; }
-  @keyframes kick { from { left: 50%; top: 50%; } }
 
   .tactic { margin: 0 12px 10px; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--bib) 14%, var(--field)); border: 1px solid color-mix(in srgb, var(--bib) 50%, transparent); display: flex; flex-direction: column; gap: 8px; }
   .tactic .thead { display: flex; align-items: center; gap: 10px; }
@@ -291,8 +289,6 @@
   .dock .go { background: var(--hi); color: var(--hi-ink); border-color: var(--hi); padding: 8px 18px; font-size: 1.02rem; display: inline-flex; align-items: center; gap: 8px; }
   .ball { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--hi-ink); position: relative; }
   .ball::after { content: ""; position: absolute; inset: 3px; background: var(--hi-ink); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
-  .go.spin .ball { animation: roll 0.5s linear infinite; }
-  @keyframes roll { to { transform: rotate(-360deg); } }
 
   /* sheet */
   .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(5, 15, 9, 0.55); display: flex; align-items: flex-end; justify-content: center; }
@@ -789,8 +785,8 @@
   .dock .go { box-shadow: 0 8px 22px rgba(198, 244, 50, 0.22), 0 0 0 1px rgba(198, 244, 50, 0.5) inset; }
   .dock .go:hover { box-shadow: 0 10px 28px rgba(198, 244, 50, 0.34), 0 0 0 1px rgba(198, 244, 50, 0.6) inset; transform: translateY(-1px); }
   .dock .go[aria-busy="true"] { filter: saturate(0.7); cursor: progress; }
-  .dock .go.spin .ball { animation: kick 0.65s var(--ease) infinite; }
-  @keyframes kick { 0% { transform: rotate(0) translateY(0); } 40% { transform: rotate(200deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
+  .dock .go.spin .ball { animation: ballkick 0.65s var(--ease) infinite; }
+  @keyframes ballkick { 0% { transform: rotate(0) translateY(0); } 40% { transform: rotate(200deg) translateY(-4px); } 100% { transform: rotate(360deg) translateY(0); } }
   .chipbtn:not(.ghost):hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .seg button:not(.on):hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
   .pcard:hover { transform: translateY(-1px); box-shadow: inset 0 0 0 1px var(--hair-2), 0 10px 22px rgba(3, 18, 9, 0.5); }
