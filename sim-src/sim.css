@@ -1,0 +1,58 @@
+/* SIM:CSS BEGIN - tactical simulator (design tokens come from the v6 system) */
+body.sim-open { overflow: hidden; }
+.simgo { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 10px 0 4px; padding: 10px 14px; text-align: start; background: transparent; border: 1px solid var(--accent); border-radius: var(--r-in); color: var(--ink); }
+.simgo:hover { background: var(--accent-soft); }
+.simgo svg { width: 24px; height: 24px; flex: none; fill: var(--accent); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.simgo .sg-t { display: block; font-weight: 800; font-size: 1rem; }
+.simgo .sg-s { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+.simov { position: fixed; inset: 0; z-index: 90; background: var(--paper); display: flex; flex-direction: column; align-items: center; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); animation: vin var(--t-mid) var(--ease) both; }
+.simov > * { width: 100%; max-width: 560px; }
+.simbar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; min-height: 56px; border-bottom: 1px solid var(--hair-2); flex: none; }
+.simbar h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.1rem; letter-spacing: -0.01em; }
+.simx { width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; background: transparent; border-color: transparent; }
+.simx svg, .simicon svg, .simplay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.simtabs { margin-inline-start: auto; display: flex; gap: 4px; }
+.simtabs button { min-height: 44px; min-width: 44px; padding: 0 10px; background: transparent; border: 1px solid var(--hair); border-bottom: 3px solid var(--tc); font-size: 0.9rem; }
+.simtabs button[aria-pressed="true"] { background: var(--field-3); border-color: var(--hair-2); border-bottom-color: var(--tc); color: var(--ink); }
+.simstrat { display: block; text-align: start; width: 100%; padding: 8px 14px; min-height: 56px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: var(--field); flex: none; }
+.ss-l1 { display: flex; align-items: center; gap: 8px; }
+.ss-l1 b { font-size: 1.05rem; font-weight: 800; }
+.ss-ch { margin-inline-start: auto; color: var(--accent); font-size: 0.85rem; font-weight: 700; }
+.ss-why, .ss-opp { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.ss-opp { opacity: 0.85; }
+.simstage { flex: 1 1 0; min-height: 200px; position: relative; overflow: hidden; touch-action: manipulation; }
+.simstage canvas { position: absolute; inset: 0; display: block; }
+.simcap { position: relative; flex: none; padding: 12px 14px 8px; min-height: 96px; border-top: 1px solid var(--hair-2); background: var(--field); }
+.simcap .cpw { position: absolute; top: 0; inset-inline: 0; height: 3px; background: var(--hair); }
+.simcap .cp { display: block; height: 100%; background: var(--accent); transform-origin: right; transform: scaleX(0); transition: transform var(--t-mid) linear; }
+.simcap .cr { display: flex; align-items: baseline; gap: 8px; }
+.simcap .ct { font-size: 1rem; font-weight: 800; line-height: 1.35; }
+.simcap .res { font-style: normal; font-weight: 800; font-size: 0.8rem; background: var(--accent); color: var(--accent-ink); padding: 1px 8px; border-radius: var(--r-tag); flex: none; }
+.simcap .cw { display: block; margin-top: 2px; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }
+.simcap.swap .ct, .simcap.swap .cw { animation: vin var(--t-mid) var(--ease) both; }
+.simctl { flex: none; padding: 8px 12px 10px; background: var(--field); display: grid; gap: 8px; border-top: 1px solid var(--hair); }
+.simctl .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.simctl .seg button { min-height: 44px; }
+.simrow2 { display: flex; gap: 8px; align-items: stretch; }
+.simrow2 .seg { direction: ltr; flex: 0 0 auto; grid-auto-columns: minmax(44px, auto); }
+.simicon { width: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; }
+.simplay { flex: 1; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.simplay:not(.on) svg path { fill: currentColor; }
+.simrow2 .stepno { flex: 1; text-align: center; align-self: center; font-family: var(--font-num); font-size: 1.1rem; color: var(--muted); letter-spacing: 0.04em; }
+.simrow2 button { min-height: 48px; }
+.simrow2 button:disabled { opacity: 0.4; }
+.simlist { position: absolute; inset: 0; z-index: 3; background: var(--paper); display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding-top: env(safe-area-inset-top); animation: vin var(--t-mid) var(--ease) both; }
+.simlist[hidden] { display: none; }
+.simlist > * { width: 100%; max-width: 560px; }
+.simlist .simbar { position: sticky; top: 0; background: var(--paper); z-index: 1; }
+.simrows { display: grid; gap: 8px; padding: 10px 12px 28px; }
+.simrow { display: grid; gap: 3px; text-align: start; padding: 10px 12px; min-height: 48px; background: var(--field); border: 1px solid var(--hair-2); }
+.simrow[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.simrow .sr-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.simrow .sr-top b { font-size: 1rem; }
+.simrow .sr-why { font-weight: 500; font-size: 0.84rem; color: var(--ink); }
+.simrow .sr-d { font-weight: 400; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.simmiss p { padding: 28px 16px; line-height: 1.7; font-size: 1.02rem; }
+@media (max-height: 640px) { .simcap { min-height: 84px; padding-top: 10px; } .simcap .cw { font-size: 0.82rem; } .simstrat { min-height: 50px; padding-block: 5px; } }
+@media (prefers-reduced-motion: reduce) { .simov, .simlist, .simcap.swap .ct, .simcap.swap .cw { animation: none; } .simcap .cp { transition: none; } }
+/* SIM:CSS END */

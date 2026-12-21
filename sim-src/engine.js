@@ -101,13 +101,13 @@ var SIM = (function () {
       id: (s === 0 ? "m" : "o") + idx, side: s, name: p.name, role: role, gk: isGk, raw: p.a, s: st, foot: p.foot || "",
       b: { a: { u: a[0] / 100, v: 1 - a[1] / 100 }, d: { u: d[0] / 100, v: 1 - d[1] / 100 } },
       x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, sp: 0.78, stun: 0, face: s === 0 ? -1 : 1,
-      vmax: 4.7 + 2.6 * st.spd, acc: 7 + 4 * st.spd
+      vmax: 4.0 + 2.4 * st.spd, acc: 6 + 3.5 * st.spd
     };
     if (isGk) { q.vmax *= 0.85; }
     return q;
   }
   // formats: pitch grows with the number of players
-  function pitchSize(f) { var L = 40 + 6 * f; return { L: L, W: Math.round(L * 0.68) }; }
+  function pitchSize(f) { var L = Math.round(26 + 3.4 * f); return { L: L, W: Math.round(L * 0.72) }; }
 
   // cfg: { f, teams:[T0,T1], strat:[k0,k1], mode:"att"|"def"|"idleA"|"idleD", seed }
   // T: { name, color, ink, keeper:{p, a:[x,y], d:[x,y]}, starters:[{p, role, a:[x,y], d:[x,y]}] }  (x,y in percent, top = attack)
@@ -174,10 +174,10 @@ var SIM = (function () {
   }
 
   // ---- shapes ----
-  function shapeUV(p, phase, bu, bv, line, wf) {
+  function shapeUV(p, phase, bu, bv, line, wf, ak) {
     var b = p.b[phase], r = p.role;
     var u = b.u + (bu - 0.5) * LAT[r];
-    var v = b.v + (bv - 0.45) * ADV[r] + (r === "GK" ? 0 : line);
+    var v = b.v + (bv - 0.45) * ADV[r] * (ak || 1) + (r === "GK" ? 0 : line);
     u = 0.5 + (u - 0.5) * wf;
     return [clamp(u, 0.06, 0.94), clamp(v, r === "GK" ? 0.03 : 0.07, 0.95)];
   }
@@ -201,7 +201,7 @@ var SIM = (function () {
     var defs = w.side[ds];
     for (i = 0; i < defs.length; i++) {
       var d = defs[i];
-      var duv = shapeUV(d, "d", bud[0], bud[1], line, wf);
+      var duv = shapeUV(d, "d", bud[0], bud[1], line * 2.3, wf, 1.5);
       put(w, d, toAbs(w, ds, duv[0], duv[1]), 0.78);
     }
     var dpf = DPF[w.S[ds].dp];
@@ -404,7 +404,7 @@ var SIM = (function () {
     var b = w.ball, pt = o.pt || [to.x, to.y];
     b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = pt[0]; b.ty = pt[1];
     var d = dxy(b.fx, b.fy, b.tx, b.ty);
-    var spd = (12 + 7 * from.s.pass) * (o.fast ? 1.18 : 1) * (o.loft ? 1.08 : 1);
+    var spd = (10 + 6 * from.s.pass) * (o.fast ? 1.18 : 1) * (o.loft ? 1.08 : 1);
     b.dur = Math.max(0.4, d / spd); b.k = 0; b.loft = !!o.loft; b.arc = o.arc || (o.loft ? 1.8 : 0); b.kind = "pass";
     b.to = o.free ? (o.catcher || null) : to; b.free = !!o.free; b.wait = 0;
     w.paths.push({ x0: b.fx, y0: b.fy, x1: pt[0], y1: pt[1], t: w.t, kind: o.loft ? "loft" : "pass", s: from.side });
@@ -416,7 +416,7 @@ var SIM = (function () {
     var b = w.ball;
     b.mode = "fly"; b.owner = null; b.fx = b.x; b.fy = b.y; b.tx = tx; b.ty = ty; b.to = null; b.free = true;
     var d = dxy(b.fx, b.fy, tx, ty);
-    b.dur = Math.max(0.35, d / (17 + 9 * p.s.shot)); b.k = 0; b.loft = !!o.loft; b.arc = o.arc || 1.2; b.kind = "shot"; b.endMode = o.end || "net";
+    b.dur = Math.max(0.35, d / (15 + 8 * p.s.shot)); b.k = 0; b.loft = !!o.loft; b.arc = o.arc || 1.2; b.kind = "shot"; b.endMode = o.end || "net";
     w.paths.push({ x0: b.fx, y0: b.fy, x1: tx, y1: ty, t: w.t, kind: "shot", s: p.side });
     if (w.paths.length > 4) { w.paths.shift(); }
   }
@@ -1003,7 +1003,7 @@ var SIM = (function () {
   function startFor(w, s, ap) { return ap === "pressWin" ? gkOwner(w, s) : (APS[ap](w, s).start || gkOwner)(w, s); }
   function sIntro(mode) {
     return function (w) {
-      var b = { max: 3.2 };
+      var b = { max: 3.2, intro: true };
       b.start = function (w) {
         resetRuns(w);
         var me = w.S[0], op = w.S[1], c0 = CAT[me.key], d = DESC[me.key] || ["", ""];
@@ -1045,7 +1045,10 @@ var SIM = (function () {
     for (var i = 0; i < 120; i++) { defaults(w); movePlayers(w, DT); }
   }
   function begin(w, mode, scene, instant) {
-    var sc = buildScene(w, mode), st = sc.start(w, sc.as);
+    var sc;
+    if (scene) { sc = buildScene(w, mode); }
+    else { var as0 = mode === "att" ? 0 : 1, ap0 = w.S[as0].ap === "pressWin" ? "build" : w.S[as0].ap; sc = { q: [], as: as0, start: APS[ap0](w, as0).start }; }
+    var st = sc.start(w, sc.as);
     w.mode = mode; w.att = sc.as; w.trig = false; w.done = false; w.ev = null; w.paths = []; w.runs = []; w.beat = null; w.cap = null; w.rnd = mk(w.cfg.seed || 1); w.lastFrom = null;
     w.queue = scene ? sc.q : []; w.idle = !scene;
     assignMarks(w, 1 - w.att);
