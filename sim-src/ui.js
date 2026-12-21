@@ -41,7 +41,7 @@ var simUI = (function () {
     S.mine = S.td[me]; S.opp = S.td[op];
     var f = Math.max(S.mine.starters.length, S.opp.starters.length) + 1;
     S.w = SIM.create({ f: f, teams: [S.mine, S.opp], strat: [stratOf(me), stratOf(op)], seed: seedOf(S.mine, S.opp) });
-    S.state = "idle"; S.cap = ""; S.loopAt = 0; S.acc = 0; S.snap = null;
+    S.state = "idle"; S.settle = 0; S.cap = ""; S.loopAt = 0; S.acc = 0; S.snap = null;
     SIM.idleSet(S.w, S.mode, true);
     if (S.still) { buildSnaps(); }
   }
@@ -234,7 +234,8 @@ var simUI = (function () {
     S.raf = requestAnimationFrame(tick);
     var dt = Math.min(0.05, (ts - (S.last || ts)) / 1000); S.last = ts;
     if (S.still) { draw(); return; }
-    var runs = S.state === "idle" || S.state === "play";
+    var runs = S.state === "play" || (S.state === "idle" && S.settle > 0);
+    if (S.state === "idle" && S.settle > 0) { S.settle -= dt; }
     if (runs) {
       S.acc += dt * S.speed;
       var n = 0;
@@ -279,7 +280,7 @@ var simUI = (function () {
     S.mode = m;
     S.segMode.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === m ? "true" : "false"); });
     if (S.still) { buildSnaps(); syncStill(); return; }
-    if (S.state === "idle") { SIM.idleSet(S.w, m, false); }
+    if (S.state === "idle") { SIM.idleSet(S.w, m, false); S.settle = 3; }
     else { startScene(false); setPlayUi(); }
   }
   function setPlayUi() {
