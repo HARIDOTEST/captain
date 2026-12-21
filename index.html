@@ -806,6 +806,13 @@
   #result.enter .sheet:nth-of-type(4) { animation-delay: 0.3s; }
   @media (prefers-reduced-motion: reduce) { #result.enter .sheet, #result.enter .verdict, .dock .go.spin .ball { animation: none; } button:active, .pcard:active { transform: none; } }
 
+
+  /* ---- v4 step 5: composed empty states ---- */
+  .empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 28px 18px 24px; border-radius: var(--r-card); border: 1.5px dashed var(--hair-2); background: radial-gradient(260px 120px at 50% 0, rgba(198, 244, 50, 0.06), transparent 70%); }
+  .empty .emptysvg { width: 132px; height: auto; fill: none; stroke: var(--accent); stroke-width: 1.4; opacity: 0.55; margin-bottom: 8px; }
+  .empty b { font-size: 1.05rem; font-weight: 700; }
+  .empty span { color: var(--muted); font-size: 0.88rem; max-width: 34ch; text-wrap: balance; }
+
 </style>
 </head>
 <body>
@@ -1782,6 +1789,31 @@
   }
   function saveSort() { try { localStorage.setItem("football-split-sort", JSON.stringify({ k: sortKey, d: sortDesc })); } catch (e1) { console.log("sort pref not saved"); } }
 
+  // empty state: a bare pitch outline with a title and one plain line
+  function emptyPitch(title, text) {
+    var box = el("div", "empty");
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 120 80");
+    svg.setAttribute("class", "emptysvg");
+    svg.setAttribute("aria-hidden", "true");
+    var parts = [
+      ["rect", { x: 2, y: 2, width: 116, height: 76, rx: 3 }],
+      ["path", { d: "M60 2V78" }],
+      ["circle", { cx: 60, cy: 40, r: 11 }],
+      ["rect", { x: 2, y: 24, width: 16, height: 32 }],
+      ["rect", { x: 102, y: 24, width: 16, height: 32 }]
+    ];
+    parts.forEach(function (pt) {
+      var n = document.createElementNS(ns, pt[0]);
+      for (var k in pt[1]) { if (pt[1].hasOwnProperty(k)) { n.setAttribute(k, pt[1][k]); } }
+      svg.appendChild(n);
+    });
+    box.appendChild(svg);
+    box.appendChild(el("b", "", title));
+    box.appendChild(el("span", "", text));
+    return box;
+  }
   function renderRoster() {
     var g = $("pgrid");
     g.textContent = "";
@@ -1840,11 +1872,12 @@
       });
       g.appendChild(card);
     });
+    if (!players.length) { g.appendChild(emptyPitch("הסגל ריק", "מוסיפים שחקנים ומדרגים אותם בשמונה תכונות. החלוקה לקבוצות נעשית לפי הדירוגים.")); }
     var add = el("button", "pcard addcard");
     add.type = "button";
     var inner = el("span");
     inner.appendChild(el("span", "plus", "+"));
-    inner.appendChild(document.createTextNode(players.length ? "שחקן חדש" : "הסגל ריק. הוסף את הראשון"));
+    inner.appendChild(document.createTextNode(players.length ? "שחקן חדש" : "הוסף את הראשון"));
     add.appendChild(inner);
     add.addEventListener("click", function () { openSheet(null); });
     g.appendChild(add);
@@ -3443,7 +3476,7 @@
     box.textContent = "";
     sheetEls = [];
     $("h2h-section").hidden = true;
-    if (!result) { box.appendChild(el("p", "msg", "מסמנים מי מגיע ולוחצים על חלק קבוצות למטה. העמדות וסבב השוערים נקבעים אחרי החלוקה.")); return; }
+    if (!result) { box.appendChild(emptyPitch("עדיין אין הרכבים", "מסמנים מי מגיע ולוחצים על חלק קבוצות למטה. העמדות וסבב השוערים נקבעים אחרי החלוקה.")); return; }
     if (result.error) { box.appendChild(el("p", "msg", result.error)); return; }
 
     var stats = result.teams.map(teamStats);
