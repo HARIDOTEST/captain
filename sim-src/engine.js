@@ -98,7 +98,7 @@ var SIM = (function () {
   function mkPlayer(w, s, idx, p, role, isGk, a, d) {
     var st = { spd: n01(p.a[0]), def: n01(p.a[1]), pass: n01(p.a[2]), shot: n01(p.a[3]), drib: n01(p.a[4]), stam: n01(p.a[5]), str: n01(p.a[6]), vis: n01(p.a[7]) };
     var q = {
-      id: (s === 0 ? "m" : "o") + idx, side: s, name: p.name, role: role, gk: isGk, raw: p.a, s: st, foot: p.foot || "",
+      id: (s === 0 ? "m" : "o") + idx, side: s, name: p.name, role: role, gk: isGk, raw: p.a, s: st,
       b: { a: { u: a[0] / 100, v: 1 - a[1] / 100 }, d: { u: d[0] / 100, v: 1 - d[1] / 100 } },
       x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, sp: 0.78, stun: 0, face: s === 0 ? -1 : 1,
       vmax: 4.0 + 2.4 * st.spd, acc: 6 + 3.5 * st.spd

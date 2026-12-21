@@ -2,8 +2,8 @@ import re, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = ["/home/user/captain/index.html", "/home/user/football-split/index.html", "/home/user/football-split/pwa/index.html"]
 def rd(n): return open(os.path.join(HERE, n), encoding="utf-8").read()
-engine, ui, css = rd("engine.js"), rd("ui.js"), rd("sim.css")
-js = engine.rstrip("\n") + "\n" + ui.rstrip("\n") + "\n"
+engine, pickjs, ui, css = rd("engine.js"), rd("pick.js"), rd("ui.js"), rd("sim.css")
+js = engine.rstrip("\n") + "\n" + pickjs.rstrip("\n") + "\n" + ui.rstrip("\n") + "\n"
 BTN = '''    var simBtn = el("button", "simgo"); simBtn.type = "button"; /* SIM:BTN */
     var simT = el("span"); simT.appendChild(el("span", "sg-t", "סימולטור טקטי")); simT.appendChild(el("span", "sg-s", "רואים את האסטרטגיה זזה על המגרש, עם כדור ובלי"));
     var simSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); simSvg.setAttribute("viewBox", "0 0 24 24"); simSvg.setAttribute("aria-hidden", "true"); simSvg.innerHTML = "<path d='M7 4.5v15l12-7.5z'/>";

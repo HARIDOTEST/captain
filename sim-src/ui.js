@@ -1,6 +1,5 @@
 /* SIM:UI BEGIN - tactical simulator screen: canvas drawing, controls, strategy list. Uses SIM (engine) and app helpers. */
 var simUI = (function () {
-  var pick = {};          // strategy chosen per team index, kept while the page stays open
   var S = null;           // state of the open simulator
   var CSS = null;         // colours read from the page tokens
 
@@ -15,7 +14,7 @@ var simUI = (function () {
     var team = result.teams[ti], rot = result.rot[ti];
     var lu = lineup(team, rot.order[rot.pos], ti);
     return {
-      name: TEAMS[ti].name, color: TEAMS[ti].color, ink: TEAMS[ti].ink,
+      name: TEAMS[ti].name, color: TEAMS[ti].color, ink: TEAMS[ti].ink, style: lu.tactic.style, manual: lu.tactic.manual, why: lu.tactic.why,
       keeper: { p: lu.keeper, a: lu.phs.gk.a, d: lu.phs.gk.d },
       starters: lu.starters.map(function (s, i) { return { p: s.p, role: s.role, a: lu.phs.st[i].a, d: lu.phs.st[i].d }; })
     };
@@ -32,8 +31,7 @@ var simUI = (function () {
     for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
     return h || 1;
   }
-  function recFor(ti) { return SIM.recommend(S.td[ti], S.td[oppOf(ti)]); }
-  function stratOf(ti) { return pick[ti] || recFor(ti)[0].key; }
+  function stratOf(ti) { return S.td[ti].style; }
 
   // ---- world control ----
   function buildWorld() {
@@ -312,189 +310,15 @@ var simUI = (function () {
   }
   function onRestart() { startScene(false); setPlayUi(); }
   function setSpeed(v) { S.speed = v; S.segSpeed.forEach(function (b) { b.setAttribute("aria-pressed", String(parseFloat(b.dataset.v)) === String(v) ? "true" : "false"); }); }
-  function setStrat(key) {
-    pick[S.ti] = key; closeList(); buildWorld(); setPlayUi(); renderStratBar();
-  }
   function renderStratBar() {
-    var k = stratOf(S.ti), rec = recFor(S.ti), top = rec[0].key === k, row = rec.filter(function (r) { return r.key === k; })[0];
+    var td = S.td[S.ti], k = td.style;
     S.stratName.textContent = SIM.CAT[k].n;
-    var cf = SIM.CAT[k].custom ? fitOf(S.ti, k) : null;
-    S.stratTag.textContent = cf ? "שלי" : (top ? "מומלץ" : (SIM.CAT[k].isNew ? "חדש" : ""));
-    S.stratTag.hidden = !S.stratTag.textContent;
-    S.stratWhy.textContent = cf ? "ציון התאמה " + cf.score + " (" + cf.tier + "). " + cf.sum : (top ? "מומלץ: " : "") + (row ? row.why : "");
+    S.stratTag.textContent = SIM.CAT[k].custom ? "שלי" : (td.manual ? "בחרתם" : "מומלצת");
+    S.stratWhy.textContent = td.manual ? "הטקטיקה שבחרתם בכרטיס הקבוצה" : tacWhyText(td.why, null) || "הכי קרובה לחוזקות שלכם";
     var op = oppOf(S.ti);
     S.oppLine.textContent = "מולם: " + S.td[op].name + " משחקים \"" + SIM.CAT[stratOf(op)].n + "\"";
   }
 
-  // ---- custom tactics: saved on this device, scored against the real roster ----
-  var CKEY = "captain-sim-custom", customs = [], customsLoaded = false, B = null;
-  function loadCustoms() {
-    if (customsLoaded) { return; }
-    customsLoaded = true;
-    try {
-      var raw = JSON.parse(localStorage.getItem(CKEY) || "[]");
-      raw.forEach(function (c) {
-        if (c && c.spec && /^c\d+$/.test(String(c.k)) && SIM.AO[c.spec.ap] && SIM.DO[c.spec.dp]) {
-          var nm = String(c.name || "טקטיקה שלי").slice(0, 30);
-          SIM.addCustom(c.spec, nm, c.k); customs.push({ k: c.k, name: nm, spec: c.spec });
-        }
-      });
-    } catch (e) { console.log("custom tactics unreadable"); }
-  }
-  function saveCustoms() { try { localStorage.setItem(CKEY, JSON.stringify(customs)); } catch (e) { console.log("storage unavailable"); } }
-  function fitOf(ti, key) { var c = SIM.CAT[key]; return c && c.spec ? SIM.evaluate(S.td[ti], S.td[oppOf(ti)], c.spec) : null; }
-
-  function chips(parent, label, items, cur, onPick) {
-    var g = el("div", "chips"); g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
-    var arr = items.map(function (it) {
-      var b = el("button", "chip", it[1]); b.type = "button"; b.dataset.v = it[0]; b.setAttribute("aria-pressed", it[0] === cur ? "true" : "false");
-      b.addEventListener("click", function () { onPick(it[0]); });
-      g.appendChild(b); return b;
-    });
-    parent.appendChild(g); return arr;
-  }
-  function setOn(arr, v) { arr.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"); }); }
-  function curSpec() { return { ap: B.ap, dp: B.dp, line: B.line, tempo: B.tempo, wide: B.wide }; }
-
-  function refreshFit() {
-    var spec = curSpec(), ev = SIM.evaluate(S.td[S.ti], S.td[oppOf(S.ti)], spec);
-    B.ev = ev;
-    B.fScore.textContent = String(ev.score); B.fTier.textContent = ev.tier;
-    B.fCard.className = "fit " + (ev.score >= 75 ? "hi" : ev.score >= 58 ? "ok" : ev.score >= 42 ? "mid" : "lo");
-    B.fSub.textContent = "עם כדור " + ev.att + "  ·  בלי כדור " + ev.def;
-    B.fSum.textContent = ev.sum;
-    B.fBar.style.transform = "scaleX(" + (ev.score / 100) + ")";
-    B.fList.textContent = "";
-    ev.items.forEach(function (x) {
-      var li = el("li", x.ok ? "ok" : "no");
-      li.appendChild(icon(x.ok ? "<path d='M5 12.5l4.5 4.5L19 7'/>" : "<path d='M6 6l12 12M18 6L6 18'/>"));
-      li.appendChild(el("span", "", (x.side === "att" ? "עם כדור: " : "בלי כדור: ") + x.txt));
-      B.fList.appendChild(li);
-    });
-    B.fTips.textContent = "";
-    ev.tips.forEach(function (t) {
-      var b = el("button", "tipbtn"); b.type = "button";
-      b.appendChild(el("span", "", t.txt)); b.appendChild(el("em", "", "להחליף"));
-      b.addEventListener("click", function () {
-        if (t.kind === "att") { B.ap = t.key; setOn(B.chA, t.key); } else { B.dp = t.key; setOn(B.chD, t.key); }
-        refreshDesc(); refreshFit();
-      });
-      B.fTips.appendChild(b);
-    });
-    B.fTips.hidden = !ev.tips.length;
-    B.save.disabled = false;
-  }
-  function refreshDesc() { B.adesc.textContent = "עם כדור: " + SIM.AO[B.ap].d; B.ddesc.textContent = "בלי כדור: " + SIM.DO[B.dp].d; }
-  function openBuilder(key) {
-    var c = key ? customs.filter(function (x) { return x.k === key; })[0] : null, sp = c ? c.spec : null;
-    B = { key: c ? c.k : null, ap: sp ? sp.ap : "counter", dp: sp ? sp.dp : "zone", line: sp ? sp.line || "mid" : "mid", tempo: sp ? sp.tempo || "norm" : "norm", wide: sp ? sp.wide || "norm" : "norm" };
-    var body = S.bBody; body.textContent = "";
-    var nl = el("label", "bl"); nl.appendChild(el("span", "bt", "שם הטקטיקה"));
-    var ni = document.createElement("input"); ni.type = "text"; ni.maxLength = 30; ni.placeholder = "למשל: מתפרצות על המהיר"; ni.value = c ? c.name : "";
-    nl.appendChild(ni); body.appendChild(nl); B.name = ni;
-
-    var ga = el("div", "bg"); ga.appendChild(el("span", "bt", "עם כדור: איך תוקפים"));
-    B.chA = chips(ga, "שיטת התקפה", SIM.AKEYS.map(function (k) { return [k, SIM.AO[k].n]; }), B.ap, function (v) { B.ap = v; setOn(B.chA, v); refreshDesc(); refreshFit(); });
-    B.adesc = el("span", "bd"); ga.appendChild(B.adesc); body.appendChild(ga);
-    var gd = el("div", "bg"); gd.appendChild(el("span", "bt", "בלי כדור: איך מגנים"));
-    B.chD = chips(gd, "שיטת הגנה", SIM.DKEYS.map(function (k) { return [k, SIM.DO[k].n]; }), B.dp, function (v) { B.dp = v; setOn(B.chD, v); refreshDesc(); refreshFit(); });
-    B.ddesc = el("span", "bd"); gd.appendChild(B.ddesc); body.appendChild(gd);
-
-    var gp = el("div", "bg"); gp.appendChild(el("span", "bt", "כוונון"));
-    var rowL = el("div", "br"); rowL.appendChild(el("span", "bn", "קו הגנה"));
-    B.chL = chips(rowL, "קו הגנה", [["low", "נמוך"], ["mid", "אמצע"], ["high", "גבוה"]], B.line, function (v) { B.line = v; setOn(B.chL, v); refreshFit(); });
-    var rowT = el("div", "br"); rowT.appendChild(el("span", "bn", "קצב"));
-    B.chT = chips(rowT, "קצב", [["slow", "איטי"], ["norm", "רגיל"], ["fast", "מהיר"]], B.tempo, function (v) { B.tempo = v; setOn(B.chT, v); refreshFit(); });
-    var rowW = el("div", "br"); rowW.appendChild(el("span", "bn", "רוחב"));
-    B.chW = chips(rowW, "רוחב", [["narrow", "צר"], ["norm", "רגיל"], ["wide", "רחב"]], B.wide, function (v) { B.wide = v; setOn(B.chW, v); refreshFit(); });
-    gp.appendChild(rowL); gp.appendChild(rowT); gp.appendChild(rowW); body.appendChild(gp);
-
-    var fit = el("div", "fit"); B.fCard = fit; fit.setAttribute("aria-live", "polite");
-    var f1 = el("div", "f1"); B.fScore = el("b", "fs"); var ft = el("span", "ft"); B.fTier = el("b", "ftier"); B.fSub = el("span", "fsub"); ft.appendChild(B.fTier); ft.appendChild(B.fSub);
-    f1.appendChild(B.fScore); f1.appendChild(ft); fit.appendChild(f1);
-    var bar = el("div", "fbar"); B.fBar = el("i"); bar.appendChild(B.fBar); fit.appendChild(bar);
-    B.fSum = el("p", "fsum"); fit.appendChild(B.fSum);
-    B.fList = el("ul", "flist"); fit.appendChild(B.fList);
-    B.fTips = el("div", "ftips"); fit.appendChild(B.fTips);
-    fit.appendChild(el("p", "fnote", "הציון מחושב מהציונים של השחקנים שלכם מול " + S.td[oppOf(S.ti)].name + ". זה כלי לשיקול דעת ולא הבטחה לתוצאה."));
-    body.appendChild(fit);
-
-    var act = el("div", "bact");
-    B.save = el("button", "primary", "שמירה והפעלה"); B.save.type = "button"; B.save.addEventListener("click", saveBuilder); act.appendChild(B.save);
-    if (c) { var del = el("button", "danger", "מחיקה"); del.type = "button"; del.addEventListener("click", function () { deleteCustom(c.k); }); act.appendChild(del); }
-    body.appendChild(act);
-    S.bTitle.textContent = c ? "עריכת טקטיקה" : "יצירת טקטיקה";
-    refreshDesc(); refreshFit();
-    S.build.hidden = false; S.build.scrollTop = 0; ni.focus({ preventScroll: true });
-  }
-  function closeBuilder() { S.build.hidden = true; B = null; var t = S.list.hidden ? null : S.listBody.querySelector(".mk"); (t || S.stratBtn).focus({ preventScroll: true }); }
-  function saveBuilder() {
-    var spec = curSpec(), name = B.name.value.replace(/\s+/g, " ").trim().slice(0, 30);
-    if (!name) { name = SIM.AO[spec.ap].n + " + " + SIM.DO[spec.dp].n; }
-    var key;
-    if (B.key) { key = B.key; SIM.addCustom(spec, name, key); customs.forEach(function (c) { if (c.k === key) { c.name = name; c.spec = spec; } }); }
-    else { key = SIM.addCustom(spec, name); customs.push({ k: key, name: name, spec: spec }); }
-    saveCustoms(); closeBuilder(); S.list.hidden = true; setStrat(key);
-  }
-  function deleteCustom(key) {
-    SIM.removeCustom(key); customs = customs.filter(function (c) { return c.k !== key; }); saveCustoms();
-    Object.keys(pick).forEach(function (t) { if (pick[t] === key) { delete pick[t]; } });
-    closeBuilder(); buildWorld(); setPlayUi(); renderStratBar(); openList();
-  }
-  function openList() {
-    var rec = recFor(S.ti), cur = stratOf(S.ti);
-    S.listBody.textContent = "";
-    var cust = el("div", "simgrp"), mk = el("button", "simrow mk"); mk.type = "button";
-    var mt = el("span", "sr-top"); mt.appendChild(el("b", "", "יצירת טקטיקה משלכם")); mk.appendChild(mt);
-    mk.appendChild(el("span", "sr-d", "בוחרים התקפה והגנה, והמשחק נותן ציון התאמה לפי הציונים של השחקנים שלכם"));
-    mk.addEventListener("click", function () { openBuilder(null); });
-    cust.appendChild(mk);
-    customs.forEach(function (cu) {
-      var fit = fitOf(S.ti, cu.k), cb = el("div", "simrowc");
-      var b = el("button", "simrow"); b.type = "button";
-      if (cu.k === cur) { b.setAttribute("aria-current", "true"); }
-      var top = el("span", "sr-top"); top.appendChild(el("b", "", cu.name)); top.appendChild(el("em", "tg", "שלי"));
-      if (fit) { top.appendChild(el("em", "tg key", "התאמה " + fit.score)); }
-      b.appendChild(top);
-      if (fit) { b.appendChild(el("span", "sr-why", fit.tier + ". " + fit.sum)); }
-      b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[cu.k][0]));
-      b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[cu.k][1]));
-      b.addEventListener("click", function () { setStrat(cu.k); });
-      var eb = el("button", "simedit", "עריכה"); eb.type = "button"; eb.addEventListener("click", function () { openBuilder(cu.k); });
-      cb.appendChild(b); cb.appendChild(eb); cust.appendChild(cb);
-    });
-    var rank = {}, byKey = {};
-    rec.forEach(function (r, i) { rank[r.key] = i + 1; byKey[r.key] = r; });
-    function row(r, parent, tagTop) {
-      var c = SIM.CAT[r.key], b = el("button", "simrow"); b.type = "button";
-      if (r.key === cur) { b.setAttribute("aria-current", "true"); }
-      var top = el("span", "sr-top");
-      top.appendChild(el("b", "", c.n));
-      if (tagTop) { top.appendChild(el("em", "tg key", tagTop)); }
-      else if (rank[r.key] <= 3) { top.appendChild(el("em", "tg key", rank[r.key] === 1 ? "הכי מתאימה" : "מומלצת")); }
-      if (c.isNew) { top.appendChild(el("em", "tg", "חדש")); }
-      top.appendChild(el("span", "sr-fit", "התאמה " + r.fit + " · מקום " + rank[r.key] + " מתוך " + rec.length));
-      b.appendChild(top);
-      b.appendChild(el("span", "sr-why", r.why));
-      b.appendChild(el("span", "sr-d", "עם כדור: " + SIM.DESC[r.key][0]));
-      b.appendChild(el("span", "sr-d", "בלי כדור: " + SIM.DESC[r.key][1]));
-      b.addEventListener("click", function () { setStrat(r.key); });
-      parent.appendChild(b);
-    }
-    var best = el("div", "simgrp"); best.appendChild(el("h3", "", "הכי מתאימה לסגל שלכם"));
-    row(rec[0], best, "ברירת המחדל"); S.listBody.appendChild(best); S.listBody.appendChild(cust);
-    SIM.GROUPS.map(function (g) {
-      var items = g.keys.map(function (k) { return byKey[k]; }).sort(function (x, y) { return y.score - x.score; });
-      return { g: g, items: items, top: items[0].score };
-    }).sort(function (x, y) { return y.top - x.top; }).forEach(function (o) {
-      var sec = el("div", "simgrp"); sec.appendChild(el("h3", "", o.g.n + " (" + o.items.length + ")"));
-      o.items.forEach(function (r) { row(r, sec); });
-      S.listBody.appendChild(sec);
-    });
-    S.list.hidden = false; S.list.scrollTop = 0;
-    S.listBody.querySelector("[aria-current]") && S.listBody.querySelector("[aria-current]").focus({ preventScroll: true });
-  }
-  function closeList() { S.list.hidden = true; S.stratBtn.focus({ preventScroll: true }); }
   function setTeam(ti) {
     S.ti = ti;
     S.tabs.forEach(function (b, i) { b.setAttribute("aria-pressed", i === ti ? "true" : "false"); });
@@ -514,7 +338,6 @@ var simUI = (function () {
 
   function open(ti) {
     if (S) { close(); }
-    loadCustoms();
     var n = result.teams.length;
     var td = []; for (var i = 0; i < n; i++) { td.push(teamData(i)); }
     var miss = missing(td[ti]) || missing(td[oppOf(ti)]);
@@ -544,13 +367,12 @@ var simUI = (function () {
       return;
     }
 
-    var sb = el("button", "simstrat"); sb.type = "button"; sb.setAttribute("aria-haspopup", "dialog");
+    var sb = el("div", "simstrat");
     var l1 = el("span", "ss-l1"); S.stratName = el("b"); S.stratTag = el("em", "tg key"); l1.appendChild(S.stratName); l1.appendChild(S.stratTag);
-    l1.appendChild(el("span", "ss-ch", "החלפה"));
     S.stratWhy = el("span", "ss-why"); S.oppLine = el("span", "ss-opp");
     sb.appendChild(l1); sb.appendChild(S.stratWhy); sb.appendChild(S.oppLine);
-    sb.addEventListener("click", openList);
-    S.stratBtn = sb; ov.appendChild(sb);
+    sb.appendChild(el("span", "ss-hint", "לשינוי הטקטיקה: סוגרים ולוחצים על הטקטיקה בכרטיס הקבוצה"));
+    ov.appendChild(sb);
 
     var stage = el("div", "simstage"); S.stage = stage;
     S.canvas = document.createElement("canvas"); S.canvas.setAttribute("role", "img"); stage.appendChild(S.canvas);
@@ -586,16 +408,6 @@ var simUI = (function () {
     ctl.appendChild(r2);
     ov.appendChild(ctl);
 
-    var list = el("div", "simlist"); list.hidden = true; list.setAttribute("role", "dialog"); list.setAttribute("aria-label", "בחירת אסטרטגיה");
-    var lh = el("div", "simbar"); var lx = el("button", "simx"); lx.type = "button"; lx.setAttribute("aria-label", "חזרה"); lx.appendChild(icon("<path d='M6 6l12 12M18 6L6 18'/>"));
-    lx.addEventListener("click", closeList); lh.appendChild(lx); lh.appendChild(el("h2", "", "בחירת אסטרטגיה")); list.appendChild(lh);
-    S.listBody = el("div", "simrows"); list.appendChild(S.listBody); S.list = list; ov.appendChild(list);
-
-    var bd = el("div", "simlist simbuild"); bd.hidden = true; bd.setAttribute("role", "dialog"); bd.setAttribute("aria-label", "יצירת טקטיקה");
-    var bh = el("div", "simbar"); var bx = el("button", "simx"); bx.type = "button"; bx.setAttribute("aria-label", "חזרה"); bx.appendChild(icon("<path d='M6 6l12 12M18 6L6 18'/>"));
-    bx.addEventListener("click", closeBuilder); bh.appendChild(bx); S.bTitle = el("h2", "", "יצירת טקטיקה"); bh.appendChild(S.bTitle); bd.appendChild(bh);
-    S.bBody = el("div", "simrows bbody"); bd.appendChild(S.bBody); S.build = bd; ov.appendChild(bd);
-
     document.body.appendChild(ov); document.body.classList.add("sim-open");
     S.prevFocus = document.activeElement;
     buildWorld(); layout(); renderStratBar(); setPlayUi();
@@ -609,7 +421,7 @@ var simUI = (function () {
   function play0() { S.play ? S.play.focus({ preventScroll: true }) : S.next.focus({ preventScroll: true }); }
   function onKey(e) {
     if (!S) { return; }
-    if (e.key === "Escape") { if (S.build && !S.build.hidden) { closeBuilder(); } else if (S.list && !S.list.hidden) { closeList(); } else { close(); } }
+    if (e.key === "Escape") { close(); }
   }
   function close() {
     if (!S) { return; }
@@ -621,6 +433,6 @@ var simUI = (function () {
     if (pf && pf.focus) { try { pf.focus({ preventScroll: true }); } catch (e) { console.log("focus failed"); } }
   }
   document.addEventListener("visibilitychange", function () { if (S && document.hidden && S.state === "play") { S.state = "paused"; setPlayUi(); } });
-  return { open: open, close: close, state: function () { return S; }, dev: function () { return { draw: draw, layout: layout, S: S, setStrat: setStrat, setMode: setMode, onPlay: onPlay, startScene: startScene, pick: pick, openBuilder: openBuilder, openList: openList, customs: function () { return customs; } }; } };
+  return { open: open, close: close, state: function () { return S; }, dev: function () { return { draw: draw, layout: layout, S: S, setMode: setMode, onPlay: onPlay, startScene: startScene }; } };
 })();
 /* SIM:UI END */
