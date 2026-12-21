@@ -32,7 +32,7 @@ and a **defence pattern** (what we do without it), plus a few numbers (tempo, li
 | funnel | inside shoulder blocks the middle, carrier is pushed to the touchline | hard-angle shot goes wide, or the cross is cleared |
 | trap | midfield closes a triangle around the ball in the middle third | tackle, ball won |
 | mark | each defender follows his man at a distance set by the gap | pass intercepted |
-| offside | whole line steps up together | through ball, offside flag |
+| offside | whole line steps up together | through ball, line wins it back |
 | physical | nearest defender challenges body to body | shoulder challenge wins it |
 | libero | one sweeper sits behind the line | through ball cleared by the sweeper |
 | trigger | waits in a mid block until a back pass or heavy touch, then presses | tackle after the trigger |
