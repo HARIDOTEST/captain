@@ -327,3 +327,65 @@ var tacUI = (function () {
   return { open: open, close: close, reset: reset, state: function () { return P; } };
 })();
 /* SIM:PICK END */
+
+// ---- "in short": the tactic in two sentences and each player's part, for whoever skips the simulator ----
+// per attack pattern: route to goal, job of the main man {A}, job of the feeder {B}, attributes that pick A and B
+var SUM_AP = {
+  build: ["בונים מאחור שלב שלב דרך {B}, ו{A} מקבל ליד הרחבה ובועט", "מקבל ליד הרחבה ובועט", "פותח את המשחק ומעביר קדימה", 3, 2],
+  tri: ["מסירות קצרות במשולשים דרך {B} עד שנפתח חור, ואז {A} בועט", "מחפש את החור ובועט", "מרכז המשולשים, כל כדור עובר דרכו", 3, 2],
+  counter: ["חוטפים, ו{B} שולח מהר כדור ארוך ל{A} שרץ לשער", "רץ קדימה ברגע שחוטפים ומסיים", "מסתכל קדימה ושולח את הכדור הארוך", 0, 2],
+  wings: ["מוציאים את הכדור ל{A} בכנף, הוא מרים לרחבה ו{B} מסיים", "פותח את הכנף ומרים לרחבה", "נכנס לרחבה ומסיים", 0, 3],
+  direct: ["כדור ארוך ל{A}, הוא מחזיק ומוריד, ו{B} רץ על הכדור ובועט", "מקבל את הכדור הארוך, מחזיק ומוריד", "רץ על הכדור השני ובועט", 6, 0],
+  "long": ["{B} מסובב את ההגנה הצידה ומחזיר ל{A} לבעיטה מרחוק", "מחכה מחוץ לרחבה ובועט", "מושך את ההגנה הצידה ומחזיר", 3, 2],
+  iso: ["{B} מפנה צד ומעביר ל{A} לאחד על אחד, ואז בעיטה או מסירה לחלל", "לוקח את המגן באחד על אחד", "מפנה לו צד ומגיש את הכדור", 4, 2],
+  overload: ["מצטופפים בצד אחד, ואז {B} מעביר מהר ל{A} בצד הריק", "מחכה רחב בצד הריק ותוקף", "מעביר את הכדור מצד לצד", 0, 2],
+  wall: ["{A} מוסר ל{B}, מקבל חזרה במגע אחד, עובר את המגן ובועט", "מוסר, רץ מעבר למגן ובועט", "הקיר: מחזיר במגע אחד", 4, 2],
+  through: ["{B} מחכה לרגע ושולח כדור עומק ל{A} שרץ מאחורי ההגנה", "רץ מאחורי ההגנה ומסיים", "מוסר את כדור העומק", 0, 7],
+  stepup: ["{A} עולה עם הכדור מאחור, מושך שחקן ומוסר ל{B} לסיום", "עולה עם הכדור מאחור ומושך שחקן", "מחכה למסירה ומסיים", 2, 3],
+  decoy: ["{B} רץ בלי כדור ומושך מגן, ו{A} נכנס לחלל שנפתח ומסיים", "נכנס לחלל שנפתח ומסיים", "ריצת הסחה: לוקח את המגן איתו", 3, 0],
+  pressWin: ["{A} לוחץ גבוה וחוטף קרוב לשער, ומיד מוסר ל{B} לבעיטה", "הראשון שלוחץ וחוטף", "מוכן לבעוט ברגע שחוטפים", 5, 3]
+};
+var SUM_DP = {
+  press: "לוחצים גבוה ושניים סוגרים את המחזיק",
+  counterpress: "ברגע שמאבדים, שלושה הקרובים סוגרים מיד על הכדור",
+  block: "יורדים לבלוק צפוף ומחכים לטעות",
+  zone: "כל אחד שומר על האזור שלו ולא רודף",
+  funnel: "דוחפים את המחזיק לקו הצד ושם סוגרים",
+  trap: "נותנים להם להיכנס לאמצע ושם סוגרים משלושה כיוונים",
+  mark: "כל אחד צמוד לשחקן שלו",
+  offside: "כל הקו עולה יחד וסוגר להם מקום",
+  physical: "הקרוב ביותר נכנס חזק בגוף",
+  libero: "אחד נשאר חופשי מאחורי ההגנה ומנקה",
+  trigger: "מחכים למסירה לשחקן החלש שלהם, ואז כולם קופצים"
+};
+var SUM_ROLE = { DEF: "נשאר מאחור ושומר על השער", MID: "מחבר בין ההגנה להתקפה ונותן תמיכה", WNG: "פותח רוחב בצד וחוזר להגן", ST: "נשאר גבוה ומחכה לכדור בתוך הרחבה" };
+// [attack, defence, index of A, index of B] - indexes into the starters, small enough to travel in the share link
+function sumData(lu) {
+  tacLoad();
+  var spec = SIM.specOf(lu.tactic.style), ap = SUM_AP[spec.ap] ? spec.ap : "build", c = SUM_AP[ap];
+  function best(attr, not) {
+    var bi = -1, bv = -1;
+    lu.starters.forEach(function (st, i) {
+      var v = st.p.a[attr] + (st.role === "DEF" && ap !== "stepup" ? -1 : 0);
+      if (i !== not && v > bv) { bv = v; bi = i; }
+    });
+    return bi < 0 ? not : bi;
+  }
+  var a = best(c[3], -1);
+  return [ap, spec.dp, a, best(c[4], a)];
+}
+function sumBox(sm, form, gk, list) {
+  var c = sm && SUM_AP[sm[0]], a = c && list[sm[2]], b = c && list[sm[3]];
+  if (!a || !b) { return null; }
+  var box = el("div", "tsum");
+  box.appendChild(el("b", "tsum-h", "בקצרה"));
+  box.appendChild(el("p", "", "הדרך לשער (" + form + "): " + c[0].replace("{A}", a[0]).replace("{B}", b[0]) + "."));
+  box.appendChild(el("p", "", "בלי כדור: " + (SUM_DP[sm[1]] || SUM_DP.zone) + "."));
+  var det = el("details"), ul = el("ul");
+  det.appendChild(el("summary", "", "מה כל אחד עושה"));
+  function row(name, job) { var li = el("li"); li.appendChild(el("b", "", name + ": ")); li.appendChild(document.createTextNode(job)); ul.appendChild(li); }
+  row(gk, sm[0] === "counter" || sm[0] === "direct" ? "שוער, מוציא מהר כדור ארוך" : "שוער, מתחיל את ההתקפה במסירה בטוחה");
+  list.forEach(function (p, i) { row(p[0], i === sm[2] ? c[1] : (i === sm[3] ? c[2] : SUM_ROLE[p[1]] || SUM_ROLE.MID)); });
+  det.appendChild(ul); box.appendChild(det);
+  return box;
+}
