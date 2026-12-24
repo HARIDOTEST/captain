@@ -1208,7 +1208,6 @@ body.storymode .foot { display: none; }
 .story .scene { position: relative; }
 .story .pin { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 .s-hero { height: 220vh; }
-.s-hero .glow { position: absolute; inset: 0; pointer-events: none; padding: 5px; background: conic-gradient(from var(--spin, 0deg), #f05a0e, #ffd43b, #c8dc50, #2f7de1, #7b4dff, #f05a0e); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .s-hero .pin { background: radial-gradient(60% 55% at 50% 42%, #5a2a0c 0%, #1c2417 48%, #07100c 78%); }
 .s-hero .giant { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%) scale(calc(1 + var(--p, 0) * .5)); text-align: center; font-family: "Karantina", sans-serif; font-weight: 700; font-size: min(52vw, 66vh); line-height: .8; color: rgba(238, 241, 232, .1); white-space: nowrap; opacity: calc(1 - var(--p, 0)); }
 .sball { position: absolute; left: 50%; top: 40%; width: min(46vw, 34vh); aspect-ratio: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .6)); }
@@ -1223,7 +1222,7 @@ body.storymode .foot { display: none; }
 .story .hacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 440px); }
 .story .hacts .gbig { min-height: 56px; }
 .scrollcue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: .75rem; font-weight: 700; color: var(--muted); opacity: calc(1 - var(--p, 0) * 6); }
-.s-split { height: 340vh; }
+.s-split { height: 260vh; }
 .s-split .pin { display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 12px; padding: 7vh 16px 3vh; box-sizing: border-box; background: radial-gradient(70% 60% at 50% 70%, #123a29, #07100c 75%); }
 .splitwords { display: grid; text-align: center; }
 .word { grid-area: 1 / 1; opacity: 0; filter: blur(14px); transform: scale(1.12); transition: opacity .35s ease, filter .35s ease, transform .35s ease, text-shadow .5s ease; text-shadow: 14px 0 rgba(240, 90, 14, .8), -14px 0 rgba(47, 125, 225, .8); }
@@ -1235,7 +1234,6 @@ body.storymode .foot { display: none; }
 .dot { position: absolute; width: 9%; aspect-ratio: 1; margin: -4.5% 0 0 -4.5%; border-radius: 50%; border: 2px solid #fff; background: #93a099; box-shadow: 0 8px 18px rgba(0, 0, 0, .5); transition: background-color .4s ease; }
 .dot.ta.on { background: #f05a0e; box-shadow: 0 0 22px rgba(240, 90, 14, .75); }
 .dot.tb.on { background: #2f7de1; box-shadow: 0 0 22px rgba(47, 125, 225, .75); }
-.s-gets { height: 320vh; }
 .s-gets .pin { display: flex; flex-direction: column; justify-content: center; gap: 26px; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
 .getshead { margin: 0; padding: 0 6vw; font-family: "Karantina", sans-serif; font-size: clamp(3.4rem, 10vw, 7rem); line-height: .85; }
 .rail { display: flex; gap: 22px; width: max-content; padding: 0 6vw; will-change: transform; }
@@ -1277,9 +1275,6 @@ body.storymode .foot { display: none; }
   .herocopy > :nth-child(2) { animation-delay: .1s; }
   .sball-shade { animation: gpulse 5s ease-in-out infinite alternate; }
 }
-@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-@media (prefers-reduced-motion: no-preference) { .s-hero .glow { animation: gspin 7s linear infinite; } }
-@keyframes gspin { to { --spin: 360deg; } }
 @keyframes gpulse { to { filter: hue-rotate(20deg) brightness(1.12); } }
 @keyframes grise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
 .story .hhead { margin: 0; line-height: .86; }
@@ -1289,6 +1284,13 @@ body.storymode .foot { display: none; }
 .s-hero .giant { top: 32%; }
 body.storymode #viewer > .vtop { padding-top: 26px; }
 .story section { margin-top: 0; }
+.s-hero .pin { background: #07100c; }
+.halves { position: absolute; left: 50%; top: 32%; width: 300vmax; height: 300vmax; transform: translate(-50%, -50%) rotate(32deg); background: linear-gradient(90deg, #b83f06 0%, #f05a0e calc(50% - 4px), #fff calc(50% - 4px), #fff calc(50% + 4px), #2f7de1 calc(50% + 4px), #174c95 100%); will-change: transform; }
+.scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7, 16, 12, .4) 0%, transparent 14%, transparent 54%, rgba(7, 16, 12, .66) 72%, rgba(7, 16, 12, .94) 100%); }
+.s-hero .giant { color: rgba(255, 255, 255, .2); }
+.s-gets.flat .pin { position: relative; height: auto; min-height: 0; padding: 96px 0; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
+.s-gets.flat .rail { width: auto; justify-content: center; }
+.s-gets.flat .gets { flex: 0 1 420px; min-width: 0; }
 </style>
 </head>
 <body>
@@ -3757,6 +3759,12 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
     box.appendChild(ul);
     return box;
   }
+
+
+
+
+
+
 
 
 
@@ -6291,7 +6299,9 @@ var simUI = (function () {
 
     // 1: the ball
     var a = gScene("s-hero", "קפטן");
-    a.pin.appendChild(el("i", "glow"));
+    var halves = el("i", "halves"); // orange against blue, turning together with the ball
+    a.pin.appendChild(halves);
+    a.pin.appendChild(el("i", "scrim"));
     a.pin.appendChild(el("b", "giant", "קפטן"));
     var ball = gBall();
     a.pin.appendChild(ball);
@@ -6372,10 +6382,13 @@ var simUI = (function () {
     function frame() {
       queued = false;
       if (!body.isConnected) { return; }
-      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec), p3 = progress(c.sec);
+      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec);
       ball.style.transform = "translate(-50%, -50%) translateY(" + (p1 * 14) + "vh) scale(" + (1 + p1 * 1.7) + ")";
       ball.firstChild.style.transform = "rotate(" + (p1 * 260) + "deg)";
       a.pin.style.setProperty("--p", p1.toFixed(3));
+      // the diagonal passes through the ball's centre and follows its spin
+      halves.style.top = (ball.offsetTop + p1 * 0.14 * window.innerHeight) + "px";
+      halves.style.transform = "translate(-50%, -50%) rotate(" + (32 + p1 * 260) + "deg)";
       var split = gEase(p2, 0.22, 0.52), form = gEase(p2, 0.6, 0.86);
       dots.forEach(function (dot, i) {
         var side = i < 5 ? [crowd[i][0] * 0.8 + 10, 14 + (crowd[i][1] - 45) * 0.9] : [crowd[i][0] * 0.8 + 10, 126 - (crowd[i][1] - 45) * 0.9];
@@ -6388,8 +6401,13 @@ var simUI = (function () {
       var at = p2 < 0.26 ? 0 : (p2 < 0.62 ? 1 : 2);
       wordEls.forEach(function (w, i) { w.classList.toggle("now", i === at); });
       if (still) { rail.style.transform = ""; return; }
-      var spare = Math.max(0, rail.scrollWidth - c.pin.clientWidth);
-      rail.style.transform = "translateX(" + (gEase(p3, 0.08, 0.92) * spare) + "px)";
+      // the gallery only holds the scroll when there is something left to slide
+      var wide = c.pin.clientWidth, card = Math.min(0.78 * wide, 420);
+      var spare = Math.max(0, 4 * card + 3 * 22 + 0.12 * wide - wide); // from the card size, so the layout switch can't flip it back
+      var flat = wide >= 900 && spare < 200; // nearly fits: show all four and skip the pinned scroll
+      c.sec.classList.toggle("flat", flat);
+      c.sec.style.height = flat ? "" : "calc(100vh + " + Math.round(spare * 1.1) + "px)";
+      rail.style.transform = flat ? "" : "translateX(" + (progress(c.sec) * spare) + "px)";
     }
     var queued = false;
     function onScroll() {

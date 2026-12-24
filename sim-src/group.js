@@ -173,7 +173,9 @@
 
     // 1: the ball
     var a = gScene("s-hero", "קפטן");
-    a.pin.appendChild(el("i", "glow"));
+    var halves = el("i", "halves"); // orange against blue, turning together with the ball
+    a.pin.appendChild(halves);
+    a.pin.appendChild(el("i", "scrim"));
     a.pin.appendChild(el("b", "giant", "קפטן"));
     var ball = gBall();
     a.pin.appendChild(ball);
@@ -254,10 +256,13 @@
     function frame() {
       queued = false;
       if (!body.isConnected) { return; }
-      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec), p3 = progress(c.sec);
+      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec);
       ball.style.transform = "translate(-50%, -50%) translateY(" + (p1 * 14) + "vh) scale(" + (1 + p1 * 1.7) + ")";
       ball.firstChild.style.transform = "rotate(" + (p1 * 260) + "deg)";
       a.pin.style.setProperty("--p", p1.toFixed(3));
+      // the diagonal passes through the ball's centre and follows its spin
+      halves.style.top = (ball.offsetTop + p1 * 0.14 * window.innerHeight) + "px";
+      halves.style.transform = "translate(-50%, -50%) rotate(" + (32 + p1 * 260) + "deg)";
       var split = gEase(p2, 0.22, 0.52), form = gEase(p2, 0.6, 0.86);
       dots.forEach(function (dot, i) {
         var side = i < 5 ? [crowd[i][0] * 0.8 + 10, 14 + (crowd[i][1] - 45) * 0.9] : [crowd[i][0] * 0.8 + 10, 126 - (crowd[i][1] - 45) * 0.9];
@@ -270,8 +275,13 @@
       var at = p2 < 0.26 ? 0 : (p2 < 0.62 ? 1 : 2);
       wordEls.forEach(function (w, i) { w.classList.toggle("now", i === at); });
       if (still) { rail.style.transform = ""; return; }
-      var spare = Math.max(0, rail.scrollWidth - c.pin.clientWidth);
-      rail.style.transform = "translateX(" + (gEase(p3, 0.08, 0.92) * spare) + "px)";
+      // the gallery only holds the scroll when there is something left to slide
+      var wide = c.pin.clientWidth, card = Math.min(0.78 * wide, 420);
+      var spare = Math.max(0, 4 * card + 3 * 22 + 0.12 * wide - wide); // from the card size, so the layout switch can't flip it back
+      var flat = wide >= 900 && spare < 200; // nearly fits: show all four and skip the pinned scroll
+      c.sec.classList.toggle("flat", flat);
+      c.sec.style.height = flat ? "" : "calc(100vh + " + Math.round(spare * 1.1) + "px)";
+      rail.style.transform = flat ? "" : "translateX(" + (progress(c.sec) * spare) + "px)";
     }
     var queued = false;
     function onScroll() {
