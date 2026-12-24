@@ -175,24 +175,10 @@
   // the start screen: a scroll story (ball, the split, what you get, sign up)
   var gStoryOff = null;
   function gBall() {
-    var parts = [["circle", { cx: 100, cy: 100, r: 96, "class": "skin" }]];
-    function penta(cx, cy, r, turn) {
-      var pts = [];
-      for (var i = 0; i < 5; i++) {
-        var a = (turn + i * 72) * Math.PI / 180;
-        pts.push((cx + r * Math.sin(a)).toFixed(1) + "," + (cy - r * Math.cos(a)).toFixed(1));
-      }
-      parts.push(["polygon", { points: pts.join(" "), "class": "patch" }]);
-    }
-    penta(100, 100, 30, 0);
-    for (var i = 0; i < 5; i++) {
-      var a = i * 72 * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a);
-      parts.push(["path", { d: "M" + (100 + 30 * x) + " " + (100 + 30 * y) + "L" + (100 + 62 * x) + " " + (100 + 62 * y), "class": "seam" }]);
-      penta(100 + 82 * x, 100 + 82 * y, 21, 180 + i * 72);
-    }
-    var ball = el("div", "sball");
-    ball.appendChild(mkSvg("0 0 200 200", parts, "sball-skin"));
-    ball.appendChild(el("i", "sball-shade"));
+    var ball = el("div", "sball"), img = el("img", "sball-skin");
+    img.alt = "";
+    img.src = "icon-512.png";
+    ball.appendChild(img);
     return ball;
   }
   function gEntry(box) {
@@ -306,11 +292,14 @@
       if (!body.isConnected) { return; }
       var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec);
       ball.style.transform = "translate(-50%, -50%) translateY(" + (p1 * 14) + "vh) scale(" + (1 + p1 * 1.7) + ")";
-      ball.firstChild.style.transform = "rotate(" + (p1 * 260) + "deg)";
+      ball.firstChild.style.transform = "rotate(" + (p1 * 360) + "deg)";
       a.pin.style.setProperty("--p", p1.toFixed(3));
       // the diagonal passes through the ball's centre and follows its spin
-      halves.style.top = (ball.offsetTop + p1 * 0.14 * window.innerHeight) + "px";
-      halves.style.transform = "translate(-50%, -50%) rotate(" + (32 + p1 * 260) + "deg)";
+      // the white stripe inside the logo sits a bit below its centre, so follow it
+      var spin = p1 * 2 * Math.PI, off = 0.045 * ball.offsetWidth * (1 + p1 * 1.7);
+      halves.style.left = "calc(50% - " + (off * Math.sin(spin)) + "px)";
+      halves.style.top = (ball.offsetTop + p1 * 0.14 * window.innerHeight + off * Math.cos(spin)) + "px";
+      halves.style.transform = "translate(-50%, -50%) rotate(" + (51 + p1 * 360) + "deg)";
       var split = gEase(p2, 0.22, 0.52), form = gEase(p2, 0.6, 0.86);
       dots.forEach(function (dot, i) {
         var side = i < 5 ? [crowd[i][0] * 0.8 + 10, 14 + (crowd[i][1] - 45) * 0.9] : [crowd[i][0] * 0.8 + 10, 126 - (crowd[i][1] - 45) * 0.9];

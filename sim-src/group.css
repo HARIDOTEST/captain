@@ -163,7 +163,7 @@ body.storymode .foot { display: none; }
 body.storymode #viewer > .vtop { padding-top: 26px; }
 .story section { margin-top: 0; }
 .s-hero .pin { background: #07100c; }
-.halves { position: absolute; left: 50%; top: 32%; width: 300vmax; height: 300vmax; transform: translate(-50%, -50%) rotate(32deg); background: linear-gradient(90deg, #b83f06 0%, #f05a0e calc(50% - 4px), #fff calc(50% - 4px), #fff calc(50% + 4px), #2f7de1 calc(50% + 4px), #174c95 100%); will-change: transform; }
+.halves { position: absolute; left: 50%; top: 32%; width: 300vmax; height: 300vmax; transform: translate(-50%, -50%) rotate(51deg); background: linear-gradient(90deg, #b83f06 0%, #f05a0e calc(50% - 4px), #fff calc(50% - 4px), #fff calc(50% + 4px), #2f7de1 calc(50% + 4px), #174c95 100%); will-change: transform; }
 .scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7, 16, 12, .4) 0%, transparent 14%, transparent 54%, rgba(7, 16, 12, .66) 72%, rgba(7, 16, 12, .94) 100%); }
 .s-hero .giant { color: rgba(255, 255, 255, .2); }
 .s-gets.flat .pin { position: relative; height: auto; min-height: 0; padding: 96px 0; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
@@ -195,3 +195,5 @@ body.storymode #viewer > .vtop > span { display: none; }
 .gconsent .gcheck { align-items: flex-start; line-height: 1.5; }
 .gconsent .gcheck input { flex: none; }
 .gconsent .gprivacy { justify-content: flex-start; min-height: 44px; font-size: .9rem; }
+.sball { width: min(64vw, 40vh); }
+.sball-shade { display: none; }
