@@ -32,9 +32,15 @@ service cloud.firestore {
         allow read: if isMember() || isOwner() || (signed() && request.auth.uid == uid);
         allow create, update: if signed() && request.auth.uid == uid
           && exists(/databases/$(database)/documents/groups/$(code))
+          && !exists(/databases/$(database)/documents/groups/$(code)/banned/$(uid))
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30;
         allow delete: if signed() && (request.auth.uid == uid || isOwner());
+      }
+
+      // members the captain removed cannot come back with the same identity
+      match /banned/{uid} {
+        allow read, write: if isOwner();
       }
 
       // roster, stats, teams and history: only the captain changes them
@@ -47,6 +53,7 @@ service cloud.firestore {
       match /rsvp/{uid} {
         allow read: if isMember() || isOwner();
         allow write: if isMember() && request.auth.uid == uid;
+        allow delete: if isOwner();
       }
 
       // ratings: a member sees only their own, the captain sees all to average them
@@ -56,7 +63,7 @@ service cloud.firestore {
           && request.resource.data.by == request.auth.uid
           && id == request.resource.data.gameId + '_' + request.auth.uid
           && request.resource.data.r is map;
-        allow delete: if isOwner();
+        allow delete: if isOwner() || (signed() && resource.data.by == request.auth.uid);
       }
     }
   }

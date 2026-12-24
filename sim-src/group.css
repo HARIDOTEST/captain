@@ -181,3 +181,13 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 body.storymode #viewer > .vtop { align-items: center; }
 body.storymode #viewer > .vtop > span { display: none; }
 .toplogin { margin-inline-start: auto; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(7, 16, 12, .75); border: 1px solid rgba(255, 255, 255, .5); color: #fff; font-weight: 800; font-size: 1rem; }
+.gauth { display: grid; gap: 12px; }
+.gmine { display: grid; gap: 6px; }
+.gmine > b { font-size: .85rem; color: var(--muted); }
+.gchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gchip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--field); border: 1px solid var(--hair-2); font-weight: 800; }
+.gchip small { color: var(--muted); font-weight: 600; }
+.gchip[aria-current="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--field)); }
+.gchip.add { background: transparent; border-style: dashed; font-weight: 700; }
+.gdanger { min-height: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); font-weight: 700; }
+.gprivacy { display: flex; align-items: center; justify-content: center; color: var(--muted); text-decoration: underline; }

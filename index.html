@@ -1303,6 +1303,16 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 body.storymode #viewer > .vtop { align-items: center; }
 body.storymode #viewer > .vtop > span { display: none; }
 .toplogin { margin-inline-start: auto; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(7, 16, 12, .75); border: 1px solid rgba(255, 255, 255, .5); color: #fff; font-weight: 800; font-size: 1rem; }
+.gauth { display: grid; gap: 12px; }
+.gmine { display: grid; gap: 6px; }
+.gmine > b { font-size: .85rem; color: var(--muted); }
+.gchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gchip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--field); border: 1px solid var(--hair-2); font-weight: 800; }
+.gchip small { color: var(--muted); font-weight: 600; }
+.gchip[aria-current="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--field)); }
+.gchip.add { background: transparent; border-style: dashed; font-weight: 700; }
+.gdanger { min-height: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); font-weight: 700; }
+.gprivacy { display: flex; align-items: center; justify-content: center; color: var(--muted); text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -3834,6 +3844,10 @@ body.storymode #viewer > .vtop > span { display: none; }
 
 
 
+
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -6167,10 +6181,38 @@ var simUI = (function () {
       return d && d.code && d.role ? d : null;
     } catch (e) { return null; }
   }
-  function gStore(d) {
+  // every group this device belongs to; GKEY is the one on screen
+  function gList() {
+    var l = [];
+    try { l = JSON.parse(localStorage.getItem(GKEY + "s") || "[]"); } catch (e) { l = []; }
+    var now = gRead();
+    if (now && !l.some(function (g) { return g.code === now.code; })) { l.push(now); }
+    return l.filter(function (g) { return g && g.code && g.role; });
+  }
+  function gSaveList(l, active) {
     try {
-      if (d) { localStorage.setItem(GKEY, JSON.stringify(d)); } else { localStorage.removeItem(GKEY); }
+      localStorage.setItem(GKEY + "s", JSON.stringify(l));
+      if (active) { localStorage.setItem(GKEY, JSON.stringify(active)); } else { localStorage.removeItem(GKEY); }
     } catch (e) { console.log("storage unavailable"); }
+  }
+  // d: join / update a group and show it. null: drop the group on screen and move to the next one
+  function gStore(d) {
+    var now = gRead(), l = gList(), gone = d ? d.code : (now && now.code);
+    var old = null;
+    l = l.filter(function (g) { if (g.code === gone) { old = g; return false; } return true; });
+    if (d) {
+      if (!d.gname && old) { d.gname = old.gname; }
+      l.push(d);
+      gSaveList(l, d);
+    } else { gSaveList(l, l[0] || null); }
+  }
+  function gPlain() { history.replaceState(null, "", location.pathname + location.search); location.reload(); }
+  // keep the account's list of groups up to date, so another device can bring them back
+  function gRemember(code, info) {
+    if (!G.db || !G.uid) { return Promise.resolve(); }
+    var g = {};
+    g[code] = info || G.fb.firestore.FieldValue.delete();
+    return G.db.doc("users/" + G.uid).set({ groups: g }, { merge: true }).catch(function (e) { console.log("group list not saved: " + (e && e.code)); });
   }
   function gScript(src) {
     return new Promise(function (ok, bad) {
@@ -6204,10 +6246,22 @@ var simUI = (function () {
     if (G.auth.currentUser) { G.uid = G.auth.currentUser.uid; return Promise.resolve(); }
     return G.auth.signInAnonymously().then(function (r) { G.uid = r.user.uid; });
   }
+  function gSigned(u) {
+    G.uid = u.uid;
+    return u.getIdToken(true); // the rules need to see the new sign-in method right away
+  }
   function gGoogle() {
     var u = G.auth.currentUser;
     if (u && !u.isAnonymous) { G.uid = u.uid; return Promise.resolve(); }
-    return G.auth.signInWithPopup(new G.fb.auth.GoogleAuthProvider()).then(function (r) { G.uid = r.user.uid; });
+    var pv = new G.fb.auth.GoogleAuthProvider();
+    var plain = function () { return G.auth.signInWithPopup(pv).then(function (r) { return gSigned(r.user); }); };
+    if (!u) { return plain(); }
+    // linking keeps the groups joined before; an account that already exists is simply signed in to
+    return u.linkWithPopup(pv).then(function (r) { return gSigned(r.user); }, function (e) {
+      if (e && e.code === "auth/credential-already-in-use" && e.credential) { return G.auth.signInWithCredential(e.credential).then(function (r) { return gSigned(r.user); }); }
+      if (e && e.code === "auth/email-already-in-use") { return plain(); }
+      throw e;
+    });
   }
   function gDoc(path) { return G.db.doc("groups/" + G.me.code + (path ? "/" + path : "")); }
   function gErrText(e) {
@@ -6396,6 +6450,7 @@ var simUI = (function () {
       location.reload();
     }));
     d.appendChild(links);
+    gPrivacy(d);
 
     [a.sec, b.sec, c.sec, d].forEach(function (x) { body.appendChild(x); });
 
@@ -6468,11 +6523,16 @@ var simUI = (function () {
   // a captain without Google: email and password (a new address opens an account)
   function gEmail(email, pass, mayCreate) {
     var signIn = function () { return G.auth.signInWithEmailAndPassword(email, pass); };
-    var first = mayCreate ? G.auth.createUserWithEmailAndPassword(email, pass).catch(function (e) {
-      if (e && e.code === "auth/email-already-in-use") { return signIn(); }
+    var u = G.auth.currentUser;
+    var open = function () {
+      if (u && u.isAnonymous) { return u.linkWithCredential(G.fb.auth.EmailAuthProvider.credential(email, pass)); }
+      return G.auth.createUserWithEmailAndPassword(email, pass);
+    };
+    var first = mayCreate ? open().catch(function (e) {
+      if (e && (e.code === "auth/email-already-in-use" || e.code === "auth/credential-already-in-use")) { return signIn(); }
       throw e;
     }) : signIn();
-    return first.then(function (r) { G.uid = r.user.uid; });
+    return first.then(function (r) { return gSigned(r.user); });
   }
   function gEmailFields(body, register) {
     body.appendChild(el("div", "gor", register ? "או הרשמה עם אימייל" : "או עם אימייל וסיסמה"));
@@ -6514,15 +6574,24 @@ var simUI = (function () {
         return gCreate(gname, name, take && take.checked ? mine : [], 0);
       }).then(function () { history.replaceState(null, "", location.pathname + location.search); location.reload(); });
     };
-    gSubmit(body, "המשך עם גוגל", function (err) { return open(gGoogle, err); });
-    var mail = gEmailFields(body, true);
-    gSubmit(body, "הירשם ופתח קבוצה", function (err) {
+    var auth = el("div", "gauth");
+    body.appendChild(auth);
+    gSubmit(auth, "המשך עם גוגל", function (err) { return open(gGoogle, err); });
+    var mail = gEmailFields(auth, true);
+    gSubmit(auth, "הירשם ופתח קבוצה", function (err) {
       if (!mail.email() || !mail.pass()) { err("צריך אימייל וסיסמה."); return null; }
       return open(function () { return gEmail(mail.email(), mail.pass(), true); }, err);
     });
-    body.appendChild(gBtn("gtext", "כבר יש לי חשבון, להתחבר", gShowReturn));
+    auth.appendChild(gBtn("gtext", "כבר יש לי חשבון, להתחבר", gShowReturn));
+    gPrivacy(body);
     gBack(body);
-    gFirebase().catch(function () { console.log("firebase not loaded yet"); });
+    gFirebase().then(function () {
+      var u = G.auth.currentUser;
+      if (!u || u.isAnonymous) { return; }
+      G.uid = u.uid;
+      auth.textContent = "";
+      gSubmit(auth, "פתח קבוצה", function (err) { return open(function () { return Promise.resolve(); }, err); });
+    }).catch(function () { console.log("firebase not loaded yet"); });
   }
   function gCreate(gname, name, bring, tries) {
     var code = gNewCode(), ref = G.db.doc("groups/" + code);
@@ -6545,11 +6614,11 @@ var simUI = (function () {
           ref.collection("state").doc("roster").set({ players: list, nextId: id, seen: [G.uid] }),
           ref.collection("state").doc("match").set({ phase: "idle" }),
           ref.collection("state").doc("history").set({ games: [] }),
-          G.db.doc("users/" + G.uid).set({ code: code, role: "captain", name: name })
+          gRemember(code, { role: "captain", name: name, gname: gname })
         ]);
       }).then(function () {
         try { localStorage.removeItem("football-split-v1-g-" + code); } catch (e) { console.log("storage unavailable"); }
-        gStore({ code: code, role: "captain", name: name });
+        gStore({ code: code, role: "captain", name: name, gname: gname });
       });
     });
   }
@@ -6570,11 +6639,11 @@ var simUI = (function () {
         return G.db.doc("groups/" + code).get();
       }).then(function (snap) {
         if (!snap.exists) { throw { code: "no-group" }; }
-        var cap = snap.data().ownerUid === G.uid;
+        var cap = snap.data().ownerUid === G.uid, gname = snap.data().name;
         return G.db.doc("groups/" + code + "/members/" + G.uid).set({ name: name, joined: G.fb.firestore.FieldValue.serverTimestamp() }).then(function () {
-          gStore({ code: code, role: cap ? "captain" : "member", name: name });
-          history.replaceState(null, "", location.pathname + location.search);
-          location.reload();
+          var info = { code: code, role: cap ? "captain" : "member", name: name, gname: gname };
+          gStore(info);
+          return gRemember(code, { role: info.role, name: name, gname: gname }).then(gPlain);
         });
       }).catch(function (e) {
         if (e && e.code === "no-group") { e = null; cd.input.focus(); throw { code: "no-group" }; }
@@ -6588,6 +6657,7 @@ var simUI = (function () {
         throw e;
       });
     });
+    gPrivacy(body);
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }
@@ -6598,11 +6668,14 @@ var simUI = (function () {
       return gFirebase().then(signIn).then(function () {
         return G.db.doc("users/" + G.uid).get();
       }).then(function (snap) {
-        if (!snap.exists) { throw { code: "no-account-group" }; }
-        var d = snap.data();
-        gStore({ code: d.code, role: "captain", name: d.name });
-        history.replaceState(null, "", location.pathname + location.search);
-        location.reload();
+        var d = snap.exists ? snap.data() : {};
+        var all = [];
+        Object.keys(d.groups || {}).forEach(function (c) { var g = d.groups[c]; all.push({ code: c, role: g.role, name: g.name, gname: g.gname }); });
+        if (d.code && !all.some(function (g) { return g.code === d.code; })) { all.push({ code: d.code, role: d.role || "captain", name: d.name }); }
+        if (!all.length) { throw { code: "no-account-group" }; }
+        all.sort(function (a, b) { return (a.role === "captain" ? 1 : 0) - (b.role === "captain" ? 1 : 0); });
+        all.forEach(gStore); // the last one stored is shown: a captain group when there is one
+        gPlain();
       });
     };
     gSubmit(body, "התחבר עם גוגל", function () { return find(gGoogle); });
@@ -6624,10 +6697,15 @@ var simUI = (function () {
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }
   function gLeave() {
-    var done = function () { gStore(null); history.replaceState(null, "", location.pathname + location.search); location.reload(); };
+    var code = G.me.code;
+    var done = function () { gStore(null); gPlain(); };
     if (!G.db || !G.uid) { done(); return; }
-    if (G.me.role === "captain") { G.auth.signOut().then(done, done); return; }
-    gDoc("members/" + G.uid).delete().then(done, done);
+    if (G.me.role === "captain") {
+      // only this device forgets the group; signing out matters when nothing else is left
+      if (gList().length < 2) { G.auth.signOut().then(done, done); } else { done(); }
+      return;
+    }
+    gDoc("members/" + G.uid).delete().then(function () { return gRemember(code, null); }).then(done, done);
   }
   function gLeaveBtn(text) {
     var b = gBtn("gtext", text, function () {
@@ -6652,7 +6730,12 @@ var simUI = (function () {
     }).then(function () {
       if (!G.uid) { G.needLogin = true; gPaint(); return; }
       G.needLogin = false;
-      gWatch(gDoc(""), function (s) { G.group = s.exists ? s.data() : null; gPaint(); });
+      gWatch(gDoc(""), function (s) {
+        G.group = s.exists ? s.data() : null;
+        if (!s.exists && !s.metadata.fromCache) { G.removed = true; }
+        if (G.group && G.me.gname !== G.group.name) { G.me.gname = G.group.name; gStore(G.me); gRemember(G.me.code, { role: G.me.role, name: G.me.name || "", gname: G.me.gname }); }
+        gPaint();
+      });
       gWatch(gDoc("").collection("members"), function (s) {
         var m = {};
         s.forEach(function (d) { m[d.id] = d.data(); });
@@ -6660,6 +6743,10 @@ var simUI = (function () {
         gLinkMembers();
         gPaint();
       });
+      if (G.me.role !== "captain") {
+        gWatch(gDoc("members/" + G.uid), function (s) { if (!s.exists && !s.metadata.fromCache) { G.removed = true; gPaint(); } });
+      }
+      gRemember(G.me.code, { role: G.me.role, name: G.me.name || "", gname: G.me.gname || "" });
       gWatch(gDoc("state/roster"), gOnRoster);
       gWatch(gDoc("state/match"), function (s) {
         G.match = s.exists ? s.data() : null;
@@ -6907,6 +6994,7 @@ var simUI = (function () {
     return ol;
   }
   function gCaptainPanel(host) {
+    gSwitcher(host);
     var club = el("div", "club");
     var idc = el("div", "clubid");
     var n = G.members ? Object.keys(G.members).length : 0;
@@ -6979,7 +7067,151 @@ var simUI = (function () {
     club.appendChild(box);
     var h = gHistory(G.uid, players);
     if (h) { host.appendChild(h); }
+    var mem = gMembersBox();
+    if (mem) { host.appendChild(mem); }
     host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
+    host.appendChild(gBtn("gtext", "חשבון ופרטיות", gShowAccount));
+  }
+
+  // ---- my groups, members, account ----
+  function gSwitcher(host) {
+    var box = el("nav", "gmine");
+    box.setAttribute("aria-label", "הקבוצות שלי");
+    box.appendChild(el("b", "", "הקבוצות שלי"));
+    var row = el("div", "gchips");
+    gList().forEach(function (g) {
+      var on = g.code === G.me.code;
+      var b = gBtn("gchip", "", on ? null : function () { gStore(g); gPlain(); });
+      b.appendChild(el("span", "", g.gname || g.code));
+      b.appendChild(el("small", "", g.role === "captain" ? "קפטן" : "חבר"));
+      if (on) { b.setAttribute("aria-current", "true"); }
+      row.appendChild(b);
+    });
+    row.appendChild(gBtn("gchip add", "+ פתח קבוצה", gShowCreate));
+    row.appendChild(gBtn("gchip add", "+ הצטרף בקוד", function () { gShowJoin(""); }));
+    box.appendChild(row);
+    host.appendChild(box);
+  }
+  function gKick(uid) {
+    var name = gName((G.members[uid] || {}).name);
+    return gDoc("banned/" + uid).set({ name: name }).then(function () {
+      return gDoc("members/" + uid).delete();
+    }).then(function () {
+      players = players.filter(function (p) { return p.uid !== uid; });
+      result = null;
+      save(); renderRoster(); renderPlan(); renderResult();
+      toast(name + " הוסר מהקבוצה");
+    }).catch(function (e) { toast(gErrText(e)); });
+  }
+  function gMembersBox() {
+    var ids = Object.keys(G.members || {}).filter(function (uid) { return uid !== G.uid; });
+    if (!ids.length) { return null; }
+    var box = el("details", "ghist gmembers");
+    box.open = !!G.membersOpen;
+    box.addEventListener("toggle", function () { G.membersOpen = box.open; });
+    box.appendChild(el("summary", "", "ניהול חברים (" + ids.length + ")"));
+    ids.forEach(function (uid) {
+      var row = el("div", "gbox grow");
+      row.appendChild(el("span", "", G.members[uid].name));
+      var b = gBtn("gdanger", "העף", function () {
+        if (b.getAttribute("data-sure") !== "1") {
+          b.setAttribute("data-sure", "1"); b.textContent = "בטוח? לחץ שוב";
+          setTimeout(function () { b.setAttribute("data-sure", "0"); b.textContent = "העף"; }, 3000);
+          return;
+        }
+        b.disabled = true;
+        gKick(uid);
+      });
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+    return box;
+  }
+  function gPrivacy(body) {
+    var a = gLink("gtext gprivacy", "מדיניות פרטיות ותנאי שימוש", "privacy.html");
+    body.appendChild(a);
+  }
+  function gWipe(ref) {
+    return ref.get().then(function (snap) {
+      var all = [];
+      snap.forEach(function (d) { all.push(d.ref.delete()); });
+      return Promise.all(all);
+    });
+  }
+  function gDeleteGroupData(code) {
+    var ref = G.db.doc("groups/" + code);
+    return ref.get().then(function (snap) {
+      if (!snap.exists) { return null; }
+      if (snap.data().ownerUid === G.uid) {
+        return Promise.all(["rsvp", "ratings", "banned", "state"].map(function (c) { return gWipe(ref.collection(c)); }))
+          .then(function () { return gWipe(ref.collection("members")); })
+          .then(function () { return ref.delete(); });
+      }
+      return ref.collection("members").doc(G.uid).get().then(function (m) {
+        if (!m.exists) { return null; }
+        return gWipe(ref.collection("ratings").where("by", "==", G.uid))
+          .then(function () { return ref.collection("rsvp").doc(G.uid).delete(); })
+          .then(function () { return ref.collection("members").doc(G.uid).delete(); });
+      });
+    });
+  }
+  function gDeleteAccount(pass) {
+    var u = G.auth.currentUser;
+    var kind = u.isAnonymous ? "" : ((u.providerData[0] || {}).providerId || "");
+    // Firebase only deletes an account right after a fresh sign-in, so ask first and delete data second
+    var fresh = Promise.resolve();
+    if (kind === "google.com") { fresh = u.reauthenticateWithPopup(new G.fb.auth.GoogleAuthProvider()); }
+    if (kind === "password") { fresh = u.reauthenticateWithCredential(G.fb.auth.EmailAuthProvider.credential(u.email, pass)); }
+    var codes = gList().map(function (g) { return g.code; });
+    return fresh.then(function () {
+      return G.db.doc("users/" + G.uid).get();
+    }).then(function (snap) {
+      var d = snap.exists ? snap.data() : {};
+      Object.keys(d.groups || {}).concat(d.code ? [d.code] : []).forEach(function (c) { if (codes.indexOf(c) < 0) { codes.push(c); } });
+      return codes.reduce(function (pr, c) { return pr.then(function () { return gDeleteGroupData(c); }); }, Promise.resolve());
+    }).then(function () {
+      return G.db.doc("users/" + G.uid).delete();
+    }).then(function () {
+      return u.delete();
+    }).then(function () {
+      try {
+        codes.forEach(function (c) { localStorage.removeItem("football-split-v1-g-" + c); localStorage.removeItem("football-split-result-v1-g-" + c); });
+        localStorage.removeItem(GKEY); localStorage.removeItem(GKEY + "s");
+      } catch (e) { console.log("storage unavailable"); }
+      gPlain();
+    });
+  }
+  function gShowAccount() {
+    G.viewing = true; // live updates must not paint over this screen
+    var body = gScreen("חשבון ופרטיות");
+    body.appendChild(el("h2", "", "מחיקת חשבון"));
+    body.appendChild(el("p", "gmuted", "קבוצות שפתחת יימחקו לכל החברים בהן, כולל סגל, דירוגים והיסטוריה. בקבוצות שהצטרפת אליהן יימחקו החברות, ההגעות והדירוגים שלך. כרטיס השחקן שלך נשאר בסגל של הקפטן עד שהוא מוחק אותו. אי אפשר לבטל."));
+    var box = el("div", "gauth");
+    body.appendChild(box);
+    box.appendChild(el("p", "gmuted", "טוען..."));
+    gPrivacy(body);
+    body.appendChild(gBtn("gtext", "חזרה", gPlain));
+    gFirebase().then(function () {
+      var u = G.auth.currentUser;
+      box.textContent = "";
+      if (!u) { box.appendChild(el("p", "gerr", "צריך להתחבר קודם.")); return; }
+      G.uid = u.uid;
+      var pw = null;
+      if (!u.isAnonymous && (u.providerData[0] || {}).providerId === "password") {
+        pw = gField("הסיסמה שלך, לאישור", { type: "password", dir: "ltr", autocomplete: "current-password" });
+        box.appendChild(pw.wrap);
+      }
+      var sure = el("label", "gcheck"), tick = el("input");
+      tick.type = "checkbox";
+      sure.appendChild(tick);
+      sure.appendChild(el("span", "", "אני מבין שזה לצמיתות"));
+      box.appendChild(sure);
+      gSubmit(box, "מחק את החשבון שלי", function (err) {
+        if (!tick.checked) { err("סמן שאתה מבין."); return null; }
+        if (pw && !pw.input.value) { err("צריך את הסיסמה."); return null; }
+        return gDeleteAccount(pw ? pw.input.value : "");
+      });
+    }).catch(function (e) { box.textContent = ""; box.appendChild(el("p", "gerr", gErrText(e))); });
   }
 
   // ---- member screen ----
@@ -7013,6 +7245,13 @@ var simUI = (function () {
     if (G.viewing) { return; }
     var y = window.scrollY;
     var body = gScreen((G.group && G.group.name) || "הקבוצה שלי");
+    gSwitcher(body);
+    if (G.removed) {
+      body.appendChild(el("p", "gerr", "אתה כבר לא בקבוצה הזו."));
+      body.appendChild(gBtn("gbig", "הסר אותה מהרשימה שלי", function () { gRemember(G.me.code, null).then(function () { gStore(null); gPlain(); }); }));
+      body.appendChild(gBtn("gtext", "חשבון ופרטיות", gShowAccount));
+      return;
+    }
     if (G.error) { body.appendChild(el("p", "gerr", G.error)); }
     if (!G.members) {
       body.appendChild(el("p", "gmuted", "מתחבר..."));
@@ -7067,6 +7306,7 @@ var simUI = (function () {
     if (h) { body.appendChild(h); }
     body.appendChild(gShareRow("הזמן חבר", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
     body.appendChild(gLeaveBtn("יציאה מהקבוצה"));
+    body.appendChild(gBtn("gtext", "חשבון ופרטיות", gShowAccount));
     window.scrollTo(0, y);
   }
 
