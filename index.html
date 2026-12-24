@@ -1291,6 +1291,8 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 .s-gets.flat .pin { position: relative; height: auto; min-height: 0; padding: 96px 0; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
 .s-gets.flat .rail { width: auto; justify-content: center; }
 .s-gets.flat .gets { flex: 0 1 420px; min-width: 0; }
+.gor { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.gor::before, .gor::after { content: ""; flex: 1; height: 1px; background: var(--hair-2); }
 </style>
 </head>
 <body>
@@ -3816,6 +3818,10 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 
 
 
+
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -6198,6 +6204,12 @@ var simUI = (function () {
     if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") { return "חלון ההתחברות נסגר. לחץ שוב."; }
     if (c === "auth/popup-blocked") { return "הדפדפן חסם את חלון ההתחברות. אפשר חלונות קופצים ולחץ שוב."; }
     if (c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported") { return "אי אפשר להתחבר מכאן. פתח את הקישור בכרום או בספארי."; }
+    if (c === "auth/invalid-email") { return "האימייל לא כתוב נכון."; }
+    if (c === "auth/weak-password") { return "הסיסמה צריכה לפחות 6 תווים."; }
+    if (c === "auth/wrong-password" || c === "auth/invalid-credential" || c === "auth/invalid-login-credentials" || c === "auth/user-not-found") { return "האימייל או הסיסמה לא נכונים."; }
+    if (c === "auth/too-many-requests") { return "יותר מדי ניסיונות. נסה שוב בעוד כמה דקות."; }
+    if (c === "auth/operation-not-allowed") { return "כניסה באימייל עוד לא הופעלה בפרויקט."; }
+    if (c === "no-account-group") { return "אין קבוצה בחשבון הזה."; }
     if (c === "permission-denied") { return "אין הרשאה. ייתכן שהוסרת מהקבוצה."; }
     return "אין חיבור כרגע. בדוק את האינטרנט ונסה שוב.";
   }
@@ -6440,6 +6452,23 @@ var simUI = (function () {
     body.appendChild(b);
     body.appendChild(msg);
   }
+  // a captain without Google: email and password (a new address opens an account)
+  function gEmail(email, pass, mayCreate) {
+    var signIn = function () { return G.auth.signInWithEmailAndPassword(email, pass); };
+    var first = mayCreate ? G.auth.createUserWithEmailAndPassword(email, pass).catch(function (e) {
+      if (e && e.code === "auth/email-already-in-use") { return signIn(); }
+      throw e;
+    }) : signIn();
+    return first.then(function (r) { G.uid = r.user.uid; });
+  }
+  function gEmailFields(body) {
+    body.appendChild(el("div", "gor", "או עם אימייל וסיסמה"));
+    var em = gField("אימייל", { type: "email", dir: "ltr", autocomplete: "email", spellcheck: "false" });
+    var pw = gField("סיסמה (לפחות 6 תווים)", { type: "password", dir: "ltr", autocomplete: "current-password" });
+    body.appendChild(em.wrap);
+    body.appendChild(pw.wrap);
+    return { email: function () { return gName(em.input.value) ? String(em.input.value).replace(/\s/g, "") : ""; }, pass: function () { return pw.input.value; } };
+  }
   function gSoloRoster() {
     try {
       var d = JSON.parse(localStorage.getItem("football-split-v1") || "null");
@@ -6463,13 +6492,19 @@ var simUI = (function () {
       lab.appendChild(el("span", "", "להעביר לקבוצה את הסגל שלי (" + mine.length + " שחקנים)"));
       body.appendChild(lab);
     }
-    body.appendChild(el("p", "gmuted", "הקפטן מתחבר עם גוגל, כדי שהקבוצה לא תלך לאיבוד אם תחליף טלפון."));
-    gSubmit(body, "התחבר עם גוגל ופתח", function (err) {
+    body.appendChild(el("p", "gmuted", "הקפטן פותח חשבון, כדי שהקבוצה לא תלך לאיבוד אם תחליף טלפון."));
+    var open = function (signIn, err) {
       var gname = gName(gn.input.value), name = gName(mn.input.value);
       if (!gname || !name) { err("צריך שם לקבוצה ושם שלך."); return null; }
-      return gFirebase().then(gGoogle).then(function () {
+      return gFirebase().then(signIn).then(function () {
         return gCreate(gname, name, take && take.checked ? mine : [], 0);
-      }).then(function () { location.reload(); });
+      }).then(function () { history.replaceState(null, "", location.pathname + location.search); location.reload(); });
+    };
+    gSubmit(body, "התחבר עם גוגל ופתח", function (err) { return open(gGoogle, err); });
+    var mail = gEmailFields(body);
+    gSubmit(body, "פתח עם אימייל", function (err) {
+      if (!mail.email() || !mail.pass()) { err("צריך אימייל וסיסמה."); return null; }
+      return open(function () { return gEmail(mail.email(), mail.pass(), true); }, err);
     });
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
@@ -6543,21 +6578,32 @@ var simUI = (function () {
   }
   function gShowReturn() {
     var body = gScreen("חזרה לקבוצה שלי");
-    body.appendChild(el("p", "gmuted", "התחבר עם אותו חשבון גוגל שפתחת איתו את הקבוצה."));
-    gSubmit(body, "התחבר עם גוגל", function (err) {
-      return gFirebase().then(gGoogle).then(function () {
+    body.appendChild(el("p", "gmuted", "התחבר באותה דרך שפתחת איתה את הקבוצה."));
+    var find = function (signIn) {
+      return gFirebase().then(signIn).then(function () {
         return G.db.doc("users/" + G.uid).get();
       }).then(function (snap) {
-        if (!snap.exists) {
-          err("אין קבוצה בחשבון הזה.");
-          var b = body.querySelector(".gbig"); b.disabled = false; b.textContent = "התחבר עם גוגל";
-          return;
-        }
+        if (!snap.exists) { throw { code: "no-account-group" }; }
         var d = snap.data();
         gStore({ code: d.code, role: "captain", name: d.name });
+        history.replaceState(null, "", location.pathname + location.search);
         location.reload();
       });
+    };
+    gSubmit(body, "התחבר עם גוגל", function () { return find(gGoogle); });
+    var mail = gEmailFields(body);
+    gSubmit(body, "התחבר עם אימייל", function (err) {
+      if (!mail.email() || !mail.pass()) { err("צריך אימייל וסיסמה."); return null; }
+      return find(function () { return gEmail(mail.email(), mail.pass(), false); });
     });
+    var note = el("p", "gmuted", "");
+    body.appendChild(gBtn("gtext", "שכחתי סיסמה", function () {
+      if (!mail.email()) { note.textContent = "כתוב את האימייל למעלה ולחץ שוב."; return; }
+      gFirebase().then(function () { return G.auth.sendPasswordResetEmail(mail.email()); }).then(function () {
+        note.textContent = "אם יש חשבון לאימייל הזה, נשלח אליו קישור לאיפוס.";
+      }, function (e) { note.textContent = gErrText(e); });
+    }));
+    body.appendChild(note);
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }
@@ -6857,7 +6903,7 @@ var simUI = (function () {
     host.appendChild(club);
     if (G.needLogin) {
       idc.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
-      idc.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
+      idc.appendChild(gBtn("gbig", "התחבר מחדש", gShowReturn));
       host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
       return;
     }

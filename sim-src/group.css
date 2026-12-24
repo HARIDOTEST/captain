@@ -169,3 +169,5 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 .s-gets.flat .pin { position: relative; height: auto; min-height: 0; padding: 96px 0; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
 .s-gets.flat .rail { width: auto; justify-content: center; }
 .s-gets.flat .gets { flex: 0 1 420px; min-width: 0; }
+.gor { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.gor::before, .gor::after { content: ""; flex: 1; height: 1px; background: var(--hair-2); }

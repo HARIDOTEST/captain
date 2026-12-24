@@ -20,7 +20,7 @@ service cloud.firestore {
       // whoever knows the code can open the group, nobody can list groups
       allow get: if signed();
       allow create: if signed()
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && code.matches('^[A-Z0-9]{6}$')
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 30;
