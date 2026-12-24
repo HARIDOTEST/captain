@@ -412,10 +412,12 @@
     var open = function (signIn, err) {
       var gname = gName(gn.input.value), name = gName(mn.input.value);
       if (!gname || !name) { err("צריך שם לקבוצה ושם שלך."); return null; }
+      if (!agree.checked) { err(GAGREE); return null; }
       return gFirebase().then(signIn).then(function () {
         return gCreate(gname, name, take && take.checked ? mine : [], 0);
       }).then(function () { history.replaceState(null, "", location.pathname + location.search); location.reload(); });
     };
+    var agree = gConsent(body);
     var auth = el("div", "gauth");
     body.appendChild(auth);
     gSubmit(auth, "המשך עם גוגל", function (err) { return open(gGoogle, err); });
@@ -425,7 +427,6 @@
       return open(function () { return gEmail(mail.email(), mail.pass(), true); }, err);
     });
     auth.appendChild(gBtn("gtext", "כבר יש לי חשבון, להתחבר", gShowReturn));
-    gPrivacy(body);
     gBack(body);
     gFirebase().then(function () {
       var u = G.auth.currentUser;
@@ -473,10 +474,12 @@
     var mn = gField("השם שלך", { type: "text", maxlength: "30", autocomplete: "off" });
     body.appendChild(cd.wrap);
     body.appendChild(mn.wrap);
+    var agree = gConsent(body);
     gSubmit(body, "הצטרף", function (err) {
       var code = cd.input.value, name = gName(mn.input.value);
       if (code.length !== 6) { err("הקוד הוא 6 תווים."); return null; }
       if (!name) { err("צריך את השם שלך."); return null; }
+      if (!agree.checked) { err(GAGREE); return null; }
       return gFirebase().then(gAnon).then(function () {
         return G.db.doc("groups/" + code).get();
       }).then(function (snap) {
@@ -499,7 +502,6 @@
         throw e;
       });
     });
-    gPrivacy(body);
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }
@@ -969,6 +971,19 @@
     });
     return box;
   }
+  // an explicit, unticked agreement before anything personal is saved
+  function gConsent(body) {
+    var box = el("div", "gconsent");
+    var lab = el("label", "gcheck"), tick = el("input");
+    tick.type = "checkbox";
+    lab.appendChild(tick);
+    lab.appendChild(el("span", "", "אני מעל גיל 13 (או באישור הורה) ומסכים לתנאים ולמדיניות הפרטיות"));
+    box.appendChild(lab);
+    gPrivacy(box);
+    body.appendChild(box);
+    return tick;
+  }
+  var GAGREE = "צריך לסמן הסכמה לתנאים ולמדיניות הפרטיות.";
   function gPrivacy(body) {
     var a = gLink("gtext gprivacy", "מדיניות פרטיות ותנאי שימוש", "privacy.html");
     body.appendChild(a);
