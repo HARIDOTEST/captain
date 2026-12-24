@@ -1,5 +1,5 @@
 // offline shell: cache the app files and fonts the first time they load
-var CACHE = "captain-v4";
+var CACHE = "captain-v5";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
