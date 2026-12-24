@@ -111,10 +111,10 @@ body.sim-open { overflow: hidden; }
 .tacs b { font-size: 0.84rem; }
 .tacs ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.82rem; line-height: 1.45; color: var(--ink); }
 .tacd .tacn { margin: 0; font-size: 0.74rem; color: var(--muted); }
-/* SIM:CSS END */
 .tsum { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.06); }
 .tsum-h { display: block; margin-bottom: 4px; }
 .tsum p { margin: 0 0 4px; line-height: 1.5; }
 .tsum summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .tsum ul { margin: 0; padding: 0; list-style: none; }
 .tsum li { margin-bottom: 6px; line-height: 1.45; }
+/* SIM:CSS END */

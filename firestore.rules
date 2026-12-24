@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signed() { return request.auth != null; }
+
+    // users/{uid}: which group a captain opened, readable only by that user
+    match /users/{uid} {
+      allow read, write: if signed() && request.auth.uid == uid;
+    }
+
+    match /groups/{code} {
+      function isOwner() {
+        return signed() && get(/databases/$(database)/documents/groups/$(code)).data.ownerUid == request.auth.uid;
+      }
+      function isMember() {
+        return signed() && exists(/databases/$(database)/documents/groups/$(code)/members/$(request.auth.uid));
+      }
+
+      // whoever knows the code can open the group, nobody can list groups
+      allow get: if signed();
+      allow create: if signed()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30;
+      allow update, delete: if signed() && resource.data.ownerUid == request.auth.uid
+        && (request.resource == null || request.resource.data.ownerUid == request.auth.uid);
+
+      // each member writes only their own name
+      match /members/{uid} {
+        allow read: if isMember() || isOwner() || (signed() && request.auth.uid == uid);
+        allow create, update: if signed() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/groups/$(code))
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30;
+        allow delete: if signed() && (request.auth.uid == uid || isOwner());
+      }
+
+      // roster, stats, teams and history: only the captain changes them
+      match /state/{doc} {
+        allow read: if isMember() || isOwner();
+        allow write: if isOwner();
+      }
+
+      // "coming or not": each member answers for themselves
+      match /rsvp/{uid} {
+        allow read: if isMember() || isOwner();
+        allow write: if isMember() && request.auth.uid == uid;
+      }
+
+      // ratings: a member sees only their own, the captain sees all to average them
+      match /ratings/{id} {
+        allow read: if isOwner() || (isMember() && resource.data.by == request.auth.uid);
+        allow create, update: if isMember()
+          && request.resource.data.by == request.auth.uid
+          && id == request.resource.data.gameId + '_' + request.auth.uid
+          && request.resource.data.r is map;
+        allow delete: if isOwner();
+      }
+    }
+  }
+}

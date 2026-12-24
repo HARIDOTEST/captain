@@ -1,5 +1,5 @@
 // offline shell: cache the app files and fonts the first time they load
-var CACHE = "captain-v2";
+var CACHE = "captain-v3";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
@@ -13,6 +13,9 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") { return; }
+  // only the app itself and its fonts are cached, never database or sign-in traffic
+  var u = new URL(e.request.url);
+  if (u.origin !== self.location.origin && u.hostname.indexOf("fonts.g") !== 0) { return; }
   e.respondWith(
     fetch(e.request, { cache: "no-cache" }).then(function (res) {
       var copy = res.clone();

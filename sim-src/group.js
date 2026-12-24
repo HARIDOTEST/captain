@@ -1,0 +1,723 @@
+/* GROUP BEGIN */
+  // ---- groups: a captain and members share one roster, the game and the ratings (Firebase) ----
+  var GCFG = {
+    apiKey: "AIzaSyBV57F1tORvrZSo7RGwRZti20TJioj0IhQ",
+    authDomain: "captain-d343f.firebaseapp.com",
+    projectId: "captain-d343f",
+    storageBucket: "captain-d343f.firebasestorage.app",
+    messagingSenderId: "114855872867",
+    appId: "1:114855872867:web:79e8561a38bd2c73d06b56"
+  };
+  var GKEY = "captain-group"; // { code, role, name } of the group this device belongs to
+  var GABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  var G = { me: null, fb: null, db: null, auth: null, uid: null, group: null, members: null, roster: null, match: null, history: null, rsvps: null, ratings: null, myRsvp: null, myRating: null, ready: false, dirty: false, timer: null, subs: [], rateSub: null, rateGame: "" };
+
+  // groups need a real web page: the Claude viewer frame and local files cannot reach Firebase
+  function gCan() {
+    try { if (window.self !== window.top) { return false; } } catch (e) { return false; }
+    return /^https?:/.test(location.protocol);
+  }
+  function gRead() {
+    try {
+      var d = JSON.parse(localStorage.getItem(GKEY) || "null");
+      return d && d.code && d.role ? d : null;
+    } catch (e) { return null; }
+  }
+  function gStore(d) {
+    try {
+      if (d) { localStorage.setItem(GKEY, JSON.stringify(d)); } else { localStorage.removeItem(GKEY); }
+    } catch (e) { console.log("storage unavailable"); }
+  }
+  function gScript(src) {
+    return new Promise(function (ok, bad) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = function () { s.remove(); bad(new Error("load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  var gLoading = null;
+  function gFirebase() {
+    if (gLoading) { return gLoading; }
+    gLoading = gScript("vendor/firebase-app-compat.js").then(function () {
+      return Promise.all([gScript("vendor/firebase-auth-compat.js"), gScript("vendor/firebase-firestore-compat.js")]);
+    }).then(function () {
+      var fb = window.firebase;
+      if (!fb.apps.length) { fb.initializeApp(GCFG); }
+      G.fb = fb; G.auth = fb.auth(); G.db = fb.firestore();
+      var emu = false;
+      try { emu = location.hostname === "localhost" && localStorage.getItem("captain-emu") === "1"; } catch (e) { emu = false; }
+      if (emu) {
+        G.auth.useEmulator("http://localhost:9099", { disableWarnings: true });
+        G.db.useEmulator("localhost", 8085);
+      }
+      return new Promise(function (ok) {
+        var off = G.auth.onAuthStateChanged(function (u) { off(); G.uid = u ? u.uid : null; ok(); });
+      });
+    }).catch(function (e) { gLoading = null; throw e; });
+    return gLoading;
+  }
+  function gAnon() {
+    if (G.auth.currentUser) { G.uid = G.auth.currentUser.uid; return Promise.resolve(); }
+    return G.auth.signInAnonymously().then(function (r) { G.uid = r.user.uid; });
+  }
+  function gGoogle() {
+    var u = G.auth.currentUser;
+    if (u && !u.isAnonymous) { G.uid = u.uid; return Promise.resolve(); }
+    return G.auth.signInWithPopup(new G.fb.auth.GoogleAuthProvider()).then(function (r) { G.uid = r.user.uid; });
+  }
+  function gDoc(path) { return G.db.doc("groups/" + G.me.code + (path ? "/" + path : "")); }
+  function gErrText(e) {
+    var c = (e && e.code) || "";
+    console.log("group error: " + c + " " + (e && e.message));
+    if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") { return "חלון ההתחברות נסגר. לחץ שוב."; }
+    if (c === "auth/popup-blocked") { return "הדפדפן חסם את חלון ההתחברות. אפשר חלונות קופצים ולחץ שוב."; }
+    if (c === "auth/operation-not-supported-in-this-environment" || c === "auth/web-storage-unsupported") { return "אי אפשר להתחבר מכאן. פתח את הקישור בכרום או בספארי."; }
+    if (c === "permission-denied") { return "אין הרשאה. ייתכן שהוסרת מהקבוצה."; }
+    return "אין חיבור כרגע. בדוק את האינטרנט ונסה שוב.";
+  }
+  function gNewCode() {
+    var out = "", r = new Uint8Array(6);
+    do {
+      crypto.getRandomValues(r);
+      out = "";
+      for (var i = 0; i < 6; i++) { out += GABC.charAt(r[i] % GABC.length); }
+    } while (!/[A-Z]/.test(out) || !/[0-9]/.test(out));
+    return out;
+  }
+  function gInviteUrl() { return location.origin + location.pathname + "#g=" + G.me.code; }
+  function gWa(text) { return "https://wa.me/?text=" + encodeURIComponent(text); }
+  function gCopy(obj) { return JSON.parse(JSON.stringify(obj)); }
+  function gBtn(cls, text, fn) {
+    var b = el("button", cls, text);
+    b.type = "button";
+    if (fn) { b.addEventListener("click", fn); }
+    return b;
+  }
+  function gLink(cls, text, href) {
+    var a = el("a", cls, text);
+    a.href = href; a.target = "_blank"; a.rel = "noopener";
+    return a;
+  }
+  function gField(label, attrs) {
+    var w = el("label", "gfield");
+    w.appendChild(el("span", "", label));
+    var i = el("input");
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) { i.setAttribute(k, attrs[k]); } }
+    w.appendChild(i);
+    return { wrap: w, input: i };
+  }
+  function gName(v) { return String(v || "").replace(/^\s+|\s+$/g, "").slice(0, 30); }
+
+  // ---- entry screens: open a group, join one, or use the app alone ----
+  function gScreen(sub) {
+    document.body.classList.add("viewer");
+    var host = $("viewer");
+    host.textContent = "";
+    host.hidden = false;
+    var top = el("div", "vtop");
+    var mk = document.querySelector(".mast .logo");
+    if (mk) { var mk2 = mk.cloneNode(true); mk2.setAttribute("class", "vlogo"); top.appendChild(mk2); }
+    top.appendChild(el("h1", "", "קפטן"));
+    top.appendChild(el("span", "", sub));
+    host.appendChild(top);
+    var body = el("div", "gbody");
+    host.appendChild(body);
+    window.scrollTo(0, 0);
+    return body;
+  }
+  function gShowStart() {
+    var body = gScreen("חלוקת כוחות לכדורגל");
+    body.appendChild(el("h2", "", "הקבוצה שלך, במקום אחד"));
+    body.appendChild(el("p", "gmuted", "הקפטן פותח קבוצה ושולח קוד. כל חבר מצטרף מהטלפון שלו, מסמן אם הוא בא, ומדרג אחרי המשחק."));
+    body.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
+    body.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
+    body.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
+    body.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
+      try { localStorage.setItem("captain-solo", "1"); } catch (e) { console.log("storage unavailable"); }
+      location.reload();
+    }));
+  }
+  function gBack(body) {
+    body.appendChild(gBtn("gtext", "חזרה", function () {
+      if (location.hash) { history.replaceState(null, "", location.pathname + location.search); }
+      location.reload();
+    }));
+  }
+  // one submit at a time, with the error shown next to the button
+  function gSubmit(body, label, run) {
+    var msg = el("p", "gerr", "");
+    msg.setAttribute("role", "alert");
+    var b = gBtn("gbig", label, function () {
+      msg.textContent = "";
+      var pr = run(function (t) { msg.textContent = t; });
+      if (!pr) { return; }
+      b.disabled = true; b.textContent = "רגע...";
+      pr.catch(function (e) { b.disabled = false; b.textContent = label; msg.textContent = gErrText(e); });
+    });
+    body.appendChild(b);
+    body.appendChild(msg);
+  }
+  function gSoloRoster() {
+    try {
+      var d = JSON.parse(localStorage.getItem("football-split-v1") || "null");
+      var list = d && d.players ? d.players : [];
+      return list.filter(function (q) {
+        return !SAMPLE.some(function (z) { return z[0] === q.name && JSON.stringify(z[1]) === JSON.stringify(q.a); });
+      });
+    } catch (e) { return []; }
+  }
+  function gShowCreate() {
+    var body = gScreen("פתיחת קבוצה");
+    var gn = gField("שם הקבוצה", { type: "text", maxlength: "30", placeholder: "למשל: יום רביעי", autocomplete: "off" });
+    var mn = gField("השם שלך", { type: "text", maxlength: "30", autocomplete: "off" });
+    body.appendChild(gn.wrap);
+    body.appendChild(mn.wrap);
+    var mine = gSoloRoster(), take = null;
+    if (mine.length) {
+      var lab = el("label", "gcheck");
+      take = el("input"); take.type = "checkbox"; take.checked = true;
+      lab.appendChild(take);
+      lab.appendChild(el("span", "", "להעביר לקבוצה את הסגל שלי (" + mine.length + " שחקנים)"));
+      body.appendChild(lab);
+    }
+    body.appendChild(el("p", "gmuted", "הקפטן מתחבר עם גוגל, כדי שהקבוצה לא תלך לאיבוד אם תחליף טלפון."));
+    gSubmit(body, "התחבר עם גוגל ופתח", function (err) {
+      var gname = gName(gn.input.value), name = gName(mn.input.value);
+      if (!gname || !name) { err("צריך שם לקבוצה ושם שלך."); return null; }
+      return gFirebase().then(gGoogle).then(function () {
+        return gCreate(gname, name, take && take.checked ? mine : [], 0);
+      }).then(function () { location.reload(); });
+    });
+    gBack(body);
+    gFirebase().catch(function () { console.log("firebase not loaded yet"); });
+  }
+  function gCreate(gname, name, bring, tries) {
+    var code = gNewCode(), ref = G.db.doc("groups/" + code);
+    return ref.get().then(function (snap) {
+      if (snap.exists) {
+        if (tries > 4) { throw new Error("no free code"); }
+        return gCreate(gname, name, bring, tries + 1);
+      }
+      var list = [], id = 1, linked = false;
+      bring.forEach(function (q) {
+        var p = { id: id++, name: q.name, a: q.a.slice(), on: q.on !== false };
+        if (!linked && q.name === name) { p.uid = G.uid; linked = true; }
+        list.push(p);
+      });
+      if (!linked) { list.unshift({ id: id++, name: name, a: [5, 5, 5, 5, 5, 5, 5, 5], on: true, uid: G.uid }); }
+      var fv = G.fb.firestore.FieldValue;
+      return ref.set({ name: gname, ownerUid: G.uid, created: fv.serverTimestamp() }).then(function () {
+        return Promise.all([
+          ref.collection("members").doc(G.uid).set({ name: name, joined: fv.serverTimestamp() }),
+          ref.collection("state").doc("roster").set({ players: list, nextId: id, seen: [G.uid] }),
+          ref.collection("state").doc("match").set({ phase: "idle" }),
+          ref.collection("state").doc("history").set({ games: [] }),
+          G.db.doc("users/" + G.uid).set({ code: code, role: "captain", name: name })
+        ]);
+      }).then(function () {
+        try { localStorage.removeItem("football-split-v1-g-" + code); } catch (e) { console.log("storage unavailable"); }
+        gStore({ code: code, role: "captain", name: name });
+      });
+    });
+  }
+  function gShowJoin(prefill) {
+    var body = gScreen("הצטרפות לקבוצה");
+    var cd = gField("קוד הקבוצה (6 תווים)", { type: "text", maxlength: "6", dir: "ltr", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
+    cd.input.className = "gcodein";
+    cd.input.value = prefill;
+    cd.input.addEventListener("input", function () { cd.input.value = cd.input.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); });
+    var mn = gField("השם שלך", { type: "text", maxlength: "30", autocomplete: "off" });
+    body.appendChild(cd.wrap);
+    body.appendChild(mn.wrap);
+    gSubmit(body, "הצטרף", function (err) {
+      var code = cd.input.value, name = gName(mn.input.value);
+      if (code.length !== 6) { err("הקוד הוא 6 תווים."); return null; }
+      if (!name) { err("צריך את השם שלך."); return null; }
+      return gFirebase().then(gAnon).then(function () {
+        return G.db.doc("groups/" + code).get();
+      }).then(function (snap) {
+        if (!snap.exists) { throw { code: "no-group" }; }
+        var cap = snap.data().ownerUid === G.uid;
+        return G.db.doc("groups/" + code + "/members/" + G.uid).set({ name: name, joined: G.fb.firestore.FieldValue.serverTimestamp() }).then(function () {
+          gStore({ code: code, role: cap ? "captain" : "member", name: name });
+          history.replaceState(null, "", location.pathname + location.search);
+          location.reload();
+        });
+      }).catch(function (e) {
+        if (e && e.code === "no-group") { e = null; cd.input.focus(); throw { code: "no-group" }; }
+        throw e;
+      }).catch(function (e) {
+        if (e && e.code === "no-group") {
+          err("לא מצאתי קבוצה עם הקוד הזה.");
+          var b = body.querySelector(".gbig"); b.disabled = false; b.textContent = "הצטרף";
+          return;
+        }
+        throw e;
+      });
+    });
+    gBack(body);
+    gFirebase().catch(function () { console.log("firebase not loaded yet"); });
+  }
+  function gShowReturn() {
+    var body = gScreen("חזרה לקבוצה שלי");
+    body.appendChild(el("p", "gmuted", "התחבר עם אותו חשבון גוגל שפתחת איתו את הקבוצה."));
+    gSubmit(body, "התחבר עם גוגל", function (err) {
+      return gFirebase().then(gGoogle).then(function () {
+        return G.db.doc("users/" + G.uid).get();
+      }).then(function (snap) {
+        if (!snap.exists) {
+          err("אין קבוצה בחשבון הזה.");
+          var b = body.querySelector(".gbig"); b.disabled = false; b.textContent = "התחבר עם גוגל";
+          return;
+        }
+        var d = snap.data();
+        gStore({ code: d.code, role: "captain", name: d.name });
+        location.reload();
+      });
+    });
+    gBack(body);
+    gFirebase().catch(function () { console.log("firebase not loaded yet"); });
+  }
+  function gLeave() {
+    var done = function () { gStore(null); history.replaceState(null, "", location.pathname + location.search); location.reload(); };
+    if (!G.db || !G.uid) { done(); return; }
+    if (G.me.role === "captain") { G.auth.signOut().then(done, done); return; }
+    gDoc("members/" + G.uid).delete().then(done, done);
+  }
+  function gLeaveBtn(text) {
+    var b = gBtn("gtext", text, function () {
+      if (b.getAttribute("data-sure") !== "1") {
+        b.setAttribute("data-sure", "1"); b.textContent = "בטוח? לחץ שוב";
+        setTimeout(function () { b.setAttribute("data-sure", "0"); b.textContent = text; }, 3000);
+        return;
+      }
+      gLeave();
+    });
+    return b;
+  }
+
+  // ---- live data ----
+  function gWatch(ref, fn) {
+    G.subs.push(ref.onSnapshot(fn, function (e) { G.error = gErrText(e); gPaint(); }));
+  }
+  function gStart() {
+    gFirebase().then(function () {
+      if (G.me.role !== "captain") { return gAnon(); }
+      return null;
+    }).then(function () {
+      if (!G.uid) { G.needLogin = true; gPaint(); return; }
+      G.needLogin = false;
+      gWatch(gDoc(""), function (s) { G.group = s.exists ? s.data() : null; gPaint(); });
+      gWatch(gDoc("").collection("members"), function (s) {
+        var m = {};
+        s.forEach(function (d) { m[d.id] = d.data(); });
+        G.members = m;
+        gLinkMembers();
+        gPaint();
+      });
+      gWatch(gDoc("state/roster"), gOnRoster);
+      gWatch(gDoc("state/match"), function (s) {
+        G.match = s.exists ? s.data() : null;
+        gWatchGame();
+        gApplyRsvps();
+        gPaint();
+      });
+      gWatch(gDoc("state/history"), function (s) { G.history = s.exists ? s.data().games || [] : []; gPaint(); });
+    }).catch(function (e) { G.error = gErrText(e); gLoading = null; gPaint(); });
+  }
+  // listeners that depend on the current game
+  function gWatchGame() {
+    var m = G.match, game = m && m.phase !== "idle" ? m.gameId : "";
+    if (game === G.rateGame) { return; }
+    G.rateSub && G.rateSub.forEach(function (off) { off(); });
+    G.rateSub = []; G.rateGame = game;
+    G.rsvps = null; G.ratings = null; G.myRsvp = null; G.myRating = null;
+    if (!game) { return; }
+    var noop = function (e) { console.log("game data: " + (e && e.code)); };
+    if (G.me.role === "captain") {
+      G.rateSub.push(gDoc("").collection("rsvp").where("gameId", "==", game).onSnapshot(function (s) {
+        var r = {};
+        s.forEach(function (d) { r[d.id] = d.data(); });
+        G.rsvps = r; gApplyRsvps(); gPaint();
+      }, noop));
+      G.rateSub.push(gDoc("").collection("ratings").where("gameId", "==", game).onSnapshot(function (s) {
+        var r = {};
+        s.forEach(function (d) { r[d.data().by] = d.data().r; });
+        G.ratings = r; G.myRating = r[G.uid] || null; gPaint();
+      }, noop));
+    } else {
+      G.rateSub.push(gDoc("rsvp/" + G.uid).onSnapshot(function (s) {
+        var d = s.exists ? s.data() : null;
+        G.myRsvp = d && d.gameId === game ? d : null; gPaint();
+      }, noop));
+      G.rateSub.push(gDoc("").collection("ratings").where("gameId", "==", game).where("by", "==", G.uid).onSnapshot(function (s) {
+        G.myRating = null;
+        s.forEach(function (d) { G.myRating = d.data().r; });
+        gPaint();
+      }, noop));
+    }
+  }
+
+  // ---- roster sync: the captain writes, members only read ----
+  function gOnRoster(s) {
+    var d = s.exists ? s.data() : null;
+    if (G.me.role !== "captain") { G.roster = d; gPaint(); return; }
+    if (s.metadata && s.metadata.hasPendingWrites) { return; }
+    var first = !G.ready;
+    G.ready = true;
+    G.seen = (d && d.seen) || [];
+    if (d && d.players && !(first && G.dirty)) {
+      var byId = {};
+      players.forEach(function (p) { byId[p.id] = p; });
+      var next = d.players.map(function (q) {
+        var p = byId[q.id];
+        if (!p) { return gCopy(q); }
+        p.name = q.name; p.a = q.a.slice(); p.on = q.on; p.uid = q.uid; p.rs = q.rs; p.neu = q.neu;
+        return p;
+      });
+      var changedNow = JSON.stringify(next) !== JSON.stringify(players) || first;
+      players = next;
+      nextId = d.nextId || (players.length + 1);
+      if (changedNow) { gLocal(); renderRoster(); renderPlan(); }
+    } else { gPush(); }
+    gLinkMembers();
+    gApplyRsvps();
+    gPaint();
+  }
+  function gLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify({ players: players, nextId: nextId })); } catch (e) { console.log("storage unavailable"); }
+  }
+  function gPush() {
+    if (!G.me || G.me.role !== "captain") { return; }
+    if (!G.ready) { G.dirty = true; return; }
+    clearTimeout(G.timer);
+    G.timer = setTimeout(function () {
+      var seen = G.seen || [];
+      players.forEach(function (p) { if (p.uid && seen.indexOf(p.uid) < 0) { seen.push(p.uid); } });
+      G.seen = seen;
+      gDoc("state/roster").set(gCopy({ players: players, nextId: nextId, seen: seen })).catch(function (e) { toast(gErrText(e)); });
+    }, 500);
+  }
+  // a member who joined gets a neutral card, or is matched to a manual player with the same name
+  function gLinkMembers() {
+    if (!G.me || G.me.role !== "captain" || !G.ready || !G.members) { return; }
+    var added = [], touched = false;
+    Object.keys(G.members).forEach(function (uid) {
+      var name = gName(G.members[uid].name);
+      if (!name || players.some(function (p) { return p.uid === uid; })) { return; }
+      var same = null;
+      players.forEach(function (p) { if (!same && p.name === name && (!p.uid || !G.members[p.uid])) { same = p; } });
+      if (same) { same.uid = uid; touched = true; return; }
+      if ((G.seen || []).indexOf(uid) >= 0) { return; }
+      var np = { id: nextId++, name: name, a: [5, 5, 5, 5, 5, 5, 5, 5], on: !(G.match && G.match.phase === "open"), uid: uid, neu: true };
+      players.push(np);
+      added.push(name);
+      touched = true;
+    });
+    if (!touched) { return; }
+    gLocal(); gPush(); renderRoster(); renderPlan();
+    if (added.length) { toast(added.join(", ") + (added.length > 1 ? " הצטרפו לקבוצה" : " הצטרף לקבוצה")); }
+  }
+  // answers from the phones mark players as coming; a later tap by the captain still wins
+  function gApplyRsvps() {
+    if (!G.me || G.me.role !== "captain" || !G.ready || !G.rsvps || !G.match || G.match.phase !== "open") { return; }
+    var touched = false;
+    players.forEach(function (p) {
+      var r = p.uid && G.rsvps[p.uid];
+      if (!r) { return; }
+      var mark = r.gameId + ":" + (r.coming ? 1 : 0);
+      if (p.rs === mark) { return; }
+      p.rs = mark; p.on = !!r.coming; touched = true;
+    });
+    if (!touched) { return; }
+    gLocal(); gPush(); renderRoster(); renderPlan();
+  }
+
+  // ---- ratings ----
+  function gRateForm(m, done) {
+    var box = el("div", "grate");
+    var sels = {};
+    var mine = null;
+    var list = G.me.role === "captain" ? players : ((G.roster && G.roster.players) || []);
+    list.forEach(function (p) { if (p.uid === G.uid) { mine = p.id; } });
+    (m.ids || []).forEach(function (id) {
+      if (id === mine || !m.names[id]) { return; }
+      var row = el("label", "grow");
+      row.appendChild(el("span", "", m.names[id]));
+      var s = el("select");
+      s.setAttribute("aria-label", "ציון ל" + m.names[id]);
+      var o0 = el("option", "", "-"); o0.value = ""; s.appendChild(o0);
+      for (var v = 10; v >= 1; v--) { var o = el("option", "", String(v)); o.value = String(v); s.appendChild(o); }
+      if (G.draft && G.draft[id]) { s.value = G.draft[id]; }
+      s.addEventListener("change", function () { G.draft = G.draft || {}; G.draft[id] = s.value; });
+      sels[id] = s;
+      row.appendChild(s);
+      box.appendChild(row);
+    });
+    var msg = el("p", "gerr", "");
+    box.appendChild(gBtn("gbig", "שלח דירוג", function () {
+      var r = {};
+      Object.keys(sels).forEach(function (id) { if (sels[id].value) { r[id] = +sels[id].value; } });
+      if (!Object.keys(r).length) { msg.textContent = "תן ציון לפחות לשחקן אחד."; return; }
+      gDoc("ratings/" + m.gameId + "_" + G.uid).set({ gameId: m.gameId, by: G.uid, r: r }).then(function () {
+        G.draft = null; toast("הדירוג נשלח"); done();
+      }, function (e) { msg.textContent = gErrText(e); });
+    }));
+    box.appendChild(msg);
+    return box;
+  }
+  function gHistory(uid, list) {
+    var games = (G.history || []).slice().reverse();
+    if (!games.length) { return null; }
+    var mine = null;
+    list.forEach(function (p) { if (p.uid === uid) { mine = p.id; } });
+    var box = el("details", "ghist");
+    box.appendChild(el("summary", "", "משחקים קודמים (" + games.length + ")"));
+    games.forEach(function (g) {
+      var card = el("div", "gbox");
+      card.appendChild(el("b", "", g.when + (g.score ? " · " + g.score : "")));
+      var av = g.avg || {};
+      if (mine !== null && av[mine] !== undefined) { card.appendChild(el("p", "gme", "הציון שלך: " + f1(av[mine]))); }
+      var ids = Object.keys(av).sort(function (a, b) { return av[b] - av[a]; });
+      if (!ids.length) { card.appendChild(el("p", "gmuted", "לא נשלחו דירוגים.")); }
+      ids.forEach(function (id) {
+        var row = el("div", "grow");
+        row.appendChild(el("span", "", g.names[id] || ""));
+        row.appendChild(paint(el("b", "gscore", f1(av[id])), av[id]));
+        card.appendChild(row);
+      });
+      box.appendChild(card);
+    });
+    return box;
+  }
+
+  // ---- captain: invite and game control above the roster ----
+  function gMatchSet(m) {
+    return gDoc("state/match").set(gCopy(m)).catch(function (e) { toast(gErrText(e)); throw e; });
+  }
+  function gOpenGame(when) {
+    players.forEach(function (p) { p.on = false; delete p.rs; });
+    result = null;
+    save(); renderRoster(); renderPlan(); renderResult();
+    gMatchSet({ phase: "open", when: when, gameId: "g" + Date.now().toString(36) });
+  }
+  function gSendTeams(btn) {
+    if (!result || !result.teams) { toast("קודם מחלקים קבוצות"); return; }
+    btn.disabled = true;
+    var payload = sharePayload(), ids = [], names = {};
+    result.teams.forEach(function (team) { team.forEach(function (p) { ids.push(p.id); names[p.id] = p.name; }); });
+    var m = gCopy(G.match);
+    packShare(payload).then(function (code) {
+      m.phase = "teams"; m.share = code; m.ids = ids; m.names = names;
+      return gMatchSet(m);
+    }).then(function () { toast("ההרכבים נשלחו לקבוצה"); }, function () { btn.disabled = false; });
+  }
+  function gEndGame(score) {
+    var m = gCopy(G.match);
+    m.phase = "rate"; m.score = score;
+    gMatchSet(m);
+  }
+  function gCloseRating() {
+    var m = G.match, sum = {}, n = {}, avg = {};
+    var all = G.ratings || {};
+    Object.keys(all).forEach(function (by) {
+      Object.keys(all[by]).forEach(function (id) {
+        var v = +all[by][id];
+        if (v >= 1 && v <= 10) { sum[id] = (sum[id] || 0) + v; n[id] = (n[id] || 0) + 1; }
+      });
+    });
+    Object.keys(sum).forEach(function (id) { avg[id] = Math.round(sum[id] / n[id] * 10) / 10; });
+    var games = (G.history || []).filter(function (g) { return g.gameId !== m.gameId; });
+    games.push({ gameId: m.gameId, when: m.when, score: m.score || "", avg: avg, names: m.names || {} });
+    gDoc("state/history").set({ games: games.slice(-30) }).then(function () { return gMatchSet({ phase: "idle" }); }).catch(function (e) { toast(gErrText(e)); });
+  }
+  function gShareRow(label, text) { return gLink("gwa", label, gWa(text)); }
+  function gCaptainPanel(host) {
+    var head = el("div", "sh");
+    head.appendChild(el("h2", "", (G.group && G.group.name) || "הקבוצה שלי"));
+    var n = G.members ? Object.keys(G.members).length : 0;
+    head.appendChild(el("span", "aside", !G.members ? "מתחבר..." : (n > 1 ? n + " חברים בקבוצה" : "רק אתה בינתיים")));
+    host.appendChild(head);
+    if (G.needLogin) {
+      host.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
+      host.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
+      host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
+      return;
+    }
+    if (G.error) { host.appendChild(el("p", "gerr", G.error)); }
+    var inv = el("div", "gbox ginvite");
+    var left = el("div");
+    left.appendChild(el("small", "", "קוד הקבוצה"));
+    left.appendChild(el("b", "gcode", G.me.code));
+    inv.appendChild(left);
+    inv.appendChild(gShareRow("שלח הזמנה", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
+    host.appendChild(inv);
+
+    var m = G.match || { phase: "idle" }, box = el("div", "gbox");
+    if (m.phase === "idle") {
+      var when = gField("מתי ואיפה המשחק?", { type: "text", maxlength: "60", placeholder: "למשל: רביעי 19:00", autocomplete: "off" });
+      when.input.value = G.when || "";
+      when.input.addEventListener("input", function () { G.when = when.input.value; });
+      box.appendChild(when.wrap);
+      box.appendChild(gBtn("gbig", "פתח משחק", function () {
+        var w = gName(when.input.value) || String(when.input.value).slice(0, 60);
+        if (!w) { toast("כתוב מתי המשחק"); return; }
+        G.when = "";
+        gOpenGame(String(when.input.value).replace(/^\s+|\s+$/g, "").slice(0, 60));
+      }));
+    } else if (m.phase === "open") {
+      box.appendChild(el("b", "", "משחק פתוח: " + m.when));
+      var yes = [], no = [];
+      players.forEach(function (p) {
+        var r = p.uid && G.rsvps && G.rsvps[p.uid];
+        if (r) { (r.coming ? yes : no).push(p.name); }
+      });
+      box.appendChild(el("p", "gmuted", "באים: " + (yes.join(", ") || "-") + " · לא באים: " + (no.join(", ") || "-")));
+      box.appendChild(el("p", "gmuted", "מי שאין לו טלפון בקבוצה, מסמנים בנגיעה בכרטיס למטה. אחרי זה מחלקים קבוצות ושולחים."));
+      box.appendChild(gShareRow("תזכורת בוואטסאפ", "נפתח משחק: " + m.when + "\nבאים? מסמנים כאן\n" + gInviteUrl()));
+      var send = gBtn("gbig", "שלח את ההרכבים לקבוצה", function () { gSendTeams(send); });
+      box.appendChild(send);
+      box.appendChild(gBtn("gtext", "בטל משחק", function () { gMatchSet({ phase: "idle" }); }));
+    } else if (m.phase === "teams") {
+      box.appendChild(el("b", "", "ההרכבים נשלחו: " + m.when));
+      box.appendChild(gShareRow("שלח בוואטסאפ", "ההרכבים ל" + m.when + " באפליקציה\n" + gInviteUrl()));
+      var again = gBtn("gtext", "חילקת מחדש? שלח שוב", function () { gSendTeams(again); });
+      box.appendChild(again);
+      var sc = gField("תוצאה (לא חובה)", { type: "text", maxlength: "20", placeholder: "למשל: 5 - 3", autocomplete: "off" });
+      sc.input.value = G.score || "";
+      sc.input.addEventListener("input", function () { G.score = sc.input.value; });
+      box.appendChild(sc.wrap);
+      box.appendChild(gBtn("gbig", "המשחק נגמר, פתח דירוג", function () { G.score = ""; gEndGame(sc.input.value.slice(0, 20)); }));
+    } else {
+      var count = G.ratings ? Object.keys(G.ratings).length : 0;
+      box.appendChild(el("b", "", "דירוג פתוח: " + m.when));
+      box.appendChild(el("p", "gmuted", count + " דירגו עד עכשיו"));
+      box.appendChild(gShareRow("תזכורת לדרג", "המשחק נגמר, נכנסים לדרג את השחקנים\n" + gInviteUrl()));
+      if (G.myRating) { box.appendChild(el("p", "gme", "הדירוג שלך נשלח")); }
+      else { box.appendChild(gRateForm(m, gPaint)); }
+      box.appendChild(gBtn("gbig alt", "סגור דירוג ושמור", gCloseRating));
+    }
+    host.appendChild(box);
+    var h = gHistory(G.uid, players);
+    if (h) { host.appendChild(h); }
+    host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
+  }
+
+  // ---- member screen ----
+  function gCard(p) {
+    var c = el("div", "gcard");
+    var top = el("div", "grow");
+    top.appendChild(el("span", "", p.name));
+    top.appendChild(paint(el("b", "gscore", f1(overall(p.a))), overall(p.a)));
+    c.appendChild(top);
+    var bars = el("div", "gbars");
+    p.a.forEach(function (v, i) {
+      var b = el("i");
+      b.style.background = heatBg(v);
+      b.style.height = (v * 10) + "%";
+      b.title = ATTRS[i] + " " + fmtV(v);
+      bars.appendChild(b);
+    });
+    c.appendChild(bars);
+    return c;
+  }
+  function gViewTeams(share) {
+    unpackShare(share).then(function (d) {
+      G.viewing = true;
+      showViewer(d);
+      var back = gBtn("gbackbtn", "חזרה לקבוצה", function () { back.remove(); G.viewing = false; gPaint(); });
+      document.body.appendChild(back);
+      window.scrollTo(0, 0);
+    }, function () { toast("ההרכבים לא נפתחו"); });
+  }
+  function gMemberPaint() {
+    if (G.viewing) { return; }
+    var y = window.scrollY;
+    var body = gScreen((G.group && G.group.name) || "הקבוצה שלי");
+    if (G.error) { body.appendChild(el("p", "gerr", G.error)); }
+    if (!G.members) {
+      body.appendChild(el("p", "gmuted", "מתחבר..."));
+      body.appendChild(gLeaveBtn("יציאה מהקבוצה"));
+      return;
+    }
+    if (!G.members[G.uid]) {
+      body.appendChild(el("p", "gerr", "אתה כבר לא בקבוצה הזו."));
+      body.appendChild(gLeaveBtn("חזרה למסך הראשי"));
+      return;
+    }
+    var m = G.match || { phase: "idle" };
+    var list = ((G.roster && G.roster.players) || []).slice();
+    var seen = (G.roster && G.roster.seen) || [];
+    // until the captain's phone picks them up, new members still show with a neutral card
+    Object.keys(G.members).forEach(function (uid) {
+      if (seen.indexOf(uid) >= 0 || list.some(function (p) { return p.uid === uid || p.name === G.members[uid].name; })) { return; }
+      list.push({ id: -1, uid: uid, name: G.members[uid].name, a: [5, 5, 5, 5, 5, 5, 5, 5] });
+    });
+    var box = el("div", "gbox galert");
+    if (m.phase === "open") {
+      box.appendChild(el("b", "", "משחק: " + m.when));
+      var row = el("div", "gyesno");
+      [[true, "אני בא"], [false, "לא בא"]].forEach(function (o) {
+        var b = gBtn("", o[1], function () {
+          gDoc("rsvp/" + G.uid).set({ gameId: m.gameId, coming: o[0] }).catch(function (e) { toast(gErrText(e)); });
+        });
+        b.setAttribute("aria-pressed", String(!!G.myRsvp && G.myRsvp.coming === o[0]));
+        row.appendChild(b);
+      });
+      box.appendChild(row);
+    } else if (m.phase === "teams") {
+      box.appendChild(el("b", "", "ההרכבים מוכנים: " + m.when));
+      box.appendChild(gBtn("gbig", "ראה את ההרכבים", function () { gViewTeams(m.share); }));
+    } else if (m.phase === "rate") {
+      box.appendChild(el("b", "", "הגיע הזמן לדרג: " + m.when));
+      if (G.myRating) { box.appendChild(el("p", "gme", "הדירוג שלך נשלח, תודה")); }
+      else { box.appendChild(gRateForm(m, gPaint)); }
+    } else {
+      box.className = "gbox";
+      box.appendChild(el("p", "gmuted", "אין משחק פתוח כרגע. כשהקפטן יפתח, זה יופיע כאן."));
+    }
+    body.appendChild(box);
+    var head = el("div", "sh");
+    head.appendChild(el("h2", "", "הסגל"));
+    head.appendChild(el("span", "aside", list.length + " שחקנים"));
+    body.appendChild(head);
+    var grid = el("div", "ggrid");
+    list.forEach(function (p) { var c = gCard(p); if (p.uid === G.uid) { c.className += " me"; } grid.appendChild(c); });
+    body.appendChild(grid);
+    var h = gHistory(G.uid, list);
+    if (h) { body.appendChild(h); }
+    body.appendChild(gShareRow("הזמן חבר", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
+    body.appendChild(gLeaveBtn("יציאה מהקבוצה"));
+    window.scrollTo(0, y);
+  }
+
+  function gPaint() {
+    if (!G.me) { return; }
+    if (G.me.role !== "captain") {
+      // don't rebuild the screen under an open score picker
+      var a = document.activeElement;
+      if (a && a.tagName === "SELECT") { return; }
+      gMemberPaint();
+      return;
+    }
+    var host = $("gsec");
+    var f = document.activeElement;
+    if (f && host.contains(f) && (f.tagName === "INPUT" || f.tagName === "SELECT")) { return; }
+    host.textContent = "";
+    gCaptainPanel(host);
+  }
+
+  // captain mode uses its own local cache, so the personal roster stays as it was
+  function gCaptainBoot(me) {
+    G.me = me;
+    KEY = "football-split-v1-g-" + me.code;
+    RKEY = "football-split-result-v1-g-" + me.code;
+    try { if (!localStorage.getItem(KEY)) { localStorage.setItem(KEY, JSON.stringify({ players: [], nextId: 1 })); } } catch (e) { console.log("storage unavailable"); }
+  }
+  function gSoloEntry() {
+    var host = $("gsec");
+    host.textContent = "";
+    host.appendChild(gBtn("gopen", "קבוצה עם החברים: פתיחה או הצטרפות", gShowStart));
+    host.hidden = false;
+  }
+/* GROUP END */
