@@ -176,6 +176,7 @@
     var still = calm();
     body.className = "story" + (still ? " still" : "");
     document.body.classList.add("storymode");
+    $("viewer").querySelector(".vtop").appendChild(gBtn("toplogin", "התחברות", gShowReturn));
 
     // 1: the ball
     var a = gScene("s-hero", "קפטן");
@@ -329,10 +330,10 @@
     }) : signIn();
     return first.then(function (r) { G.uid = r.user.uid; });
   }
-  function gEmailFields(body) {
-    body.appendChild(el("div", "gor", "או עם אימייל וסיסמה"));
+  function gEmailFields(body, register) {
+    body.appendChild(el("div", "gor", register ? "או הרשמה עם אימייל" : "או עם אימייל וסיסמה"));
     var em = gField("אימייל", { type: "email", dir: "ltr", autocomplete: "email", spellcheck: "false" });
-    var pw = gField("סיסמה (לפחות 6 תווים)", { type: "password", dir: "ltr", autocomplete: "current-password" });
+    var pw = gField("סיסמה (לפחות 6 תווים)", { type: "password", dir: "ltr", autocomplete: register ? "new-password" : "current-password" });
     body.appendChild(em.wrap);
     body.appendChild(pw.wrap);
     return { email: function () { return gName(em.input.value) ? String(em.input.value).replace(/\s/g, "") : ""; }, pass: function () { return pw.input.value; } };
@@ -347,11 +348,12 @@
     } catch (e) { return []; }
   }
   function gShowCreate() {
-    var body = gScreen("פתיחת קבוצה");
+    var body = gScreen("הרשמה ופתיחת קבוצה");
+    body.appendChild(el("h2", "", "הקפטן נרשם פה"));
     var gn = gField("שם הקבוצה", { type: "text", maxlength: "30", placeholder: "למשל: יום רביעי", autocomplete: "off" });
-    var mn = gField("השם שלך", { type: "text", maxlength: "30", autocomplete: "off" });
-    body.appendChild(gn.wrap);
+    var mn = gField("השם שלך", { type: "text", maxlength: "30", autocomplete: "name" });
     body.appendChild(mn.wrap);
+    body.appendChild(gn.wrap);
     var mine = gSoloRoster(), take = null;
     if (mine.length) {
       var lab = el("label", "gcheck");
@@ -368,12 +370,13 @@
         return gCreate(gname, name, take && take.checked ? mine : [], 0);
       }).then(function () { history.replaceState(null, "", location.pathname + location.search); location.reload(); });
     };
-    gSubmit(body, "התחבר עם גוגל ופתח", function (err) { return open(gGoogle, err); });
-    var mail = gEmailFields(body);
-    gSubmit(body, "פתח עם אימייל", function (err) {
+    gSubmit(body, "המשך עם גוגל", function (err) { return open(gGoogle, err); });
+    var mail = gEmailFields(body, true);
+    gSubmit(body, "הירשם ופתח קבוצה", function (err) {
       if (!mail.email() || !mail.pass()) { err("צריך אימייל וסיסמה."); return null; }
       return open(function () { return gEmail(mail.email(), mail.pass(), true); }, err);
     });
+    body.appendChild(gBtn("gtext", "כבר יש לי חשבון, להתחבר", gShowReturn));
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }
@@ -459,7 +462,7 @@
       });
     };
     gSubmit(body, "התחבר עם גוגל", function () { return find(gGoogle); });
-    var mail = gEmailFields(body);
+    var mail = gEmailFields(body, false);
     gSubmit(body, "התחבר עם אימייל", function (err) {
       if (!mail.email() || !mail.pass()) { err("צריך אימייל וסיסמה."); return null; }
       return find(function () { return gEmail(mail.email(), mail.pass(), false); });
@@ -472,6 +475,7 @@
       }, function (e) { note.textContent = gErrText(e); });
     }));
     body.appendChild(note);
+    body.appendChild(gBtn("gbig alt", "אין לי חשבון, להירשם", gShowCreate));
     gBack(body);
     gFirebase().catch(function () { console.log("firebase not loaded yet"); });
   }

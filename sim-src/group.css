@@ -171,3 +171,13 @@ body.storymode #viewer > .vtop { padding-top: 26px; }
 .s-gets.flat .gets { flex: 0 1 420px; min-width: 0; }
 .gor { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; font-weight: 700; }
 .gor::before, .gor::after { content: ""; flex: 1; height: 1px; background: var(--hair-2); }
+.scrollcue { bottom: 10px; font-size: 1.15rem; color: var(--ink); display: grid; justify-items: center; gap: 4px; white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .8); }
+.scrollcue::after { content: ""; width: 14px; height: 14px; border: solid var(--accent); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.herocopy { bottom: max(84px, env(safe-area-inset-bottom)); }
+.hlinks { gap: 4px 26px; }
+.gtext, .hlinks .gtext { font-size: 1.08rem; font-weight: 700; }
+.gbody h2 { font-family: "Karantina", "Heebo", sans-serif; font-size: 3rem; line-height: .95; }
+.gbody .gfield { font-size: 1rem; }
+body.storymode #viewer > .vtop { align-items: center; }
+body.storymode #viewer > .vtop > span { display: none; }
+.toplogin { margin-inline-start: auto; min-height: 44px; padding: 0 20px; border-radius: 999px; background: rgba(7, 16, 12, .75); border: 1px solid rgba(255, 255, 255, .5); color: #fff; font-weight: 800; font-size: 1rem; }
