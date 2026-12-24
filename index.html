@@ -17,7 +17,7 @@
 <meta property="og:title" content="קפטן"><meta property="og:description" content="ההרכבים, הטקטיקה והטיפים להיום"><meta property="og:image" content="https://haridotest.github.io/captain/icon-512.png"><meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Karantina:wght@700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   /* layout idea: flat app bar, roster as compact rows with a mini skill bar chart, floating action bar, slide-up editor, swipeable team cards where the pitch is the only loud element */
   :root {
@@ -1132,7 +1132,6 @@ body.sim-open { overflow: hidden; }
 .gbig.alt { background: transparent; color: var(--ink); border: 1px solid var(--accent); }
 .gbig:disabled { opacity: .6; }
 .gtext { min-height: 44px; background: transparent; border: 0; color: var(--muted); text-decoration: underline; font-size: 0.9rem; }
-.gopen { min-height: 48px; background: transparent; border: 1px dashed var(--accent); font-weight: 700; }
 .gwa { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 16px; border-radius: 10px; background: #1f9d55; color: #fff; font-weight: 800; text-decoration: none; }
 .gfield { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 .gfield input { min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; border-radius: 10px; border: 1px solid var(--hair-2); background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; }
@@ -1142,9 +1141,6 @@ body.sim-open { overflow: hidden; }
 .gmuted { color: var(--muted); font-size: 0.88rem; line-height: 1.6; margin: 0; }
 .gerr { color: var(--flag, #ff8478); margin: 0; min-height: 1em; font-size: 0.9rem; }
 .gme { color: var(--accent); font-weight: 800; }
-.ginvite { grid-template-columns: 1fr auto; align-items: center; }
-.ginvite small { display: block; color: var(--muted); }
-.gcode { font-size: 1.7rem; letter-spacing: .18em; direction: ltr; display: inline-block; }
 .gyesno { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gyesno button { min-height: 52px; font-weight: 800; }
 .gyesno button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -1160,6 +1156,85 @@ body.sim-open { overflow: hidden; }
 .ghist summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 800; }
 .ghist .gbox { margin-bottom: 8px; }
 .gbackbtn { position: fixed; z-index: 60; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); min-height: 48px; padding: 0 24px; font-weight: 800; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* display face for names and headlines */
+.clubname, .hhead, .gamet, #roster-sec .sh h2, #split-sec .sh h2, #h2h-section .sh h2, .gbody .sh h2, .hsteps h3 { font-family: "Karantina", "Heebo", sans-serif; font-weight: 700; letter-spacing: .01em; }
+#roster-sec .sh h2, #split-sec .sh h2, #h2h-section .sh h2, .gbody .sh h2 { font-size: 2.3rem; line-height: 1; }
+.mast .adminbadge { align-self: flex-start; margin: 4px 0 0; padding: 1px 10px; }
+.sortbar select { max-width: 260px; }
+
+/* captain home: club identity beside the next game */
+.club { display: grid; border: 1px solid var(--hair-2); border-radius: 22px; overflow: hidden; background: var(--field); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .8); }
+@media (min-width: 840px) { .club { grid-template-columns: 1.15fr 1fr; } }
+.clubid { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 16px; align-content: start; padding: 22px 20px; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%); }
+.clubid::before { content: ""; position: absolute; z-index: -1; inset-inline-end: -90px; top: -90px; width: 250px; height: 250px; border: 2px solid var(--hair-2); border-radius: 50%; }
+.clubid::after { content: ""; position: absolute; z-index: -1; inset-inline-end: 29px; top: 29px; width: 12px; height: 12px; background: var(--hair-2); border-radius: 50%; }
+.clubname { margin: 0; font-size: clamp(3rem, 9vw, 4.6rem); line-height: .9; text-wrap: balance; overflow-wrap: anywhere; }
+.clubwho { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.clubwho .aside { color: var(--muted); font-weight: 600; font-size: .92rem; }
+.gavs { display: flex; }
+.gavs i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--field); font-style: normal; font-weight: 800; color: #fff; background: #c74a08; }
+.gavs i:nth-child(even) { background: #2367bd; }
+.gavs i.more { background: var(--hair-2); color: var(--ink); font-size: .8rem; }
+.gavs i + i { margin-inline-start: -10px; }
+.ginvite { display: grid; gap: 10px; max-width: 420px; }
+.ginvite small { color: var(--muted); font-weight: 600; }
+button.gcode { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; direction: ltr; padding: 0; background: transparent; border: 0; }
+.gcode span { display: grid; place-items: center; min-height: 56px; border-radius: 10px; background: var(--paper); border: 1px solid var(--hair-2); border-bottom: 3px solid var(--accent); font-family: var(--font-num); font-size: 1.9rem; font-weight: 700; }
+button.gcode:hover span { border-color: var(--accent); }
+.clubgame { display: grid; gap: 12px; align-content: start; padding: 22px 20px; border-top: 1px solid var(--hair-2); }
+@media (min-width: 840px) { .clubgame { border-top: 0; border-inline-start: 1px solid var(--hair-2); } }
+.clubgame p { margin: 0; line-height: 1.55; }
+.gamet { margin: 4px 0 0; font-size: 2.2rem; line-height: 1; }
+.gsteps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; counter-reset: s; }
+.gsteps li { counter-increment: s; padding-top: 8px; border-top: 4px solid var(--hair-2); font-size: .82rem; font-weight: 700; color: var(--muted); }
+.gsteps li::before { content: counter(s) " · "; }
+.gsteps li.done { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.gsteps li.now { border-color: var(--accent); color: var(--ink); }
+.gopen { display: grid; gap: 2px; min-height: 64px; padding: 12px 16px; text-align: start; background: var(--field); border: 1px solid var(--hair-2); border-inline-start: 4px solid var(--accent); }
+.gopen b { font-size: 1.05rem; }
+.gopen span { color: var(--muted); font-size: .84rem; font-weight: 500; }
+.gbig, .gwa, .gopen, button.gcode { transition: transform .16s ease, filter .16s ease; }
+.gbig:hover, .gwa:hover, .gopen:hover { filter: brightness(1.08); }
+.gbig:active, .gwa:active, .gopen:active, button.gcode:active { transform: scale(.98); }
+.gbig { border-radius: 12px; }
+
+/* start screen */
+.home { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; padding: 14px 0 90px; }
+.hcopy { display: grid; gap: 20px; align-content: center; }
+.hhead { display: grid; margin: 0; font-size: clamp(4.2rem, 19vw, 8.4rem); line-height: .82; }
+.hhead .hl { color: var(--accent); }
+.hlead { margin: 0; max-width: 34ch; font-size: 1.1rem; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
+.hacts { display: grid; gap: 10px; max-width: 420px; }
+.hacts .gbig { min-height: 58px; font-size: 1.12rem; }
+.hlinks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.hlinks .gtext { padding: 0; }
+.hart { justify-self: center; width: min(100%, 380px); padding: 14px; border-radius: 26px; background: repeating-linear-gradient(180deg, #14392a 0 46px, #113223 46px 92px); border: 1px solid var(--hair-2); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9); }
+.hpitch { display: block; width: 100%; height: auto; fill: none; }
+.hpitch .ln { stroke: rgba(255, 255, 255, .34); stroke-width: 2; }
+.hpitch .pass { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 10; }
+.hpitch .pl { stroke: #fff; stroke-width: 3; }
+.hpitch .ta { fill: #f05a0e; }
+.hpitch .tb { fill: #2f7de1; }
+.hpitch .gk { fill: #ffd43b; }
+.hpitch .ball { fill: #fff; stroke: #121815; stroke-width: 2; }
+.hsteps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
+.hsteps li { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; padding: 18px 0; border-top: 1px solid var(--hair-2); }
+.hsteps .hnum { grid-row: span 2; font-family: "Karantina", sans-serif; font-size: 4rem; line-height: .8; color: var(--accent); }
+.hsteps h3 { margin: 0; font-size: 2rem; line-height: 1; }
+.hsteps p { margin: 4px 0 0; color: var(--muted); line-height: 1.6; max-width: 40ch; }
+@media (min-width: 860px) {
+  .home { grid-template-columns: 1.2fr 1fr; align-items: center; column-gap: 48px; }
+  .hsteps { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); column-gap: 28px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hcopy > * { animation: grise .5s ease both; }
+  .hcopy > :nth-child(2) { animation-delay: .07s; }
+  .hcopy > :nth-child(3) { animation-delay: .14s; }
+  .hcopy > :nth-child(4) { animation-delay: .2s; }
+  .hart { animation: grise .6s ease .1s both; }
+}
+@keyframes grise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
@@ -3669,6 +3744,10 @@ body.sim-open { overflow: hidden; }
 
 
 
+
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -6104,17 +6183,58 @@ var simUI = (function () {
     window.scrollTo(0, 0);
     return body;
   }
+  // the start screen: two teams lined up on a pitch next to the two ways in
+  function gPitchArt() {
+    var parts = [
+      ["rect", { x: 8, y: 8, width: 304, height: 404, rx: 4, "class": "ln" }],
+      ["path", { d: "M8 210H312", "class": "ln" }],
+      ["circle", { cx: 160, cy: 210, r: 46, "class": "ln" }],
+      ["path", { d: "M80 8V72H240V8M122 8V34H198V8M80 412V348H240V412M122 412V386H198V412", "class": "ln" }],
+      ["path", { d: "M128 72Q160 98 192 72M128 348Q160 322 192 348", "class": "ln" }],
+      ["path", { d: "M84 300Q120 252 160 236T236 150", "class": "pass" }]
+    ];
+    [["ta", [[160, 46], [78, 112], [242, 112], [112, 176], [236, 150]]], ["tb", [[160, 374], [84, 300], [240, 310], [160, 236], [72, 232]]]].forEach(function (t) {
+      t[1].forEach(function (c, i) {
+        parts.push(["circle", { cx: c[0], cy: c[1], r: 15, "class": "pl " + t[0] + (i === 0 ? " gk" : "") }]);
+      });
+    });
+    parts.push(["circle", { cx: 236, cy: 150, r: 6, "class": "ball", transform: "translate(17 -12)" }]);
+    return mkSvg("0 0 320 420", parts, "hpitch");
+  }
   function gShowStart() {
     var body = gScreen("חלוקת כוחות לכדורגל");
-    body.appendChild(el("h2", "", "הקבוצה שלך, במקום אחד"));
-    body.appendChild(el("p", "gmuted", "הקפטן פותח קבוצה ושולח קוד. כל חבר מצטרף מהטלפון שלו, מסמן אם הוא בא, ומדרג אחרי המשחק."));
-    body.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
-    body.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
-    body.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
-    body.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
+    body.className = "home";
+    var copy = el("div", "hcopy");
+    var h = el("h2", "hhead");
+    h.appendChild(el("span", "", "כוחות שווים."));
+    h.appendChild(el("span", "hl", "בלי ויכוחים."));
+    copy.appendChild(h);
+    copy.appendChild(el("p", "hlead", "פותחים קבוצה, שולחים קוד לחברים, ובאים לשחק. קפטן מחלק את הכוחות, נותן טקטיקה לכל צד ושומר את הדירוגים."));
+    var acts = el("div", "hacts");
+    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
+    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
+    copy.appendChild(acts);
+    var links = el("div", "hlinks");
+    links.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
+    links.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
       try { localStorage.setItem("captain-solo", "1"); } catch (e) { console.log("storage unavailable"); }
       location.reload();
     }));
+    copy.appendChild(links);
+    body.appendChild(copy);
+    var art = el("div", "hart");
+    art.setAttribute("aria-hidden", "true");
+    art.appendChild(gPitchArt());
+    body.appendChild(art);
+    var steps = el("ol", "hsteps");
+    [["מי בא", "הקפטן פותח משחק, וכל אחד מסמן מהטלפון שלו אם הוא מגיע."], ["חלוקה", "לחיצה אחת, שתי קבוצות מאוזנות לפי שמונה תכונות, עם מערך וטקטיקה."], ["דירוג", "אחרי המשחק כולם מדרגים, ורואים איך שיחקתם לאורך הזמן."]].forEach(function (x, i) {
+      var li = el("li");
+      li.appendChild(el("b", "hnum", String(i + 1)));
+      li.appendChild(el("h3", "", x[0]));
+      li.appendChild(el("p", "", x[1]));
+      steps.appendChild(li);
+    });
+    body.appendChild(steps);
   }
   function gBack(body) {
     body.appendChild(gBtn("gtext", "חזרה", function () {
@@ -6511,29 +6631,63 @@ var simUI = (function () {
     gDoc("state/history").set({ games: games.slice(-30) }).then(function () { return gMatchSet({ phase: "idle" }); }).catch(function (e) { toast(gErrText(e)); });
   }
   function gShareRow(label, text) { return gLink("gwa", label, gWa(text)); }
+  function gAvatars(members) {
+    var row = el("div", "gavs");
+    var ids = members ? Object.keys(members) : [];
+    ids.slice(0, 6).forEach(function (uid) {
+      row.appendChild(el("i", "", gName(members[uid].name).charAt(0) || "?"));
+    });
+    if (ids.length > 6) { row.appendChild(el("i", "more", "+" + (ids.length - 6))); }
+    return row;
+  }
+  function gCodeTiles(code) {
+    var b = gBtn("gcode", "", function () {
+      var ok = function () { toast("הקוד הועתק"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(ok, function () { toast("הקוד: " + code); }); }
+      else { toast("הקוד: " + code); }
+    });
+    b.setAttribute("aria-label", "העתקת קוד הקבוצה " + code);
+    for (var i = 0; i < code.length; i++) { b.appendChild(el("span", "", code.charAt(i))); }
+    return b;
+  }
+  function gSteps(phase) {
+    var ol = el("ol", "gsteps");
+    var at = phase === "open" ? 0 : (phase === "teams" ? 1 : (phase === "rate" ? 2 : -1));
+    ["מי בא", "הרכבים", "דירוג"].forEach(function (t, i) {
+      var li = el("li", i === at ? "now" : (i < at ? "done" : ""), t);
+      if (i === at) { li.setAttribute("aria-current", "step"); }
+      ol.appendChild(li);
+    });
+    return ol;
+  }
   function gCaptainPanel(host) {
-    var head = el("div", "sh");
-    head.appendChild(el("h2", "", (G.group && G.group.name) || "הקבוצה שלי"));
+    var club = el("div", "club");
+    var idc = el("div", "clubid");
     var n = G.members ? Object.keys(G.members).length : 0;
-    head.appendChild(el("span", "aside", !G.members ? "מתחבר..." : (n > 1 ? n + " חברים בקבוצה" : "רק אתה בינתיים")));
-    host.appendChild(head);
+    idc.appendChild(el("h2", "clubname", (G.group && G.group.name) || "הקבוצה שלי"));
+    var who = el("div", "clubwho");
+    who.appendChild(gAvatars(G.members));
+    who.appendChild(el("span", "aside", !G.members ? "מתחבר..." : (n > 1 ? n + " חברים בקבוצה" : "רק אתה בינתיים")));
+    idc.appendChild(who);
+    club.appendChild(idc);
+    host.appendChild(club);
     if (G.needLogin) {
-      host.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
-      host.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
+      idc.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
+      idc.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
       host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
       return;
     }
-    if (G.error) { host.appendChild(el("p", "gerr", G.error)); }
-    var inv = el("div", "gbox ginvite");
-    var left = el("div");
-    left.appendChild(el("small", "", "קוד הקבוצה"));
-    left.appendChild(el("b", "gcode", G.me.code));
-    inv.appendChild(left);
-    inv.appendChild(gShareRow("שלח הזמנה", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
-    host.appendChild(inv);
+    if (G.error) { idc.appendChild(el("p", "gerr", G.error)); }
+    var inv = el("div", "ginvite");
+    inv.appendChild(el("small", "", "קוד הקבוצה, לחיצה מעתיקה"));
+    inv.appendChild(gCodeTiles(G.me.code));
+    inv.appendChild(gShareRow("שלח הזמנה בוואטסאפ", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
+    idc.appendChild(inv);
 
-    var m = G.match || { phase: "idle" }, box = el("div", "gbox");
+    var m = G.match || { phase: "idle" }, box = el("div", "clubgame");
+    box.appendChild(gSteps(m.phase));
     if (m.phase === "idle") {
+      box.appendChild(el("h3", "gamet", "המשחק הבא"));
       var when = gField("מתי ואיפה המשחק?", { type: "text", maxlength: "60", placeholder: "למשל: רביעי 19:00", autocomplete: "off" });
       when.input.value = G.when || "";
       when.input.addEventListener("input", function () { G.when = when.input.value; });
@@ -6576,7 +6730,7 @@ var simUI = (function () {
       else { box.appendChild(gRateForm(m, gPaint)); }
       box.appendChild(gBtn("gbig alt", "סגור דירוג ושמור", gCloseRating));
     }
-    host.appendChild(box);
+    club.appendChild(box);
     var h = gHistory(G.uid, players);
     if (h) { host.appendChild(h); }
     host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
@@ -6696,7 +6850,10 @@ var simUI = (function () {
   function gSoloEntry() {
     var host = $("gsec");
     host.textContent = "";
-    host.appendChild(gBtn("gopen", "קבוצה עם החברים: פתיחה או הצטרפות", gShowStart));
+    var b = gBtn("gopen", "", gShowStart);
+    b.appendChild(el("b", "", "קבוצה עם החברים"));
+    b.appendChild(el("span", "", "כל אחד מסמן ומדרג מהטלפון שלו. לפתיחה או הצטרפות"));
+    host.appendChild(b);
     host.hidden = false;
   }
 /* GROUP END */

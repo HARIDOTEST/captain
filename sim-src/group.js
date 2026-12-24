@@ -125,17 +125,58 @@
     window.scrollTo(0, 0);
     return body;
   }
+  // the start screen: two teams lined up on a pitch next to the two ways in
+  function gPitchArt() {
+    var parts = [
+      ["rect", { x: 8, y: 8, width: 304, height: 404, rx: 4, "class": "ln" }],
+      ["path", { d: "M8 210H312", "class": "ln" }],
+      ["circle", { cx: 160, cy: 210, r: 46, "class": "ln" }],
+      ["path", { d: "M80 8V72H240V8M122 8V34H198V8M80 412V348H240V412M122 412V386H198V412", "class": "ln" }],
+      ["path", { d: "M128 72Q160 98 192 72M128 348Q160 322 192 348", "class": "ln" }],
+      ["path", { d: "M84 300Q120 252 160 236T236 150", "class": "pass" }]
+    ];
+    [["ta", [[160, 46], [78, 112], [242, 112], [112, 176], [236, 150]]], ["tb", [[160, 374], [84, 300], [240, 310], [160, 236], [72, 232]]]].forEach(function (t) {
+      t[1].forEach(function (c, i) {
+        parts.push(["circle", { cx: c[0], cy: c[1], r: 15, "class": "pl " + t[0] + (i === 0 ? " gk" : "") }]);
+      });
+    });
+    parts.push(["circle", { cx: 236, cy: 150, r: 6, "class": "ball", transform: "translate(17 -12)" }]);
+    return mkSvg("0 0 320 420", parts, "hpitch");
+  }
   function gShowStart() {
     var body = gScreen("חלוקת כוחות לכדורגל");
-    body.appendChild(el("h2", "", "הקבוצה שלך, במקום אחד"));
-    body.appendChild(el("p", "gmuted", "הקפטן פותח קבוצה ושולח קוד. כל חבר מצטרף מהטלפון שלו, מסמן אם הוא בא, ומדרג אחרי המשחק."));
-    body.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
-    body.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
-    body.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
-    body.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
+    body.className = "home";
+    var copy = el("div", "hcopy");
+    var h = el("h2", "hhead");
+    h.appendChild(el("span", "", "כוחות שווים."));
+    h.appendChild(el("span", "hl", "בלי ויכוחים."));
+    copy.appendChild(h);
+    copy.appendChild(el("p", "hlead", "פותחים קבוצה, שולחים קוד לחברים, ובאים לשחק. קפטן מחלק את הכוחות, נותן טקטיקה לכל צד ושומר את הדירוגים."));
+    var acts = el("div", "hacts");
+    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
+    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
+    copy.appendChild(acts);
+    var links = el("div", "hlinks");
+    links.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
+    links.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
       try { localStorage.setItem("captain-solo", "1"); } catch (e) { console.log("storage unavailable"); }
       location.reload();
     }));
+    copy.appendChild(links);
+    body.appendChild(copy);
+    var art = el("div", "hart");
+    art.setAttribute("aria-hidden", "true");
+    art.appendChild(gPitchArt());
+    body.appendChild(art);
+    var steps = el("ol", "hsteps");
+    [["מי בא", "הקפטן פותח משחק, וכל אחד מסמן מהטלפון שלו אם הוא מגיע."], ["חלוקה", "לחיצה אחת, שתי קבוצות מאוזנות לפי שמונה תכונות, עם מערך וטקטיקה."], ["דירוג", "אחרי המשחק כולם מדרגים, ורואים איך שיחקתם לאורך הזמן."]].forEach(function (x, i) {
+      var li = el("li");
+      li.appendChild(el("b", "hnum", String(i + 1)));
+      li.appendChild(el("h3", "", x[0]));
+      li.appendChild(el("p", "", x[1]));
+      steps.appendChild(li);
+    });
+    body.appendChild(steps);
   }
   function gBack(body) {
     body.appendChild(gBtn("gtext", "חזרה", function () {
@@ -532,29 +573,63 @@
     gDoc("state/history").set({ games: games.slice(-30) }).then(function () { return gMatchSet({ phase: "idle" }); }).catch(function (e) { toast(gErrText(e)); });
   }
   function gShareRow(label, text) { return gLink("gwa", label, gWa(text)); }
+  function gAvatars(members) {
+    var row = el("div", "gavs");
+    var ids = members ? Object.keys(members) : [];
+    ids.slice(0, 6).forEach(function (uid) {
+      row.appendChild(el("i", "", gName(members[uid].name).charAt(0) || "?"));
+    });
+    if (ids.length > 6) { row.appendChild(el("i", "more", "+" + (ids.length - 6))); }
+    return row;
+  }
+  function gCodeTiles(code) {
+    var b = gBtn("gcode", "", function () {
+      var ok = function () { toast("הקוד הועתק"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(ok, function () { toast("הקוד: " + code); }); }
+      else { toast("הקוד: " + code); }
+    });
+    b.setAttribute("aria-label", "העתקת קוד הקבוצה " + code);
+    for (var i = 0; i < code.length; i++) { b.appendChild(el("span", "", code.charAt(i))); }
+    return b;
+  }
+  function gSteps(phase) {
+    var ol = el("ol", "gsteps");
+    var at = phase === "open" ? 0 : (phase === "teams" ? 1 : (phase === "rate" ? 2 : -1));
+    ["מי בא", "הרכבים", "דירוג"].forEach(function (t, i) {
+      var li = el("li", i === at ? "now" : (i < at ? "done" : ""), t);
+      if (i === at) { li.setAttribute("aria-current", "step"); }
+      ol.appendChild(li);
+    });
+    return ol;
+  }
   function gCaptainPanel(host) {
-    var head = el("div", "sh");
-    head.appendChild(el("h2", "", (G.group && G.group.name) || "הקבוצה שלי"));
+    var club = el("div", "club");
+    var idc = el("div", "clubid");
     var n = G.members ? Object.keys(G.members).length : 0;
-    head.appendChild(el("span", "aside", !G.members ? "מתחבר..." : (n > 1 ? n + " חברים בקבוצה" : "רק אתה בינתיים")));
-    host.appendChild(head);
+    idc.appendChild(el("h2", "clubname", (G.group && G.group.name) || "הקבוצה שלי"));
+    var who = el("div", "clubwho");
+    who.appendChild(gAvatars(G.members));
+    who.appendChild(el("span", "aside", !G.members ? "מתחבר..." : (n > 1 ? n + " חברים בקבוצה" : "רק אתה בינתיים")));
+    idc.appendChild(who);
+    club.appendChild(idc);
+    host.appendChild(club);
     if (G.needLogin) {
-      host.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
-      host.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
+      idc.appendChild(el("p", "gmuted", "התנתקת. התחבר כדי לסנכרן את הקבוצה."));
+      idc.appendChild(gBtn("gbig", "התחבר עם גוגל", function () { gGoogle().then(function () { location.reload(); }, function (e) { toast(gErrText(e)); }); }));
       host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
       return;
     }
-    if (G.error) { host.appendChild(el("p", "gerr", G.error)); }
-    var inv = el("div", "gbox ginvite");
-    var left = el("div");
-    left.appendChild(el("small", "", "קוד הקבוצה"));
-    left.appendChild(el("b", "gcode", G.me.code));
-    inv.appendChild(left);
-    inv.appendChild(gShareRow("שלח הזמנה", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
-    host.appendChild(inv);
+    if (G.error) { idc.appendChild(el("p", "gerr", G.error)); }
+    var inv = el("div", "ginvite");
+    inv.appendChild(el("small", "", "קוד הקבוצה, לחיצה מעתיקה"));
+    inv.appendChild(gCodeTiles(G.me.code));
+    inv.appendChild(gShareRow("שלח הזמנה בוואטסאפ", "מצטרפים לקבוצה שלנו בקפטן\nקוד: " + G.me.code + "\n" + gInviteUrl()));
+    idc.appendChild(inv);
 
-    var m = G.match || { phase: "idle" }, box = el("div", "gbox");
+    var m = G.match || { phase: "idle" }, box = el("div", "clubgame");
+    box.appendChild(gSteps(m.phase));
     if (m.phase === "idle") {
+      box.appendChild(el("h3", "gamet", "המשחק הבא"));
       var when = gField("מתי ואיפה המשחק?", { type: "text", maxlength: "60", placeholder: "למשל: רביעי 19:00", autocomplete: "off" });
       when.input.value = G.when || "";
       when.input.addEventListener("input", function () { G.when = when.input.value; });
@@ -597,7 +672,7 @@
       else { box.appendChild(gRateForm(m, gPaint)); }
       box.appendChild(gBtn("gbig alt", "סגור דירוג ושמור", gCloseRating));
     }
-    host.appendChild(box);
+    club.appendChild(box);
     var h = gHistory(G.uid, players);
     if (h) { host.appendChild(h); }
     host.appendChild(gLeaveBtn("יציאה מהקבוצה במכשיר הזה"));
@@ -717,7 +792,10 @@
   function gSoloEntry() {
     var host = $("gsec");
     host.textContent = "";
-    host.appendChild(gBtn("gopen", "קבוצה עם החברים: פתיחה או הצטרפות", gShowStart));
+    var b = gBtn("gopen", "", gShowStart);
+    b.appendChild(el("b", "", "קבוצה עם החברים"));
+    b.appendChild(el("span", "", "כל אחד מסמן ומדרג מהטלפון שלו. לפתיחה או הצטרפות"));
+    host.appendChild(b);
     host.hidden = false;
   }
 /* GROUP END */
