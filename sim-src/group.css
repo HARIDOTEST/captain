@@ -197,3 +197,4 @@ body.storymode #viewer > .vtop > span { display: none; }
 .gconsent .gprivacy { justify-content: flex-start; min-height: 44px; font-size: .9rem; }
 .sball { width: min(64vw, 40vh); }
 .sball-shade { display: none; }
+.toplogin.enter, .toplogin.enter:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }

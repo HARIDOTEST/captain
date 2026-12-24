@@ -1320,6 +1320,7 @@ body.storymode #viewer > .vtop > span { display: none; }
 .gconsent .gprivacy { justify-content: flex-start; min-height: 44px; font-size: .9rem; }
 .sball { width: min(64vw, 40vh); }
 .sball-shade { display: none; }
+.toplogin.enter, .toplogin.enter:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 </style>
 </head>
 <body>
@@ -3788,6 +3789,8 @@ body.storymode #viewer > .vtop > span { display: none; }
     box.appendChild(ul);
     return box;
   }
+
+
 
 
 
@@ -6379,7 +6382,9 @@ var simUI = (function () {
     var still = calm();
     body.className = "story" + (still ? " still" : "");
     document.body.classList.add("storymode");
-    $("viewer").querySelector(".vtop").appendChild(gBtn("toplogin", "התחברות", gShowReturn));
+    // the installed app opens here, so whoever already has something gets one tap back into it
+    var mine = gRead() || !isNewcomer();
+    $("viewer").querySelector(".vtop").appendChild(mine ? gBtn("toplogin enter", gRead() ? "לקבוצה שלי" : "לסגל שלי", gPlain) : gBtn("toplogin", "התחברות", gShowReturn));
 
     // 1: the ball
     var a = gScene("s-hero", "קפטן");

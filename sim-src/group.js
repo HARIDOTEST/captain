@@ -202,7 +202,9 @@
     var still = calm();
     body.className = "story" + (still ? " still" : "");
     document.body.classList.add("storymode");
-    $("viewer").querySelector(".vtop").appendChild(gBtn("toplogin", "התחברות", gShowReturn));
+    // the installed app opens here, so whoever already has something gets one tap back into it
+    var mine = gRead() || !isNewcomer();
+    $("viewer").querySelector(".vtop").appendChild(mine ? gBtn("toplogin enter", gRead() ? "לקבוצה שלי" : "לסגל שלי", gPlain) : gBtn("toplogin", "התחברות", gShowReturn));
 
     // 1: the ball
     var a = gScene("s-hero", "קפטן");
