@@ -1199,42 +1199,96 @@ button.gcode:hover span { border-color: var(--accent); }
 .gbig:active, .gwa:active, .gopen:active, button.gcode:active { transform: scale(.98); }
 .gbig { border-radius: 12px; }
 
-/* start screen */
-.home { max-width: 1080px; margin: 0 auto; display: grid; gap: 28px; padding: 14px 0 90px; }
-.hcopy { display: grid; gap: 20px; align-content: center; }
-.hhead { display: grid; margin: 0; font-size: clamp(4.2rem, 19vw, 8.4rem); line-height: .82; }
-.hhead .hl { color: var(--accent); }
-.hlead { margin: 0; max-width: 34ch; font-size: 1.1rem; line-height: 1.65; color: var(--muted); text-wrap: pretty; }
-.hacts { display: grid; gap: 10px; max-width: 420px; }
-.hacts .gbig { min-height: 58px; font-size: 1.12rem; }
-.hlinks { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.hlinks .gtext { padding: 0; }
-.hart { justify-self: center; width: min(100%, 380px); padding: 14px; border-radius: 26px; background: repeating-linear-gradient(180deg, #14392a 0 46px, #113223 46px 92px); border: 1px solid var(--hair-2); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .9); }
-.hpitch { display: block; width: 100%; height: auto; fill: none; }
-.hpitch .ln { stroke: rgba(255, 255, 255, .34); stroke-width: 2; }
-.hpitch .pass { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 10; }
-.hpitch .pl { stroke: #fff; stroke-width: 3; }
-.hpitch .ta { fill: #f05a0e; }
-.hpitch .tb { fill: #2f7de1; }
-.hpitch .gk { fill: #ffd43b; }
-.hpitch .ball { fill: #fff; stroke: #121815; stroke-width: 2; }
-.hsteps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
-.hsteps li { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; padding: 18px 0; border-top: 1px solid var(--hair-2); }
-.hsteps .hnum { grid-row: span 2; font-family: "Karantina", sans-serif; font-size: 4rem; line-height: .8; color: var(--accent); }
-.hsteps h3 { margin: 0; font-size: 2rem; line-height: 1; }
-.hsteps p { margin: 4px 0 0; color: var(--muted); line-height: 1.6; max-width: 40ch; }
-@media (min-width: 860px) {
-  .home { grid-template-columns: 1.2fr 1fr; align-items: center; column-gap: 48px; }
-  .hsteps { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); column-gap: 28px; }
-}
+/* start screen: a scroll story */
+body.storymode { overflow-x: clip; background: #07100c; color: #eef1e8; --ink: #eef1e8; --muted: #9fb0a6; --accent: #c8dc50; --accent-ink: #101500; --hair-2: #2a3a31; }
+body.storymode .wrap { max-width: none; padding: 0; }
+body.storymode #viewer > .vtop { position: absolute; z-index: 5; top: 0; left: 0; right: 0; max-width: none; padding: 18px 22px; border: 0; }
+body.storymode .foot { display: none; }
+.story { display: block; }
+.story .scene { position: relative; }
+.story .pin { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.s-hero { height: 220vh; }
+.s-hero .glow { position: absolute; inset: 0; pointer-events: none; padding: 5px; background: conic-gradient(from var(--spin, 0deg), #f05a0e, #ffd43b, #c8dc50, #2f7de1, #7b4dff, #f05a0e); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.s-hero .pin { background: radial-gradient(60% 55% at 50% 42%, #5a2a0c 0%, #1c2417 48%, #07100c 78%); }
+.s-hero .giant { position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%) scale(calc(1 + var(--p, 0) * .5)); text-align: center; font-family: "Karantina", sans-serif; font-weight: 700; font-size: min(52vw, 66vh); line-height: .8; color: rgba(238, 241, 232, .1); white-space: nowrap; opacity: calc(1 - var(--p, 0)); }
+.sball { position: absolute; left: 50%; top: 40%; width: min(46vw, 34vh); aspect-ratio: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .6)); }
+.sball-skin { width: 100%; height: 100%; display: block; }
+.sball-skin .skin { fill: #f4f2ea; }
+.sball-skin .patch { fill: #111815; stroke: #111815; stroke-width: 5; stroke-linejoin: round; }
+.sball-skin .seam { stroke: #111815; stroke-width: 2.5; fill: none; }
+.sball-shade { position: absolute; inset: 2%; border-radius: 50%; background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .55), transparent 34%), radial-gradient(circle at 36% 32%, transparent 42%, rgba(5, 10, 8, .72) 100%), linear-gradient(115deg, rgba(240, 90, 14, .38), transparent 42%, transparent 62%, rgba(47, 125, 225, .42)); }
+.herocopy { position: absolute; left: 0; right: 0; bottom: max(46px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 18px; padding: 0 18px; text-align: center; opacity: calc(1 - var(--p, 0) * 2.4); transform: translateY(calc(var(--p, 0) * -60px)); }
+.herocopy .hhead { font-size: clamp(3.4rem, 12vw, 7rem); text-shadow: 0 4px 30px rgba(0, 0, 0, .7); }
+.story .hhead span { display: block; }
+.story .hacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 440px); }
+.story .hacts .gbig { min-height: 56px; }
+.scrollcue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: .75rem; font-weight: 700; color: var(--muted); opacity: calc(1 - var(--p, 0) * 6); }
+.s-split { height: 340vh; }
+.s-split .pin { display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 12px; padding: 7vh 16px 3vh; box-sizing: border-box; background: radial-gradient(70% 60% at 50% 70%, #123a29, #07100c 75%); }
+.splitwords { display: grid; text-align: center; }
+.word { grid-area: 1 / 1; opacity: 0; filter: blur(14px); transform: scale(1.12); transition: opacity .35s ease, filter .35s ease, transform .35s ease, text-shadow .5s ease; text-shadow: 14px 0 rgba(240, 90, 14, .8), -14px 0 rgba(47, 125, 225, .8); }
+.word.now { opacity: 1; filter: none; transform: none; text-shadow: 0 0 transparent, 0 0 transparent; }
+.word h3 { margin: 0; font-family: "Karantina", sans-serif; font-size: clamp(4.6rem, 17vw, 9.5rem); line-height: .85; }
+.word p { margin: 6px 0 0; color: var(--muted); font-size: 1.02rem; text-shadow: none; }
+.field { position: relative; align-self: center; height: 100%; max-height: min(100%, 130vw); aspect-ratio: 5 / 7; min-height: 0; }
+.field .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .6; }
+.dot { position: absolute; width: 9%; aspect-ratio: 1; margin: -4.5% 0 0 -4.5%; border-radius: 50%; border: 2px solid #fff; background: #93a099; box-shadow: 0 8px 18px rgba(0, 0, 0, .5); transition: background-color .4s ease; }
+.dot.ta.on { background: #f05a0e; box-shadow: 0 0 22px rgba(240, 90, 14, .75); }
+.dot.tb.on { background: #2f7de1; box-shadow: 0 0 22px rgba(47, 125, 225, .75); }
+.s-gets { height: 320vh; }
+.s-gets .pin { display: flex; flex-direction: column; justify-content: center; gap: 26px; background: linear-gradient(160deg, #2a1206, #07100c 45%, #061326); }
+.getshead { margin: 0; padding: 0 6vw; font-family: "Karantina", sans-serif; font-size: clamp(3.4rem, 10vw, 7rem); line-height: .85; }
+.rail { display: flex; gap: 22px; width: max-content; padding: 0 6vw; will-change: transform; }
+.gets { width: min(78vw, 420px); display: grid; align-content: start; gap: 8px; padding: 16px; border-radius: 26px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); }
+.gets h4 { margin: 6px 0 0; font-family: "Karantina", sans-serif; font-size: 3rem; line-height: .9; }
+.gets p { margin: 0; color: var(--muted); line-height: 1.55; }
+.getsart { position: relative; height: min(34vh, 250px); border-radius: 16px; overflow: hidden; }
+.getsart i { position: absolute; }
+.k-tac .getsart, .k-sim .getsart { background: repeating-linear-gradient(90deg, #17452f 0 42px, #133b28 42px 84px); }
+.k-tac i, .k-sim i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: #f05a0e; }
+.k-tac i:nth-child(1) { right: 6%; top: 44%; background: #ffd43b; } .k-tac i:nth-child(2) { right: 26%; top: 18%; } .k-tac i:nth-child(3) { right: 26%; top: 70%; } .k-tac i:nth-child(4) { right: 50%; top: 44%; } .k-tac i:nth-child(5) { right: 74%; top: 26%; } .k-tac i:nth-child(6) { right: 74%; top: 62%; }
+.k-tac i:nth-child(7) { right: 34%; top: 38%; width: 38%; height: 0; border: 0; border-top: 3px dashed #c8dc50; border-radius: 0; background: none; transform: rotate(14deg); }
+.k-tac i:nth-child(8) { display: none; }
+.k-sim i { background: #2f7de1; animation: grun 3.2s ease-in-out infinite alternate; }
+.k-sim i:nth-child(1) { left: 12%; top: 20%; } .k-sim i:nth-child(2) { left: 20%; top: 66%; animation-delay: -.6s; } .k-sim i:nth-child(3) { left: 42%; top: 38%; animation-delay: -1.2s; } .k-sim i:nth-child(4) { left: 66%; top: 16%; background: #f05a0e; animation-delay: -1.8s; } .k-sim i:nth-child(5) { left: 70%; top: 70%; background: #f05a0e; animation-delay: -2.4s; }
+.k-sim i:nth-child(6) { left: 48%; top: 52%; width: 14px; height: 14px; background: #fff; border-color: #111815; animation-duration: 1.6s; }
+.k-sim i:nth-child(7), .k-sim i:nth-child(8) { display: none; }
+@keyframes grun { to { transform: translate(34px, -18px); } }
+.k-rate .getsart { display: flex; align-items: flex-end; gap: 8px; padding: 18px; box-sizing: border-box; direction: ltr; background: #0c1712; }
+.k-rate i { position: static; flex: 1; border-radius: 8px 8px 2px 2px; background: #c8dc50; }
+.k-rate i:nth-child(1) { height: 42%; background: #f5a524; } .k-rate i:nth-child(2) { height: 58%; background: #e8d02c; } .k-rate i:nth-child(3) { height: 50%; background: #f5c425; } .k-rate i:nth-child(4) { height: 70%; } .k-rate i:nth-child(5) { height: 64%; } .k-rate i:nth-child(6) { height: 82%; background: #7ccf4a; } .k-rate i:nth-child(7) { height: 76%; background: #8fd047; } .k-rate i:nth-child(8) { height: 100%; background: #35b05a; }
+.k-wa .getsart { background: #0b3b2c; }
+.k-wa i { height: 30px; border-radius: 16px 16px 4px 16px; background: #1f9d55; right: 8%; }
+.k-wa i:nth-child(1) { top: 12%; width: 62%; } .k-wa i:nth-child(2) { top: 33%; width: 40%; } .k-wa i:nth-child(3) { top: 56%; width: 46%; right: auto; left: 8%; background: #20332c; border-radius: 16px 16px 16px 4px; } .k-wa i:nth-child(4) { top: 77%; width: 58%; }
+.k-wa i:nth-child(n+5) { display: none; }
+.s-join { min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 40px 18px; box-sizing: border-box; text-align: center; background: #f1efe4; color: #101713; --ink: #101713; --muted: #55625a; }
+.s-join h3 { margin: 0; font-family: "Karantina", sans-serif; font-size: clamp(5rem, 19vw, 13rem); line-height: .82; text-wrap: balance; }
+.s-join p { margin: 0; font-size: 1.15rem; color: var(--muted); }
+.s-join .gbig { background: #101713; border-color: #101713; color: #f1efe4; }
+.s-join .gbig.alt { background: transparent; color: #101713; border: 2px solid #101713; }
+.hlinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; }
+.story.still .scene { height: auto; }
+.story.still .pin { position: relative; height: auto; min-height: 100vh; }
+.story.still .rail { flex-wrap: wrap; width: auto; justify-content: center; }
+.story.still .word { grid-area: auto; opacity: 1; filter: none; transform: none; text-shadow: none; transition: none; }
+.story.still .field { height: 70vh; }
 @media (prefers-reduced-motion: no-preference) {
-  .hcopy > * { animation: grise .5s ease both; }
-  .hcopy > :nth-child(2) { animation-delay: .07s; }
-  .hcopy > :nth-child(3) { animation-delay: .14s; }
-  .hcopy > :nth-child(4) { animation-delay: .2s; }
-  .hart { animation: grise .6s ease .1s both; }
+  .herocopy > * { animation: grise .6s ease both; }
+  .herocopy > :nth-child(2) { animation-delay: .1s; }
+  .sball-shade { animation: gpulse 5s ease-in-out infinite alternate; }
 }
-@keyframes grise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@media (prefers-reduced-motion: no-preference) { .s-hero .glow { animation: gspin 7s linear infinite; } }
+@keyframes gspin { to { --spin: 360deg; } }
+@keyframes gpulse { to { filter: hue-rotate(20deg) brightness(1.12); } }
+@keyframes grise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+.story .hhead { margin: 0; line-height: .86; }
+.story .hhead .hl { color: var(--accent); }
+.herocopy .hhead { font-size: clamp(3.4rem, min(17vw, 13vh), 7.6rem); }
+.sball { top: 32%; width: min(52vw, 32vh); }
+.s-hero .giant { top: 32%; }
+body.storymode #viewer > .vtop { padding-top: 26px; }
+.story section { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -3748,6 +3802,12 @@ button.gcode:hover span { border-color: var(--accent); }
 
 
 
+
+
+
+
+
+
 /* SIM:ENGINE BEGIN - pure logic, no DOM. Deterministic given a seed and a fixed time step. */
 var SIM = (function () {
   var DT = 1 / 60;
@@ -6168,6 +6228,7 @@ var simUI = (function () {
 
   // ---- entry screens: open a group, join one, or use the app alone ----
   function gScreen(sub) {
+    document.body.classList.remove("storymode");
     document.body.classList.add("viewer");
     var host = $("viewer");
     host.textContent = "";
@@ -6183,58 +6244,163 @@ var simUI = (function () {
     window.scrollTo(0, 0);
     return body;
   }
-  // the start screen: two teams lined up on a pitch next to the two ways in
-  function gPitchArt() {
-    var parts = [
-      ["rect", { x: 8, y: 8, width: 304, height: 404, rx: 4, "class": "ln" }],
-      ["path", { d: "M8 210H312", "class": "ln" }],
-      ["circle", { cx: 160, cy: 210, r: 46, "class": "ln" }],
-      ["path", { d: "M80 8V72H240V8M122 8V34H198V8M80 412V348H240V412M122 412V386H198V412", "class": "ln" }],
-      ["path", { d: "M128 72Q160 98 192 72M128 348Q160 322 192 348", "class": "ln" }],
-      ["path", { d: "M84 300Q120 252 160 236T236 150", "class": "pass" }]
-    ];
-    [["ta", [[160, 46], [78, 112], [242, 112], [112, 176], [236, 150]]], ["tb", [[160, 374], [84, 300], [240, 310], [160, 236], [72, 232]]]].forEach(function (t) {
-      t[1].forEach(function (c, i) {
-        parts.push(["circle", { cx: c[0], cy: c[1], r: 15, "class": "pl " + t[0] + (i === 0 ? " gk" : "") }]);
-      });
-    });
-    parts.push(["circle", { cx: 236, cy: 150, r: 6, "class": "ball", transform: "translate(17 -12)" }]);
-    return mkSvg("0 0 320 420", parts, "hpitch");
+  // the start screen: a scroll story (ball, the split, what you get, sign up)
+  var gStoryOff = null;
+  function gBall() {
+    var parts = [["circle", { cx: 100, cy: 100, r: 96, "class": "skin" }]];
+    function penta(cx, cy, r, turn) {
+      var pts = [];
+      for (var i = 0; i < 5; i++) {
+        var a = (turn + i * 72) * Math.PI / 180;
+        pts.push((cx + r * Math.sin(a)).toFixed(1) + "," + (cy - r * Math.cos(a)).toFixed(1));
+      }
+      parts.push(["polygon", { points: pts.join(" "), "class": "patch" }]);
+    }
+    penta(100, 100, 30, 0);
+    for (var i = 0; i < 5; i++) {
+      var a = i * 72 * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a);
+      parts.push(["path", { d: "M" + (100 + 30 * x) + " " + (100 + 30 * y) + "L" + (100 + 62 * x) + " " + (100 + 62 * y), "class": "seam" }]);
+      penta(100 + 82 * x, 100 + 82 * y, 21, 180 + i * 72);
+    }
+    var ball = el("div", "sball");
+    ball.appendChild(mkSvg("0 0 200 200", parts, "sball-skin"));
+    ball.appendChild(el("i", "sball-shade"));
+    return ball;
+  }
+  function gEntry(box) {
+    var acts = el("div", "hacts");
+    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
+    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
+    box.appendChild(acts);
+  }
+  function gEase(p, from, to) {
+    var t = Math.max(0, Math.min(1, (p - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  }
+  function gScene(cls, label) {
+    var sec = el("section", "scene " + cls), pin = el("div", "pin");
+    sec.setAttribute("aria-label", label);
+    sec.appendChild(pin);
+    return { sec: sec, pin: pin };
   }
   function gShowStart() {
     var body = gScreen("חלוקת כוחות לכדורגל");
-    body.className = "home";
-    var copy = el("div", "hcopy");
+    var still = calm();
+    body.className = "story" + (still ? " still" : "");
+    document.body.classList.add("storymode");
+
+    // 1: the ball
+    var a = gScene("s-hero", "קפטן");
+    a.pin.appendChild(el("i", "glow"));
+    a.pin.appendChild(el("b", "giant", "קפטן"));
+    var ball = gBall();
+    a.pin.appendChild(ball);
+    var copy = el("div", "herocopy");
     var h = el("h2", "hhead");
     h.appendChild(el("span", "", "כוחות שווים."));
     h.appendChild(el("span", "hl", "בלי ויכוחים."));
     copy.appendChild(h);
-    copy.appendChild(el("p", "hlead", "פותחים קבוצה, שולחים קוד לחברים, ובאים לשחק. קפטן מחלק את הכוחות, נותן טקטיקה לכל צד ושומר את הדירוגים."));
-    var acts = el("div", "hacts");
-    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
-    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
-    copy.appendChild(acts);
+    gEntry(copy);
+    a.pin.appendChild(copy);
+    a.pin.appendChild(el("span", "scrollcue", "גלול למטה"));
+
+    // 2: ten players go from one crowd to two teams and then into shape
+    var b = gScene("s-split", "החלוקה");
+    var words = [["מי בא?", "כל אחד מסמן מהטלפון שלו."], ["מחלקים", "שמונה תכונות לכל שחקן, ושתי קבוצות מאוזנות."], ["משחקים", "מערך, תפקיד וטקטיקה לכל צד."]];
+    var titles = el("div", "splitwords");
+    var wordEls = words.map(function (w) {
+      var d = el("div", "word");
+      d.appendChild(el("h3", "", w[0]));
+      d.appendChild(el("p", "", w[1]));
+      titles.appendChild(d);
+      return d;
+    });
+    b.pin.appendChild(titles);
+    var field = el("div", "field");
+    field.appendChild(mkSvg("0 0 100 140", [
+      ["rect", { x: 3, y: 3, width: 94, height: 134 }], ["path", { d: "M3 70H97M28 3V24H72V3M28 137V116H72V137" }], ["circle", { cx: 50, cy: 70, r: 15 }]
+    ], "lines"));
+    var crowd = [[30, 58], [58, 66], [44, 80], [70, 52], [24, 76], [50, 49], [66, 84], [37, 69], [76, 70], [53, 92]];
+    var shape = [[50, 9], [22, 26], [78, 26], [34, 47], [66, 47], [50, 91], [22, 112], [78, 112], [34, 128], [66, 93]];
+    shape[5] = [50, 131]; shape[8] = [34, 93];
+    var dots = crowd.map(function (c, i) {
+      var d = el("i", "dot " + (i < 5 ? "ta" : "tb"));
+      field.appendChild(d);
+      return d;
+    });
+    b.pin.appendChild(field);
+
+    // 3: what you get, sliding sideways
+    var c = gScene("s-gets", "מה מקבלים");
+    c.pin.appendChild(el("h3", "getshead", "הכל אצל הקפטן"));
+    var rail = el("div", "rail");
+    [["טקטיקה", "לכל קבוצה תוכנית משחק לפי מי שיש בה, עם יתרונות, חסרונות וטיפים.", "k-tac"],
+      ["סימולטור", "לוחצים Play ורואים את האסטרטגיה זזה על המגרש, עם כדור ובלי.", "k-sim"],
+      ["דירוגים", "אחרי המשחק כולם מדרגים, והציונים נשמרים משחק אחרי משחק.", "k-rate"],
+      ["וואטסאפ", "הזמנה, תזכורת והרכבים בלחיצה אחת, ישר לקבוצה שלכם.", "k-wa"]].forEach(function (k) {
+      var card = el("article", "gets " + k[2]);
+      var art = el("div", "getsart");
+      for (var n = 0; n < 8; n++) { art.appendChild(el("i")); }
+      card.appendChild(art);
+      card.appendChild(el("h4", "", k[0]));
+      card.appendChild(el("p", "", k[1]));
+      rail.appendChild(card);
+    });
+    c.pin.appendChild(rail);
+
+    // 4: the light page at the end
+    var d = el("section", "s-join");
+    d.appendChild(el("h3", "", "הקבוצה שלך מחכה"));
+    d.appendChild(el("p", "", "קוד אחד, וכל החבר'ה בפנים."));
+    gEntry(d);
     var links = el("div", "hlinks");
     links.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
     links.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
       try { localStorage.setItem("captain-solo", "1"); } catch (e) { console.log("storage unavailable"); }
+      history.replaceState(null, "", location.pathname + location.search);
       location.reload();
     }));
-    copy.appendChild(links);
-    body.appendChild(copy);
-    var art = el("div", "hart");
-    art.setAttribute("aria-hidden", "true");
-    art.appendChild(gPitchArt());
-    body.appendChild(art);
-    var steps = el("ol", "hsteps");
-    [["מי בא", "הקפטן פותח משחק, וכל אחד מסמן מהטלפון שלו אם הוא מגיע."], ["חלוקה", "לחיצה אחת, שתי קבוצות מאוזנות לפי שמונה תכונות, עם מערך וטקטיקה."], ["דירוג", "אחרי המשחק כולם מדרגים, ורואים איך שיחקתם לאורך הזמן."]].forEach(function (x, i) {
-      var li = el("li");
-      li.appendChild(el("b", "hnum", String(i + 1)));
-      li.appendChild(el("h3", "", x[0]));
-      li.appendChild(el("p", "", x[1]));
-      steps.appendChild(li);
-    });
-    body.appendChild(steps);
+    d.appendChild(links);
+
+    [a.sec, b.sec, c.sec, d].forEach(function (x) { body.appendChild(x); });
+
+    function progress(sec) {
+      if (still) { return 1; }
+      var r = sec.getBoundingClientRect(), room = r.height - window.innerHeight;
+      return room > 0 ? Math.max(0, Math.min(1, -r.top / room)) : 0;
+    }
+    function frame() {
+      queued = false;
+      if (!body.isConnected) { return; }
+      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec), p3 = progress(c.sec);
+      ball.style.transform = "translate(-50%, -50%) translateY(" + (p1 * 14) + "vh) scale(" + (1 + p1 * 1.7) + ")";
+      ball.firstChild.style.transform = "rotate(" + (p1 * 260) + "deg)";
+      a.pin.style.setProperty("--p", p1.toFixed(3));
+      var split = gEase(p2, 0.22, 0.52), form = gEase(p2, 0.6, 0.86);
+      dots.forEach(function (dot, i) {
+        var side = i < 5 ? [crowd[i][0] * 0.8 + 10, 14 + (crowd[i][1] - 45) * 0.9] : [crowd[i][0] * 0.8 + 10, 126 - (crowd[i][1] - 45) * 0.9];
+        var x = crowd[i][0] + (side[0] - crowd[i][0]) * split, y = crowd[i][1] + (side[1] - crowd[i][1]) * split;
+        x += (shape[i][0] - x) * form; y += (shape[i][1] - y) * form;
+        dot.style.left = x + "%";
+        dot.style.top = (y / 1.4) + "%";
+        dot.classList.toggle("on", still || split > 0.15);
+      });
+      var at = p2 < 0.26 ? 0 : (p2 < 0.62 ? 1 : 2);
+      wordEls.forEach(function (w, i) { w.classList.toggle("now", i === at); });
+      if (still) { rail.style.transform = ""; return; }
+      var spare = Math.max(0, rail.scrollWidth - c.pin.clientWidth);
+      rail.style.transform = "translateX(" + (gEase(p3, 0.08, 0.92) * spare) + "px)";
+    }
+    var queued = false;
+    function onScroll() {
+      if (!body.isConnected) { gStoryOff(); return; }
+      if (!queued) { queued = true; requestAnimationFrame(frame); }
+    }
+    if (gStoryOff) { gStoryOff(); }
+    gStoryOff = function () { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    frame();
   }
   function gBack(body) {
     body.appendChild(gBtn("gtext", "חזרה", function () {
@@ -8018,6 +8184,8 @@ var simUI = (function () {
       bx.appendChild(el("p", "", "כנראה הקישור נחתך בדרך או שהדפדפן ישן מדי. בקש מהמנהל לשלוח שוב, ופתח אותו בכרום או בספארי ולא מתוך וואטסאפ."));
       h.appendChild(bx);
     });
+  } else if (location.hash === "#home" && gCan()) {
+    gShowStart(); // the start screen stays reachable for people who already have a group
   } else if (inviteCode && gCan() && !groupMe) {
     gShowJoin(inviteCode);
   } else if (groupMe && groupMe.role === "member") {

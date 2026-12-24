@@ -110,6 +110,7 @@
 
   // ---- entry screens: open a group, join one, or use the app alone ----
   function gScreen(sub) {
+    document.body.classList.remove("storymode");
     document.body.classList.add("viewer");
     var host = $("viewer");
     host.textContent = "";
@@ -125,58 +126,163 @@
     window.scrollTo(0, 0);
     return body;
   }
-  // the start screen: two teams lined up on a pitch next to the two ways in
-  function gPitchArt() {
-    var parts = [
-      ["rect", { x: 8, y: 8, width: 304, height: 404, rx: 4, "class": "ln" }],
-      ["path", { d: "M8 210H312", "class": "ln" }],
-      ["circle", { cx: 160, cy: 210, r: 46, "class": "ln" }],
-      ["path", { d: "M80 8V72H240V8M122 8V34H198V8M80 412V348H240V412M122 412V386H198V412", "class": "ln" }],
-      ["path", { d: "M128 72Q160 98 192 72M128 348Q160 322 192 348", "class": "ln" }],
-      ["path", { d: "M84 300Q120 252 160 236T236 150", "class": "pass" }]
-    ];
-    [["ta", [[160, 46], [78, 112], [242, 112], [112, 176], [236, 150]]], ["tb", [[160, 374], [84, 300], [240, 310], [160, 236], [72, 232]]]].forEach(function (t) {
-      t[1].forEach(function (c, i) {
-        parts.push(["circle", { cx: c[0], cy: c[1], r: 15, "class": "pl " + t[0] + (i === 0 ? " gk" : "") }]);
-      });
-    });
-    parts.push(["circle", { cx: 236, cy: 150, r: 6, "class": "ball", transform: "translate(17 -12)" }]);
-    return mkSvg("0 0 320 420", parts, "hpitch");
+  // the start screen: a scroll story (ball, the split, what you get, sign up)
+  var gStoryOff = null;
+  function gBall() {
+    var parts = [["circle", { cx: 100, cy: 100, r: 96, "class": "skin" }]];
+    function penta(cx, cy, r, turn) {
+      var pts = [];
+      for (var i = 0; i < 5; i++) {
+        var a = (turn + i * 72) * Math.PI / 180;
+        pts.push((cx + r * Math.sin(a)).toFixed(1) + "," + (cy - r * Math.cos(a)).toFixed(1));
+      }
+      parts.push(["polygon", { points: pts.join(" "), "class": "patch" }]);
+    }
+    penta(100, 100, 30, 0);
+    for (var i = 0; i < 5; i++) {
+      var a = i * 72 * Math.PI / 180, x = Math.sin(a), y = -Math.cos(a);
+      parts.push(["path", { d: "M" + (100 + 30 * x) + " " + (100 + 30 * y) + "L" + (100 + 62 * x) + " " + (100 + 62 * y), "class": "seam" }]);
+      penta(100 + 82 * x, 100 + 82 * y, 21, 180 + i * 72);
+    }
+    var ball = el("div", "sball");
+    ball.appendChild(mkSvg("0 0 200 200", parts, "sball-skin"));
+    ball.appendChild(el("i", "sball-shade"));
+    return ball;
+  }
+  function gEntry(box) {
+    var acts = el("div", "hacts");
+    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
+    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
+    box.appendChild(acts);
+  }
+  function gEase(p, from, to) {
+    var t = Math.max(0, Math.min(1, (p - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  }
+  function gScene(cls, label) {
+    var sec = el("section", "scene " + cls), pin = el("div", "pin");
+    sec.setAttribute("aria-label", label);
+    sec.appendChild(pin);
+    return { sec: sec, pin: pin };
   }
   function gShowStart() {
     var body = gScreen("חלוקת כוחות לכדורגל");
-    body.className = "home";
-    var copy = el("div", "hcopy");
+    var still = calm();
+    body.className = "story" + (still ? " still" : "");
+    document.body.classList.add("storymode");
+
+    // 1: the ball
+    var a = gScene("s-hero", "קפטן");
+    a.pin.appendChild(el("i", "glow"));
+    a.pin.appendChild(el("b", "giant", "קפטן"));
+    var ball = gBall();
+    a.pin.appendChild(ball);
+    var copy = el("div", "herocopy");
     var h = el("h2", "hhead");
     h.appendChild(el("span", "", "כוחות שווים."));
     h.appendChild(el("span", "hl", "בלי ויכוחים."));
     copy.appendChild(h);
-    copy.appendChild(el("p", "hlead", "פותחים קבוצה, שולחים קוד לחברים, ובאים לשחק. קפטן מחלק את הכוחות, נותן טקטיקה לכל צד ושומר את הדירוגים."));
-    var acts = el("div", "hacts");
-    acts.appendChild(gBtn("gbig", "פתח קבוצה", gShowCreate));
-    acts.appendChild(gBtn("gbig alt", "הצטרף לקבוצה", function () { gShowJoin(""); }));
-    copy.appendChild(acts);
+    gEntry(copy);
+    a.pin.appendChild(copy);
+    a.pin.appendChild(el("span", "scrollcue", "גלול למטה"));
+
+    // 2: ten players go from one crowd to two teams and then into shape
+    var b = gScene("s-split", "החלוקה");
+    var words = [["מי בא?", "כל אחד מסמן מהטלפון שלו."], ["מחלקים", "שמונה תכונות לכל שחקן, ושתי קבוצות מאוזנות."], ["משחקים", "מערך, תפקיד וטקטיקה לכל צד."]];
+    var titles = el("div", "splitwords");
+    var wordEls = words.map(function (w) {
+      var d = el("div", "word");
+      d.appendChild(el("h3", "", w[0]));
+      d.appendChild(el("p", "", w[1]));
+      titles.appendChild(d);
+      return d;
+    });
+    b.pin.appendChild(titles);
+    var field = el("div", "field");
+    field.appendChild(mkSvg("0 0 100 140", [
+      ["rect", { x: 3, y: 3, width: 94, height: 134 }], ["path", { d: "M3 70H97M28 3V24H72V3M28 137V116H72V137" }], ["circle", { cx: 50, cy: 70, r: 15 }]
+    ], "lines"));
+    var crowd = [[30, 58], [58, 66], [44, 80], [70, 52], [24, 76], [50, 49], [66, 84], [37, 69], [76, 70], [53, 92]];
+    var shape = [[50, 9], [22, 26], [78, 26], [34, 47], [66, 47], [50, 91], [22, 112], [78, 112], [34, 128], [66, 93]];
+    shape[5] = [50, 131]; shape[8] = [34, 93];
+    var dots = crowd.map(function (c, i) {
+      var d = el("i", "dot " + (i < 5 ? "ta" : "tb"));
+      field.appendChild(d);
+      return d;
+    });
+    b.pin.appendChild(field);
+
+    // 3: what you get, sliding sideways
+    var c = gScene("s-gets", "מה מקבלים");
+    c.pin.appendChild(el("h3", "getshead", "הכל אצל הקפטן"));
+    var rail = el("div", "rail");
+    [["טקטיקה", "לכל קבוצה תוכנית משחק לפי מי שיש בה, עם יתרונות, חסרונות וטיפים.", "k-tac"],
+      ["סימולטור", "לוחצים Play ורואים את האסטרטגיה זזה על המגרש, עם כדור ובלי.", "k-sim"],
+      ["דירוגים", "אחרי המשחק כולם מדרגים, והציונים נשמרים משחק אחרי משחק.", "k-rate"],
+      ["וואטסאפ", "הזמנה, תזכורת והרכבים בלחיצה אחת, ישר לקבוצה שלכם.", "k-wa"]].forEach(function (k) {
+      var card = el("article", "gets " + k[2]);
+      var art = el("div", "getsart");
+      for (var n = 0; n < 8; n++) { art.appendChild(el("i")); }
+      card.appendChild(art);
+      card.appendChild(el("h4", "", k[0]));
+      card.appendChild(el("p", "", k[1]));
+      rail.appendChild(card);
+    });
+    c.pin.appendChild(rail);
+
+    // 4: the light page at the end
+    var d = el("section", "s-join");
+    d.appendChild(el("h3", "", "הקבוצה שלך מחכה"));
+    d.appendChild(el("p", "", "קוד אחד, וכל החבר'ה בפנים."));
+    gEntry(d);
     var links = el("div", "hlinks");
     links.appendChild(gBtn("gtext", "כבר יש לי קבוצה (אני הקפטן)", gShowReturn));
     links.appendChild(gBtn("gtext", "להשתמש לבד, בלי קבוצה", function () {
       try { localStorage.setItem("captain-solo", "1"); } catch (e) { console.log("storage unavailable"); }
+      history.replaceState(null, "", location.pathname + location.search);
       location.reload();
     }));
-    copy.appendChild(links);
-    body.appendChild(copy);
-    var art = el("div", "hart");
-    art.setAttribute("aria-hidden", "true");
-    art.appendChild(gPitchArt());
-    body.appendChild(art);
-    var steps = el("ol", "hsteps");
-    [["מי בא", "הקפטן פותח משחק, וכל אחד מסמן מהטלפון שלו אם הוא מגיע."], ["חלוקה", "לחיצה אחת, שתי קבוצות מאוזנות לפי שמונה תכונות, עם מערך וטקטיקה."], ["דירוג", "אחרי המשחק כולם מדרגים, ורואים איך שיחקתם לאורך הזמן."]].forEach(function (x, i) {
-      var li = el("li");
-      li.appendChild(el("b", "hnum", String(i + 1)));
-      li.appendChild(el("h3", "", x[0]));
-      li.appendChild(el("p", "", x[1]));
-      steps.appendChild(li);
-    });
-    body.appendChild(steps);
+    d.appendChild(links);
+
+    [a.sec, b.sec, c.sec, d].forEach(function (x) { body.appendChild(x); });
+
+    function progress(sec) {
+      if (still) { return 1; }
+      var r = sec.getBoundingClientRect(), room = r.height - window.innerHeight;
+      return room > 0 ? Math.max(0, Math.min(1, -r.top / room)) : 0;
+    }
+    function frame() {
+      queued = false;
+      if (!body.isConnected) { return; }
+      var p1 = still ? 0 : progress(a.sec), p2 = progress(b.sec), p3 = progress(c.sec);
+      ball.style.transform = "translate(-50%, -50%) translateY(" + (p1 * 14) + "vh) scale(" + (1 + p1 * 1.7) + ")";
+      ball.firstChild.style.transform = "rotate(" + (p1 * 260) + "deg)";
+      a.pin.style.setProperty("--p", p1.toFixed(3));
+      var split = gEase(p2, 0.22, 0.52), form = gEase(p2, 0.6, 0.86);
+      dots.forEach(function (dot, i) {
+        var side = i < 5 ? [crowd[i][0] * 0.8 + 10, 14 + (crowd[i][1] - 45) * 0.9] : [crowd[i][0] * 0.8 + 10, 126 - (crowd[i][1] - 45) * 0.9];
+        var x = crowd[i][0] + (side[0] - crowd[i][0]) * split, y = crowd[i][1] + (side[1] - crowd[i][1]) * split;
+        x += (shape[i][0] - x) * form; y += (shape[i][1] - y) * form;
+        dot.style.left = x + "%";
+        dot.style.top = (y / 1.4) + "%";
+        dot.classList.toggle("on", still || split > 0.15);
+      });
+      var at = p2 < 0.26 ? 0 : (p2 < 0.62 ? 1 : 2);
+      wordEls.forEach(function (w, i) { w.classList.toggle("now", i === at); });
+      if (still) { rail.style.transform = ""; return; }
+      var spare = Math.max(0, rail.scrollWidth - c.pin.clientWidth);
+      rail.style.transform = "translateX(" + (gEase(p3, 0.08, 0.92) * spare) + "px)";
+    }
+    var queued = false;
+    function onScroll() {
+      if (!body.isConnected) { gStoryOff(); return; }
+      if (!queued) { queued = true; requestAnimationFrame(frame); }
+    }
+    if (gStoryOff) { gStoryOff(); }
+    gStoryOff = function () { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    frame();
   }
   function gBack(body) {
     body.appendChild(gBtn("gtext", "חזרה", function () {
