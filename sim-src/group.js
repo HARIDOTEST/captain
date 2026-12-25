@@ -281,6 +281,7 @@
     }));
     d.appendChild(links);
     gPrivacy(d);
+    d.appendChild(el("p", "gcopy", "© 2026 קפטן. כל הזכויות שמורות."));
 
     [a.sec, b.sec, c.sec, d].forEach(function (x) { body.appendChild(x); });
 

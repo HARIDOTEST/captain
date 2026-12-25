@@ -1313,6 +1313,8 @@ body.storymode #viewer > .vtop > span { display: none; }
 .gchip[aria-current="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--field)); }
 .gchip.add { background: transparent; border-style: dashed; font-weight: 700; }
 .gdanger { min-height: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--flag, #ff8478); color: var(--flag, #ff8478); font-weight: 700; }
+.s-join .gcopy, .gcopy { margin: 0; font-size: .85rem; color: var(--muted); }
+.foot { flex-wrap: wrap; gap: 6px 14px; }
 .gprivacy { display: flex; align-items: center; justify-content: center; color: var(--muted); text-decoration: underline; }
 .gconsent { display: grid; gap: 2px; }
 .gconsent .gcheck { align-items: flex-start; line-height: 1.5; }
@@ -1396,7 +1398,7 @@ body:not(.storymode)::after { content: ""; position: absolute; inset: 10px 8px; 
     </div>
     <div class="card h2hcard" id="h2h"></div>
   </section>
-  <footer class="foot"><span>קפטן</span><span>חלוקת כוחות לכדורגל</span></footer>
+  <footer class="foot"><span>קפטן</span><span>חלוקת כוחות לכדורגל</span><span>© 2026 קפטן. כל הזכויות שמורות.</span></footer>
 </main>
 
 <nav class="dock" aria-label="פעולות ראשיות">
@@ -3803,6 +3805,8 @@ body:not(.storymode)::after { content: ""; position: absolute; inset: 10px 8px; 
     box.appendChild(ul);
     return box;
   }
+
+
 
 
 
@@ -6477,6 +6481,7 @@ var simUI = (function () {
     }));
     d.appendChild(links);
     gPrivacy(d);
+    d.appendChild(el("p", "gcopy", "© 2026 קפטן. כל הזכויות שמורות."));
 
     [a.sec, b.sec, c.sec, d].forEach(function (x) { body.appendChild(x); });
 
